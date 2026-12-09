@@ -1,8 +1,11 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_JWT_SECRET = "dev-only-secret-change-me-dev-only-secret"
+_DEV_PEPPER = "dev-pepper"
 
 
 class Settings(BaseSettings):
@@ -16,13 +19,13 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6380/0"
 
     # Tokens. In dev an Ed25519 key is derived from jwt_secret; set jwt_private_key_pem in production.
-    jwt_secret: str = "dev-only-secret-change-me-dev-only-secret"
+    jwt_secret: str = _DEV_JWT_SECRET
     jwt_private_key_pem: str | None = None
     jwt_key_id: str = "k1"
     access_ttl_min: int = 15
     refresh_ttl_days_mobile: int = 30
     refresh_ttl_days_web: int = 7
-    server_pepper: str = "dev-pepper"
+    server_pepper: str = _DEV_PEPPER
     field_encryption_key: str | None = None
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
@@ -93,6 +96,28 @@ class Settings(BaseSettings):
     play_integrity_package_name: str | None = None  # e.g. app.staffsync.mobile
     google_service_account_file: str | None = None  # service account JSON with the Play Integrity API enabled
     apple_app_id: str | None = None  # "<TEAM_ID>.<bundle id>", for App Attest
+
+    @model_validator(mode="after")
+    def _refuse_unsafe_deployment(self) -> "Settings":
+        """Staging and production must not boot on development defaults."""
+        if self.app_env not in ("staging", "prod"):
+            return self
+        problems: list[str] = []
+        if self.jwt_secret == _DEV_JWT_SECRET or len(self.jwt_secret) < 32:
+            problems.append("JWT_SECRET must be set to a random value of at least 32 characters")
+        if self.server_pepper == _DEV_PEPPER or len(self.server_pepper) < 16:
+            problems.append("SERVER_PEPPER must be set to a random value of at least 16 characters")
+        if not self.jwt_private_key_pem:
+            problems.append("JWT_PRIVATE_KEY_PEM must be set (the dev key derived from JWT_SECRET is not allowed)")
+        if not self.field_encryption_key:
+            problems.append("FIELD_ENCRYPTION_KEY must be set (it must not be derived from JWT_SECRET)")
+        if any("localhost" in o or "127.0.0.1" in o for o in self.cors_origins):
+            problems.append("CORS_ORIGINS must list the real dashboard origin(s), not localhost")
+        if not self.public_api_url.startswith("https://"):
+            problems.append("PUBLIC_API_URL must be an https:// URL")
+        if problems:
+            raise ValueError(f"Unsafe {self.app_env} configuration: " + "; ".join(problems))
+        return self
 
     @property
     def is_prod(self) -> bool:

@@ -303,3 +303,4 @@ Still open after this session (needs a person, an account or a device):
 - **Mobile** (`data/http/client.ts`): same rules; tests in `data/http/__tests__/idempotency.test.ts`.
 - Not covered: PUT/DELETE (already idempotent), a crash between the database commit and the Redis write (the retry would run again).
 - Not tried: a browser or phone session; verified with pytest (real ASGI stack + Redis) and a scripted client check.
+- Prod readiness P0 #3: staging/prod refuse to boot on dev secrets, missing JWT key / field-encryption key, localhost CORS or non-https public URL (backend/src/staffsync/core/config.py, tests/test_config_guard.py; run with `pytest --noconftest` since the default conftest needs Postgres). Note: deployments must now set JWT_PRIVATE_KEY_PEM and FIELD_ENCRYPTION_KEY.
