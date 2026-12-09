@@ -1,15 +1,29 @@
-FROM python:3.13-slim AS base
-ENV PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1
-RUN apt-get update && apt-get install -y --no-install-recommends libmagic1 libpango-1.0-0 libpangoft2-1.0-0 && rm -rf /var/lib/apt/lists/*
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+# syntax=docker/dockerfile:1
+# Build stage: resolve and install the locked dependencies into /app/.venv.
+FROM python:3.13-slim-bookworm AS build
+COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
-COPY alembic.ini ./
 RUN uv sync --frozen --no-dev
-ENV PATH="/app/.venv/bin:$PATH"
+
+# Runtime stage: no uv, no build tooling, unprivileged user.
+FROM python:3.13-slim-bookworm AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libmagic1 libpango-1.0-0 libpangoft2-1.0-0 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin staffsync
+WORKDIR /app
+COPY --from=build --chown=staffsync:staffsync /app /app
+COPY --chown=staffsync:staffsync alembic.ini ./
+ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 WEB_CONCURRENCY=4
+USER staffsync
 EXPOSE 8000
-# API:    gunicorn -k uvicorn.workers.UvicornWorker -w 4 -b 0.0.0.0:8000 staffsync.main:app
-# Worker: arq staffsync.workers.settings.WorkerSettings
-# Release step (before rollout): alembic upgrade head
-CMD ["uvicorn", "staffsync.main:app", "--host", "0.0.0.0", "--port", "8000"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=4).status == 200 else 1)"
+
+# API (default). Worker:  arq staffsync.workers.settings.WorkerSettings
+# Release step, run once before each rollout:  alembic upgrade head
+# Behind a load balancer/proxy add:  --proxy-headers --forwarded-allow-ips <proxy address>
+CMD ["sh", "-c", "exec uvicorn staffsync.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY}"]
