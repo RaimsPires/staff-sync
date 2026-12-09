@@ -5,12 +5,15 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useUpdateRequired } from '@/core/update-required';
 import { useSession } from '@/core/session/session-store';
 import { useSettings } from '@/core/settings/settings-store';
 import { ThemeProvider, useTheme } from '@/core/theme/theme-provider';
+import { EmptyState, Screen, Splash, ToastProvider } from '@/ui';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -21,17 +24,27 @@ function RootStack() {
   const onboardingDone = useSettings((s) => s.onboardingDone);
   const status = useSession((s) => s.status);
   const restore = useSession((s) => s.restore);
+  const updateRequired = useUpdateRequired((s) => s.required);
+  const { t } = useTranslation();
 
   useEffect(() => {
     void restore();
   }, [restore]);
 
   const ready = hydrated && status !== 'restoring';
+  // Hand over from the native splash to the in-app one immediately; it stays until hydration finishes.
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
-  }, [ready]);
+    void SplashScreen.hideAsync();
+  }, []);
 
-  if (!ready) return null;
+  if (!ready) return <Splash />;
+  if (updateRequired) {
+    return (
+      <Screen>
+        <EmptyState icon="cloud-download-outline" title={t('common.updateTitle')} body={t('common.updateBody')} />
+      </Screen>
+    );
+  }
 
   return (
     <>
@@ -44,7 +57,7 @@ function RootStack() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
         <Stack.Protected guard={status === 'needs_company'}>
-          <Stack.Screen name="company" />
+          <Stack.Screen name="(company)" />
         </Stack.Protected>
         <Stack.Protected guard={status === 'needs_setup'}>
           <Stack.Screen name="(setup)" />
@@ -67,7 +80,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            <RootStack />
+            <ToastProvider>
+              <RootStack />
+            </ToastProvider>
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
