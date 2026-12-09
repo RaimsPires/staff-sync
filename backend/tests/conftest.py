@@ -7,11 +7,14 @@ from pathlib import Path
 
 # Settings are read at import time, so point everything at the test resources first.
 TEST_DB = "staffsync_test"
+# Override when 5433/6380 are taken by something else (see `make backend-test-isolated` in the repo root).
+PG_PORT = os.environ.get("TEST_PG_PORT", "5433")
+REDIS_PORT = os.environ.get("TEST_REDIS_PORT", "6380")
 os.environ.update(
     APP_ENV="test",
-    DATABASE_URL=f"postgresql+asyncpg://staffsync_app:staffsync_app@localhost:5433/{TEST_DB}",
-    MIGRATION_DATABASE_URL=f"postgresql+asyncpg://staffsync:staffsync@localhost:5433/{TEST_DB}",
-    REDIS_URL="redis://localhost:6380/15",
+    DATABASE_URL=f"postgresql+asyncpg://staffsync_app:staffsync_app@localhost:{PG_PORT}/{TEST_DB}",
+    MIGRATION_DATABASE_URL=f"postgresql+asyncpg://staffsync:staffsync@localhost:{PG_PORT}/{TEST_DB}",
+    REDIS_URL=f"redis://localhost:{REDIS_PORT}/15",
     # Real provider keys in your .env (Mailtrap, Twilio, S3, Google...) must never be used by tests: blank them here,
     # environment variables win over the .env file.
     SMTP_HOST="", SMS_PROVIDER="console", EXPO_PUSH_ENABLED="false", R2_BUCKET="", APP_VERSION_MIN="",
@@ -32,7 +35,7 @@ def _database():
     import asyncio
 
     async def recreate():
-        conn = await asyncpg.connect("postgresql://staffsync:staffsync@localhost:5433/postgres")
+        conn = await asyncpg.connect(f"postgresql://staffsync:staffsync@localhost:{PG_PORT}/postgres")
         await conn.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
         await conn.execute(f"CREATE DATABASE {TEST_DB}")
         await conn.close()
@@ -47,7 +50,7 @@ async def _clean():
     """Empty every table and the test Redis between tests."""
     from staffsync.core.redis import get_redis
 
-    conn = await asyncpg.connect(f"postgresql://staffsync:staffsync@localhost:5433/{TEST_DB}")
+    conn = await asyncpg.connect(f"postgresql://staffsync:staffsync@localhost:{PG_PORT}/{TEST_DB}")
     tables = await conn.fetch("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename NOT IN ('spatial_ref_sys','alembic_version')")
     await conn.execute("TRUNCATE " + ",".join(f'"{t["tablename"]}"' for t in tables) + " CASCADE")
     await conn.close()

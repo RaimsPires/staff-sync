@@ -1,0 +1,87 @@
+# Run locally what CI runs (.github/workflows/ci.yml).
+#
+#   make ci            everything CI checks (backend, admin, mobile, secrets); audits are informational
+#   make backend       ruff + single alembic head + pytest (uses the backend's docker compose on 5433/6380)
+#   make backend-test-isolated   pytest on throwaway Postgres/Redis on spare ports, for when 5433/6380 are taken
+#   make admin | mobile | secrets | audit
+#   make help          list targets
+
+.DEFAULT_GOAL := help
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+
+BACKEND := backend
+ADMIN := admin
+MOBILE := mobile
+
+# Spare ports and container names for backend-test-isolated.
+TEST_PG_PORT ?= 25433
+TEST_REDIS_PORT ?= 26380
+ISO_PG := staffsync-ci-pg
+ISO_REDIS := staffsync-ci-redis
+
+.PHONY: help ci install backend backend-lint backend-heads backend-test backend-test-isolated \
+        admin mobile secrets audit audit-backend audit-admin audit-mobile clean-isolated
+
+help: ## list targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-24s\033[0m %s\n",$$1,$$2}'
+
+ci: backend admin mobile secrets ## run every CI check (stops at the first failure)
+	@-$(MAKE) --no-print-directory audit
+	@echo "CI checks passed (audit results above are informational)."
+
+install: ## install dependencies for all three packages from the lockfiles
+	cd $(BACKEND) && uv sync --frozen
+	cd $(ADMIN) && yarn install --frozen-lockfile
+	cd $(MOBILE) && yarn install --frozen-lockfile
+
+# --- backend -----------------------------------------------------------------------------------------
+backend: backend-lint backend-heads backend-test ## ruff, single alembic head, pytest
+
+backend-lint: ## ruff
+	cd $(BACKEND) && uv run ruff check src tests
+
+backend-heads: ## fail if alembic has more than one head
+	@cd $(BACKEND) && n=$$(uv run alembic heads | grep -c '(head)'); \
+	  if [ "$$n" != "1" ]; then echo "alembic: $$n heads, expected 1"; exit 1; fi; echo "alembic: single head"
+
+backend-test: ## pytest against the backend's docker compose Postgres/Redis (ports 5433/6380)
+	cd $(BACKEND) && docker compose up -d --wait && uv run pytest
+
+backend-test-isolated: ## pytest on throwaway Postgres/Redis on TEST_PG_PORT/TEST_REDIS_PORT, removed afterwards
+	@$(MAKE) --no-print-directory clean-isolated
+	docker run -d --name $(ISO_PG) -e POSTGRES_USER=staffsync -e POSTGRES_PASSWORD=staffsync -e POSTGRES_DB=staffsync \
+	  -p 127.0.0.1:$(TEST_PG_PORT):5432 -v "$(CURDIR)/$(BACKEND)/docker/01-app-role.sql:/docker-entrypoint-initdb.d/01-app-role.sql:ro" \
+	  postgis/postgis:16-3.4 >/dev/null
+	docker run -d --name $(ISO_REDIS) -p 127.0.0.1:$(TEST_REDIS_PORT):6379 redis:7 >/dev/null
+	@until docker exec $(ISO_PG) pg_isready -U staffsync -d staffsync >/dev/null 2>&1; do sleep 1; done
+	@# pg_isready answers before the init script has created the app role; wait for it too.
+	@until docker exec $(ISO_PG) psql -U staffsync -d staffsync -tAc "select 1 from pg_roles where rolname='staffsync_app'" 2>/dev/null | grep -q 1; do sleep 1; done
+	cd $(BACKEND) && TEST_PG_PORT=$(TEST_PG_PORT) TEST_REDIS_PORT=$(TEST_REDIS_PORT) uv run pytest && status=0 || status=$$?; \
+	  cd .. &&$(MAKE) --no-print-directory clean-isolated; exit $$status
+
+clean-isolated: ## remove the throwaway test containers
+	@docker rm -f $(ISO_PG) $(ISO_REDIS) >/dev/null 2>&1 || true
+
+# --- admin -------------------------------------------------------------------------------------------
+admin: ## typecheck, lint, i18n check, production build
+	cd $(ADMIN) && yarn typecheck && yarn lint && yarn i18n:check && yarn build
+
+# --- mobile ------------------------------------------------------------------------------------------
+mobile: ## typecheck, lint, jest
+	cd $(MOBILE) && yarn typecheck && yarn lint && yarn test --ci
+
+# --- security ----------------------------------------------------------------------------------------
+secrets: ## gitleaks over the full git history
+	gitleaks git --redact --no-banner .
+
+audit: audit-backend audit-admin audit-mobile ## dependency audits (informational, like CI)
+
+audit-backend:
+	-cd $(BACKEND) && uvx pip-audit
+
+audit-admin:
+	-cd $(ADMIN) && yarn audit --level high
+
+audit-mobile:
+	-cd $(MOBILE) && yarn audit --level high

@@ -103,9 +103,9 @@ class Settings(BaseSettings):
         if self.app_env not in ("staging", "prod"):
             return self
         problems: list[str] = []
-        if self.jwt_secret == _DEV_JWT_SECRET or len(self.jwt_secret) < 32:
+        if self.jwt_secret == _DEV_JWT_SECRET or len(self.jwt_secret) < 32 or "change-me" in self.jwt_secret:
             problems.append("JWT_SECRET must be set to a random value of at least 32 characters")
-        if self.server_pepper == _DEV_PEPPER or len(self.server_pepper) < 16:
+        if self.server_pepper == _DEV_PEPPER or len(self.server_pepper) < 16 or "change-me" in self.server_pepper:
             problems.append("SERVER_PEPPER must be set to a random value of at least 16 characters")
         if not self.jwt_private_key_pem:
             problems.append("JWT_PRIVATE_KEY_PEM must be set (the dev key derived from JWT_SECRET is not allowed)")

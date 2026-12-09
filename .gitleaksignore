@@ -1,0 +1,11 @@
+# Reviewed false positives (test values, email preview, a type annotation, demo data in old design files).
+# Do not add real secrets here: rotate them instead.
+8e8e0b82f00b024fbf4a3cf62bb39cf590189dcb:backend/tests/test_providers.py:generic-api-key:394
+ecd8be704fa14d3e12d4cb542c14a62a4b902baf:backend/scripts/preview_emails.py:generic-api-key:49
+9784b9364452e551f5a0aa10d8825f45311c189e:backend/src/staffsync/core/security.py:generic-api-key:58
+51b4a3148f18af298f5e73a5e578310f31a89f01:StaffSync admin dashboard app design/AdminProfile.dc.html:generic-api-key:66
+51b4a3148f18af298f5e73a5e578310f31a89f01:StaffSync admin dashboard app design/AdminSettings.dc.html:generic-api-key:113
+1dccb0a551fb7fad75b6f45e59bf6a4b9edfe7da:StaffSync admin dashboard/AdminProfile.dc.html:generic-api-key:66
+1dccb0a551fb7fad75b6f45e59bf6a4b9edfe7da:StaffSync admin dashboard/AdminSettings.dc.html:generic-api-key:113
+1dccb0a551fb7fad75b6f45e59bf6a4b9edfe7da:nextjs/src/screens/AdminProfile.tsx:generic-api-key:18
+1dccb0a551fb7fad75b6f45e59bf6a4b9edfe7da:nextjs/src/screens/AdminSettings.tsx:generic-api-key:31

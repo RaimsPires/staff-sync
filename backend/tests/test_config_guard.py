@@ -39,6 +39,7 @@ def test_defaults_rejected(env):
     "over,needle",
     [
         ({"jwt_secret": "short"}, "JWT_SECRET"),
+        ({"jwt_secret": "change-me-generate-with-the-command-above"}, "JWT_SECRET"),
         ({"server_pepper": "dev-pepper"}, "SERVER_PEPPER"),
         ({"jwt_private_key_pem": None}, "JWT_PRIVATE_KEY_PEM"),
         ({"field_encryption_key": None}, "FIELD_ENCRYPTION_KEY"),
