@@ -1,0 +1,51 @@
+# 03 Gaps and risks
+Severity: B=Blocker, H=High, M=Medium, L=Low. Items marked (unverified) need DB-backed tests or runtime checks.
+
+## Security
+| Sev | Gap | Evidence | Fix |
+|---|---|---|---|
+| B | Insecure secret defaults, no prod startup guard | core/config.py:19,25 | Fail startup when app_env=prod and secrets/keys default or `jwt_private_key_pem`, `FIELD_ENCRYPTION_KEY` empty (encryption key otherwise derived from jwt_secret, security.py:154) |
+| H | Rate limit keyed by IP only; behind proxy may see proxy IP | core/limits.py:7 | trusted proxy headers; add per-account lockout (admin lockout counter is client-side, INTEGRATION-STATUS.md:67) |
+| H | Vulnerable dependencies | yarn audit: mobile 13 critical/51 high; admin 1 critical/6 high | triage, upgrade, add audit to CI; run pip-audit |
+| H | Spoofing: mock flag Android-only; iOS attestation missing; attestation never blocks | use-site-proximity.ts:73; attestation.py:7; config.py:93 | implement App Attest, make attestation policy-configurable per site, server-side plausibility (speed check exists) |
+| M | Offline queue (location+event data) unencrypted in AsyncStorage | offline-queue.ts:94 | encrypt, or store in SecureStore-wrapped key/ SQLite+SQLCipher; purge on logout |
+| M | CORS single localhost default; `allow_headers=*`; cookie SameSite=Strict needs same site | config.py:28,31; main.py:71 | explicit prod origins; document domain layout |
+| M | No certificate pinning, no root/jailbreak detection | not found in mobile/src | decide per threat model; at least attestation |
+| M | Tenant isolation proven only by tests I could not run | tests/test_security_matrix.py | run in CI against Postgres; add per-endpoint matrix generated from OpenAPI |
+| L | Docs disabled in prod (good) but docs path CSP check convoluted | main.py:86 | simplify |
+| ok | No `.env` ever committed; no key-pattern hits in tree; Argon2id; EdDSA; refresh rotation; SecureStore for tokens | git ls-files; security.py | keep; add gitleaks to CI |
+
+## Reliability
+- H: Selfie purge removes DB refs, not stored files (INTEGRATION-STATUS.md:36): privacy and storage-cost bug. Fix purge to delete objects.
+- M: Admin last-write-wins, no If-Match (INTEGRATION-STATUS.md:70); failed save reloads everything (:71).
+- M: Offline sync conflicts: events trusted by `captured_at` within tolerance only (service.py:149); device clock changes need tests.
+- M: Backups/restore, migration rollback: nothing documented (single head OK). Release step `alembic upgrade head` only in a Dockerfile comment.
+- M: Idempotency exists in two layers (positive); verify behaviour under concurrent double taps with a test (unique constraint on client_event_id: unverified).
+
+## Performance
+- M: Check-in does several queries per call (device, shift, last point; service.py:132-149); acceptable but untested at 8:00 spike. Plan load test.
+- M: 70 index/index=True declarations: good start; EXPLAIN review needed. Admin employee list capped at 200, no pagination (INTEGRATION-STATUS.md:68).
+- M: Single uvicorn process in default CMD; gunicorn recommendation only in comment (Dockerfile:12-15). Pool size config unverified (core/db.py).
+
+## Observability
+- H: Sentry only backend and optional (main.py:37), none in admin/mobile. No metrics endpoint, no alert rules. Logging is basic (core/logging.py, 32 lines). Fix: Sentry on all three, Prometheus/OTel, uptime and error-rate alerts.
+
+## DevOps
+- B: No CI. B: no staging/prod environments or IaC. H: Dockerfile runs as root, no healthcheck, no multi-stage, `uv:latest` unpinned. M: no rollback plan, zero-downtime deploys undefined. Fix: GitHub Actions (backend lint/tests with postgis service, admin typecheck/lint/build, mobile tsc/lint/jest, audits, gitleaks), pinned base images, non-root user.
+
+## Mobile release (Expo/EAS)
+- B: no eas.json: profiles development/preview/production, `autoIncrement`, channels, `runtimeVersion` (appVersion policy recommended since native code is present), EAS Update rollback plan; credentials (Apple team id is set in app.json).
+- B: Bare vs managed ambiguity: `mobile/ios/` committed. Decide: remove ios/android from git and use prebuild (CNG) so app.json plugins are the source of truth, or commit to bare. Currently app.json permissions may not reflect the native project.
+- H: iOS privacy manifest and Info.plist usage strings review; plugin strings exist for location, camera, calendar, photos (app.json). Location is foreground only: no Play background-location declaration needed. Calendar permissions requested on Android (READ/WRITE_CALENDAR): justify or drop (store review).
+- H: Push token never registered (INTEGRATION-STATUS.md:48). Force-update exists. Crash reporting missing. Store listing assets and privacy policy not in repo.
+- M: Dependency compatibility: run `npx expo-doctor` (could not run offline); 15 lint warnings.
+- M: `expo-dev-client` is a dependency; Expo Go cannot be used with these native modules plus custom builds.
+
+## Admin
+- H: Demo data shipped (admin/src/data/*, DEMO_TODAY usage). M: no tests (0 admin test files), no a11y audit, role-based UI unverified, no pagination on employees. L: 1 lint warning (window.location.assign).
+
+## Docs
+- M: README accuracy unverified end to end; no runbooks; OpenAPI exists (FastAPI) but disabled in prod: publish a static spec artifact. Status doc is candid and useful.
+
+## Privacy
+Employee location and selfies are personal data. Needs: privacy policy, consent screen, DPA, retention periods documented (jobs exist: tasks.py:153-189), erasure endpoint, field encryption key managed separately from the JWT secret.
