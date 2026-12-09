@@ -403,3 +403,39 @@ async def test_r2_storage_hands_out_presigned_puts_on_the_account_endpoint(setti
     assert "cloudflarestorage.com" in await storage.presign_get("chat/c/u/x.png")
     settings(r2_bucket=None)
     assert isinstance(adapters.get_storage(), adapters.LocalStorage)
+
+
+async def test_anonymising_a_deleted_employee_deletes_the_stored_photo_and_avatar(client, mailbox, tmp_path, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+    from uuid import UUID
+
+    from sqlalchemy import update
+
+    from staffsync.core.db import session_scope
+    from staffsync.modules.auth.models import User
+    from staffsync.modules.companies.models import Company
+    from staffsync.modules.employees.models import Employee
+    from staffsync.workers.tasks import anonymise_deleted_employees
+
+    monkeypatch.setattr(get_settings(), "local_storage_dir", str(tmp_path))
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = await make_employee(admin, mailbox, ids)
+    storage = adapters.get_storage()
+    for key in ("photos/e.jpg", "avatars/e.jpg"):
+        await storage.put(key, b"jpeg", "image/jpeg")
+    long_ago = datetime.now(UTC) - timedelta(days=3650)
+    async with session_scope(bypass=True) as s:
+        e = await s.get(Employee, UUID(emp.id))
+        e.photo_key, e.deleted_at = "photos/e.jpg", long_ago
+        s.add(e)
+        u = await s.get(User, e.user_id)
+        u.avatar_key = "avatars/e.jpg"
+        s.add(u)
+        await s.exec(update(Company).values(retention_days=1).where(Company.id == UUID(admin.company_id)))  # type: ignore[arg-type]
+    async with session_scope(bypass=True) as s:
+        assert await anonymise_deleted_employees(s, datetime.now(UTC)) >= 1
+    assert await storage.get("photos/e.jpg") is None and await storage.get("avatars/e.jpg") is None
+    async with session_scope(bypass=True) as s:
+        e = await s.get(Employee, UUID(emp.id), execution_options={"include_deleted": True})
+        assert e.photo_key is None and (await s.get(User, e.user_id)).avatar_key is None

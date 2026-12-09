@@ -186,6 +186,22 @@ async def purge_selfies(session: AsyncSession, now: datetime, batch: int = 500) 
     return done
 
 
+async def _delete_stored(key: str | None) -> str | None:
+    """Delete one stored file; returns the key to keep (None once it is gone or was never ours)."""
+    from staffsync.core.adapters import get_storage
+
+    if not key:
+        return None
+    try:
+        await get_storage().delete(key)
+    except ValueError:  # not a key we could have stored
+        return None
+    except Exception:  # noqa: BLE001 - retried by the next run
+        log.warning("stored_file_delete_failed", key=key)
+        return key
+    return None
+
+
 async def anonymise_deleted_employees(session: AsyncSession, now: datetime) -> int:
     from staffsync.modules.auth.models import User
 
@@ -197,7 +213,10 @@ async def anonymise_deleted_employees(session: AsyncSession, now: datetime) -> i
         user = await session.get(User, emp.user_id)
         if user and user.full_name != "Former employee":
             user.full_name, user.email, user.phone, user.password_hash, user.totp_secret = "Former employee", None, None, None, None
-            emp.pin_hash, emp.badge_token, emp.photo_key = None, None, None
+            emp.pin_hash, emp.badge_token = None, None
+            # Delete the stored photo and avatar too; a failed delete keeps the reference so the next run retries.
+            emp.photo_key = await _delete_stored(emp.photo_key)
+            user.avatar_key = await _delete_stored(user.avatar_key)
             n += 1
     return n
 

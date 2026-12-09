@@ -13,14 +13,14 @@ The backend is substantial and thoughtfully built (Argon2id, EdDSA JWT with refr
 7. **Dependency vulnerabilities**: yarn audit mobile 203 (13 critical, 51 high), admin 23 (1 critical, 6 high); pip-audit not installed so backend unscanned. High.
 8. **Offline queue and tokens on device untested; offline queue in AsyncStorage (unencrypted) holds location events** (mobile/src/data/offline-queue.ts:1,94). Tokens do use SecureStore (core/security/secure-storage.ts). Medium/High.
 9. **Observability gap**: backend Sentry optional (main.py:37), none in admin/mobile; no metrics, no alerting. High.
-10. **Privacy/compliance of employee location**: retention jobs exist (workers/tasks.py:153,165) but selfie files are not deleted, only DB refs (INTEGRATION-STATUS.md:36); no privacy policy/store assets found; no background location so Play declaration not needed (good). High.
+10. **Privacy/compliance of employee location**: retention jobs exist (workers/tasks.py:153,165) and delete selfie files (an earlier version of this report wrongly said otherwise; corrected in Phase 2); no privacy policy/store assets found; no background location so Play declaration not needed (good). High.
 
 ## Readiness score (0 to 10)
 | Area | Score | Note |
 |---|---|---|
 | Backend functionality | 7 | 232 route decorators, 24 modules, 1 alembic head |
 | Backend security | 6 | strong primitives; prod config guard and tenant tests unverified here |
-| Backend tests | 4 | 13 backend test files exist; could not run (DB auth failed). No coverage config |
+| Backend tests | 6 | Phase 2: full suite runs green against a clean Postgres+Redis (150 tests). No coverage config yet |
 | Admin | 4 | typecheck/lint pass; demo data, no tests, no pagination |
 | Mobile | 5 | tsc pass, 79 jest tests pass, 0 lint errors; never on device |
 | Mobile release (EAS) | 1 | no eas.json |

@@ -16,7 +16,7 @@ Severity: B=Blocker, H=High, M=Medium, L=Low. Items marked (unverified) need DB-
 | ok | No `.env` ever committed; no key-pattern hits in tree; Argon2id; EdDSA; refresh rotation; SecureStore for tokens | git ls-files; security.py | keep; add gitleaks to CI |
 
 ## Reliability
-- H: Selfie purge removes DB refs, not stored files (INTEGRATION-STATUS.md:36): privacy and storage-cost bug. Fix purge to delete objects.
+- ~~H: Selfie purge removes DB refs, not stored files~~ **Correction (Phase 2): Contradicted.** `purge_selfies` already deletes the stored file first (backend/src/staffsync/workers/tasks.py:165) and is tested (tests/test_providers.py:350); the status doc line was stale. The real gap was the retention anonymise job leaving the employee photo and avatar files in storage: fixed in Phase 2.
 - M: Admin last-write-wins, no If-Match (INTEGRATION-STATUS.md:70); failed save reloads everything (:71).
 - M: Offline sync conflicts: events trusted by `captured_at` within tolerance only (service.py:149); device clock changes need tests.
 - M: Backups/restore, migration rollback: nothing documented (single head OK). Release step `alembic upgrade head` only in a Dockerfile comment.
