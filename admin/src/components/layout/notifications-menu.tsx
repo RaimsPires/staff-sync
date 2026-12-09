@@ -4,7 +4,6 @@ import { Bell, CalendarCheck, CalendarX, Check, LogOut, ShieldAlert, type Lucide
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { UNCOVERED } from "@/data/live";
 import { useOrg } from "@/lib/org";
 import { useLeaveFormat } from "@/features/leave/use-leave-format";
 import { usePresence } from "@/lib/use-presence";
@@ -38,7 +37,6 @@ export function NotificationsMenu({ open, onToggle, onClose }: { open: boolean; 
   const t = useTranslations("Shell.notifications");
   const ta = useTranslations("Dashboard.attention");
   const leaveTypes = useLeaveTypes();
-  const tData = useTranslations("Data.interventions");
   const router = useRouter();
   const leaveFormat = useLeaveFormat();
   const { siteIds } = useAccess();
@@ -54,12 +52,10 @@ export function NotificationsMenu({ open, onToggle, onClose }: { open: boolean; 
       list.push({ id: `f${r.id}`, kind: "fraud", title: `${t("kinds.fraudTitle")} · ${r.name}`, description: r.flag === "dist" ? ta("fraud.distance", { distance: r.dist ?? "" }) : ta("fraud.mock"), site: org.siteById(r.site).name, time: r.in, href: `/attendance?drawer=${r.id}&date=today` }));
     inScope.filter((r) => r.status === "missing").forEach((r) =>
       list.push({ id: `m${r.id}`, kind: "missing", title: `${t("kinds.missingTitle")} · ${r.name}`, description: t("missingDescription", { time: r.sched.split("–")[1] }), site: org.siteById(r.site).name, time: "06:15", href: `/attendance?drawer=${r.id}&date=today` }));
-    UNCOVERED.filter((u) => siteIds.includes(u.site)).forEach((u) =>
-      list.push({ id: `u${u.id}`, kind: "uncov", title: t("kinds.uncovTitle"), description: tData(u.kind), site: org.siteById(u.site).name, time: u.time === "yesterday" ? ta("yesterday") : u.time, href: "/schedules" }));
     pendingIn(leaveRequests, siteIds).slice(0, 3).forEach((l) =>
       list.push({ id: `l-${l.id}`, kind: "leave", title: `${t("kinds.leaveTitle")} · ${l.name}`, description: `${leaveTypes.label(l.type)} · ${leaveFormat.range(l.from, l.to)}`, site: org.siteById(l.site).name, time: leaveFormat.submitted(l.submitted), href: "/leave?tab=pending" }));
     return list;
-  }, [today, leaveRequests, siteIds, t, ta, leaveTypes, tData, leaveFormat, org]);
+  }, [today, leaveRequests, siteIds, t, ta, leaveTypes, leaveFormat, org]);
 
   const unread = items.filter((n) => !read[n.id]);
   const shown = tab === "unread" ? unread : items;

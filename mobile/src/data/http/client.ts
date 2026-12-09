@@ -9,7 +9,8 @@ import { AppError } from '../repositories/types';
 import { camelize, snakeize } from './case';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '');
-export const USE_MOCK = process.env.EXPO_PUBLIC_USE_MOCK === '1';
+/** Offline demo data. Development builds only: a release build can never run on mock data. */
+export const USE_MOCK = __DEV__ && process.env.EXPO_PUBLIC_USE_MOCK === '1';
 
 /** A non-2xx answer (RFC 9457 problem+json) or a network failure (`status` 0). */
 export class ApiError extends Error {

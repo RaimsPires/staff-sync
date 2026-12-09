@@ -8,7 +8,6 @@ import { Avatar } from "@/components/ui/misc";
 import { EmptyState } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { useOrg } from "@/lib/org";
-import { FENCE_HEALTH } from "@/data/live";
 import { sitesIn } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { useAccess } from "@/store/use-access";
@@ -40,8 +39,6 @@ const CHIPS: { filter: StatusFilter; dot?: string }[] = [
   { filter: "leave", dot: "var(--info-dot)" },
   { filter: "flagged", dot: "var(--bad-dot)" },
 ];
-const FENCE_TONE = { ok: "bg-ok-bg text-ok", warn: "bg-warn-bg text-warn", bad: "bg-bad-bg text-bad" } as const;
-const FENCE_DOT = { ok: "bg-ok-dot", warn: "bg-warn-dot", bad: "bg-bad-dot" } as const;
 
 export function LiveBoardScreen({ initialSite = "all" }: { initialSite?: string }) {
   const org = useOrg();
@@ -254,9 +251,7 @@ export function LiveBoardScreen({ initialSite = "all" }: { initialSite?: string 
 
       {sections.map(({ site: s, rows, expected, present }) => {
         const isClosed = !!closed[s.id];
-        const health = FENCE_HEALTH[s.id] ?? "ok";
-        const fence =
-          health === "bad" ? t("fence.flags") : health === "warn" ? t("fence.lowGps") : s.geofence.kind === "circle" ? t("fence.circle", { radius: s.geofence.radius }) : t("fence.polygon");
+        const fence = s.geofence.kind === "circle" ? t("fence.circle", { radius: s.geofence.radius }) : t("fence.polygon");
         const ids = rows.map((r) => r.id);
         const allSelected = ids.length > 0 && ids.every((id) => selected.has(id));
         return (
@@ -292,8 +287,8 @@ export function LiveBoardScreen({ initialSite = "all" }: { initialSite?: string 
                 <Avatar name={s.manager} size={24} />
                 {s.manager}
               </span>
-              <span className={cn("inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-[9px] text-[12px] font-medium", FENCE_TONE[health])}>
-                <span className={cn("size-1.5 rounded-full", FENCE_DOT[health])} />
+              <span className={cn("inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-[9px] text-[12px] font-medium", "bg-ok-bg text-ok")}>
+                <span className={cn("size-1.5 rounded-full", "bg-ok-dot")} />
                 {fence}
               </span>
               <div className="flex-1" />
