@@ -44,5 +44,10 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "resolutions": {
+    "cross-spawn": "^7.1.2",
+    "dompurify": "^3.5.1",
+    "follow-redirects": "^1.16.3"
   }
 }
