@@ -11,12 +11,15 @@ from staffsync.common.repository import TenantRepository
 from staffsync.core.adapters import get_storage
 from staffsync.core.audit import audit
 from staffsync.core.deps import require
+from staffsync.core.messages import N_
 from staffsync.modules.alerts.models import Alert, AlertNote
 from staffsync.modules.alerts.service_resolve import resolve_alert, transition
 from staffsync.modules.attendance.models import AttendanceRecord
 from staffsync.modules.attendance.service import to_read as records_to_read
 from staffsync.modules.auth.models import User
 from staffsync.modules.employees.models import Device, Employee
+from staffsync.modules.notifications.service import push_in_app
+from staffsync.modules.sites.models import SiteManager
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
 
@@ -128,6 +131,17 @@ async def escalate(alert_id: UUID, body: EscalateIn, ctx=require(Perm.ALERTS_RES
         ctx.session.add(AlertNote(company_id=ctx.company_id, alert_id=a.id, author_user_id=ctx.user.id, body=body.note))
     audit(ctx, "alert.escalated", "alert", a.id, after={"assigned_to": str(body.assign_to)}, employee_id=a.employee_id)
     return _read(a, {})
+
+
+@router.post("/{alert_id}/notify")
+async def notify_managers(alert_id: UUID, ctx=require(Perm.ALERTS_RESOLVE)):
+    """Tell the managers of the alert's site about it (used for uncovered interventions)."""
+    a = await AlertRepository(ctx).get(alert_id)
+    ids = set((await ctx.session.exec(select(SiteManager.user_id).where(SiteManager.site_id == a.site_id))).all()) if a.site_id else set()
+    for uid in ids:
+        push_in_app(ctx.session, ctx.company_id, uid, "alert", N_("An intervention needs cover"), ", ".join(a.reasons), href="/alerts")
+    audit(ctx, "alert.notified", "alert", a.id, after={"managers": len(ids)})
+    return {"sent": len(ids)}
 
 
 @router.post("/{alert_id}/notes", status_code=201)

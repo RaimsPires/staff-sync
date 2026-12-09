@@ -61,3 +61,19 @@ class UpgradeRequired(AppError):
 
 class RateLimited(AppError):
     status, code, title = 429, "RATE_LIMITED", "Too many requests"
+
+
+class IdempotencyKeyInvalid(AppError):
+    status, code, title = 400, "IDEMPOTENCY_KEY_INVALID", "Invalid idempotency key"
+
+
+class IdempotencyKeyReused(AppError):
+    status, code, title = 422, "IDEMPOTENCY_KEY_REUSED", "Idempotency key reused"
+
+
+class IdempotencyInProgress(AppError):
+    status, code, title = 409, "IDEMPOTENCY_IN_PROGRESS", "Request in progress"
+
+
+class IdempotencyDone(AppError):
+    status, code, title = 409, "ALREADY_PROCESSED", "Already processed"

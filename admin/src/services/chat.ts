@@ -22,7 +22,7 @@ export interface ChatMessage {
   body: string;
   attachments: ChatAttachment[];
   created_at: string;
-}
+  edited_at?: string | null;}
 export interface Conversation {
   id: string;
   kind: "direct" | "site";
@@ -111,10 +111,40 @@ export async function sendMessage(id: string, body: string, attachments: Omit<Ch
   receive(msg, false);
 }
 
-interface Incoming {
-  type: "chat.message";
+interface IncomingMessage {
+  type: "chat.message" | "chat.message_updated";
   conversation_id: string;
   message: ChatMessage;
+}
+interface IncomingDelete {
+  type: "chat.message_deleted";
+  conversation_id: string;
+  message_id: string;
+}
+type Incoming = IncomingMessage | IncomingDelete;
+
+export async function editMessage(message: ChatMessage, body: string): Promise<void> {
+  applyUpdate(await api.patch<ChatMessage>(`/chat/messages/${message.id}`, { body }));
+}
+
+export async function deleteMessage(message: ChatMessage): Promise<void> {
+  await api.delete(`/chat/messages/${message.id}`);
+  applyDelete(message.conversation_id, message.id);
+}
+
+/** A message was edited, by us or (over the socket) by its sender. */
+export function applyUpdate(message: ChatMessage): void {
+  const id = message.conversation_id;
+  useChat.setState((s) => ({
+    messages: s.messages[id] ? { ...s.messages, [id]: s.messages[id].map((m) => (m.id === message.id ? message : m)) } : s.messages,
+    conversations: s.conversations.map((c) => (c.id === id && c.last_message_at === message.created_at ? { ...c, last_message_preview: message.body || "📎" } : c)),
+  }));
+}
+
+/** A message was deleted: drop it and refresh the list so the preview falls back to the previous one. */
+export function applyDelete(conversationId: string, messageId: string): void {
+  useChat.setState((s) => ({ messages: s.messages[conversationId] ? { ...s.messages, [conversationId]: s.messages[conversationId].filter((m) => m.id !== messageId) } : s.messages }));
+  void loadConversations().catch(() => undefined);
 }
 
 /** Add a message to its conversation (from the socket or from our own send); the open conversation counts it as read. */
@@ -142,6 +172,8 @@ export function startChat(): () => void {
     "/chat/ticket",
     (m) => {
       if (m.type === "chat.message") receive(m.message);
+      else if (m.type === "chat.message_updated") applyUpdate(m.message);
+      else if (m.type === "chat.message_deleted") applyDelete(m.conversation_id, m.message_id);
     },
     (up) => {
       const wasDown = !useChat.getState().online;

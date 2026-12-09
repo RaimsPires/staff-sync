@@ -80,7 +80,7 @@ export async function loadAlertDetail(id: string): Promise<Partial<AlertItem>> {
   const ev = d.evidence;
   const device = ev?.device ? [ev.device.model, ev.device.platform, ev.device.app_version ? `app ${ev.device.app_version}` : null].filter(Boolean).join(" · ") : "—";
   return {
-    distance: Math.round(ev?.distance_m ?? 0), accuracy: Math.round(ev?.accuracy_m ?? 0), device: device || "—", selfie: (ev?.selfie_urls.length ?? 0) > 0, flagCount: ev?.past_flags ?? 0,
+    distance: Math.round(ev?.distance_m ?? 0), accuracy: Math.round(ev?.accuracy_m ?? 0), device: device || "—", selfie: (ev?.selfie_urls.length ?? 0) > 0, selfieUrl: ev?.selfie_urls[0], flagCount: ev?.past_flags ?? 0,
     notes: d.notes.map((n) => ({ who: n.author, when: new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(n.created_at)), text: n.body })),
   };
 }
@@ -99,6 +99,11 @@ export async function addAlertNote(id: string, body: string): Promise<void> {
 
 export async function escalateAlert(id: string, assignTo: string, note: string): Promise<void> {
   await api.post(`/alerts/${id}/escalate`, { assign_to: assignTo, note: note || null });
+}
+
+/** Tell the managers of the alert's site (used for interventions nobody covers). */
+export async function notifyAlertManagers(id: string): Promise<void> {
+  await api.post(`/alerts/${id}/notify`);
 }
 
 export interface Assignee {

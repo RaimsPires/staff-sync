@@ -1,5 +1,6 @@
 import { useUpdateRequired } from '@/core/update-required';
 import Constants from 'expo-constants';
+import * as Crypto from 'expo-crypto';
 
 import { SecureKeys, secureStorage } from '@/core/security/secure-storage';
 import { getOrCreateDeviceId } from '@/core/security/device-id';
@@ -83,7 +84,15 @@ export type RequestOptions = {
   headers?: Record<string, string>;
   /** Return the response as-is instead of camelizing (presigned uploads). */
   raw?: boolean;
+  /** Key sent as `Idempotency-Key` on POST/PATCH (made up when absent). `false` sends none. */
+  idempotencyKey?: string | false;
 };
+
+/** The server ignores the key on these (sign-in flows, single-use tickets, expiring upload links). */
+const NO_KEY = /^\/(auth\/|ws\/ticket|chat\/ticket|uploads\/)/;
+/** How long a save whose outcome we never learned keeps its key, so doing it again cannot duplicate it. */
+const UNSURE_MS = 10 * 60 * 1000;
+const unsure = new Map<string, { key: string; at: number }>();
 
 async function send(method: string, path: string, opts: RequestOptions): Promise<Response> {
   const qs = opts.query
@@ -115,6 +124,29 @@ async function toError(res: Response): Promise<ApiError> {
 }
 
 export async function request<T>(method: string, path: string, opts: RequestOptions = {}): Promise<T> {
+  const keyed = (method === 'POST' || method === 'PATCH') && !opts.public && opts.idempotencyKey !== false && !NO_KEY.test(path);
+  let key = '';
+  const id = keyed ? JSON.stringify([method, path, opts.query, opts.body ?? opts.rawBody]) : '';
+  if (keyed) {
+    // One key per action: the resend after a token refresh, and a retry after a lost answer, carry the same one.
+    const known = unsure.get(id);
+    key = opts.idempotencyKey || (known && Date.now() - known.at < UNSURE_MS ? known.key : Crypto.randomUUID());
+    opts = { ...opts, headers: { 'idempotency-key': key, ...opts.headers } };
+  }
+  try {
+    const out = await perform<T>(method, path, opts);
+    if (keyed) unsure.delete(id);
+    return out;
+  } catch (e) {
+    if (keyed) {
+      if (e instanceof ApiError && (e.isNetwork || e.status >= 500)) unsure.set(id, { key, at: Date.now() });
+      else unsure.delete(id);
+    }
+    throw e;
+  }
+}
+
+async function perform<T>(method: string, path: string, opts: RequestOptions): Promise<T> {
   let res = await send(method, path, opts);
   if (res.status === 401 && !opts.public && (await refresh())) res = await send(method, path, opts);
   if (res.status === 426) useUpdateRequired.getState().flag();

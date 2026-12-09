@@ -81,6 +81,9 @@ class Employee:
     async def patch(self, path, json=None):
         return await self.client.patch(path, headers={**self.headers, "X-Device-Id": self.device}, json=json)
 
+    async def delete(self, path):
+        return await self.client.delete(path, headers={**self.headers, "X-Device-Id": self.device})
+
 
 async def make_employee(admin: Admin, mailbox, ids: dict, *, phone="+237670000001", name="Emma Employee", no="E-1", smartphone=True, register=True) -> Employee:
     r = await admin.post("/employees", {"full_name": name, "employee_no": no, "phone": phone, "branch_id": ids["branch_id"], "site_ids": [ids["site_id"]], "has_smartphone": smartphone, "send_invite": False})

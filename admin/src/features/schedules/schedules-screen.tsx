@@ -12,12 +12,13 @@ import { useLeave } from "@/store/leave";
 import { useSchedule } from "@/store/schedule";
 import { useAccess } from "@/store/use-access";
 import { dragState } from "./drag-state";
+import { PublishConflictsDialog } from "./publish-conflicts-dialog";
 import { PublishDialog } from "./publish-dialog";
 import { ScheduleModal } from "./schedule-modal";
 import { ShiftDialog, draftOf, newDraft, type ShiftDraft } from "./shift-dialog";
 import { ShiftBlock, type DragHandlers, type ViewMode } from "./shift-block";
 import { usePlanned } from "./use-planned";
-import { copyWeek } from "@/services/schedule";
+import { copyWeek, ensureScheduleWindow, loadSchedule } from "@/services/schedule";
 import { useSettings } from "@/store/settings";
 import {
   dateOf, DAY_END, DAY_START, DEFAULT_FILTERS, findConflicts, HOLIDAYS, LEAVE_DAYS, syncPlannerCalendar, weekStartOf, WEEK_START_OFFSET, PX_PER_HOUR, TODAY_INDEX, TRACK_WIDTH,
@@ -46,7 +47,7 @@ export function SchedulesScreen() {
 
   const [view, setView] = useState<ViewMode>("week");
   const [group, setGroup] = useState<Group>("emp");
-  const [anchor, setAnchor] = useState(14);
+  const [anchor, setAnchor] = useState(TODAY_INDEX);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [draft, setDraft] = useState<ShiftDraft | null>(null);
   const [modal, setModal] = useState(false);
@@ -78,6 +79,16 @@ export function SchedulesScreen() {
   const dirtyCount = Object.keys(dirty).filter((id) => shifts.some((x) => x.id === id)).length + deleted;
   const weekOffset = WEEK_START_OFFSET[useSettings((s) => s.values.wk)];
   const monday = weekStartOf(anchor, weekOffset);
+
+  // Browsing beyond the loaded weeks fetches the ones around the new date.
+  useEffect(() => { void ensureScheduleWindow(anchor).catch(() => undefined); }, [anchor]);
+
+  // Other admins' changes arrive when the tab comes back into view (the server pushes nothing for schedules).
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === "visible") void loadSchedule().catch(() => undefined); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
 
   // Resize an end time by dragging the handle; the move/up listeners live on the window.
   useEffect(() => {
@@ -402,6 +413,7 @@ export function SchedulesScreen() {
           toast(`${t(mode === "draft" ? "toasts.draftSaved" : "toasts.published")} · ${t("toasts.shifts", { count })}${notify ? ` · ${t("toasts.notified")}` : ""}`);
         }}
       />
+      <PublishConflictsDialog />
       <PublishDialog summary={publishSummary} onClose={() => setPublishing(false)} onConfirm={(notify) => { const n = publishSummary?.employees ?? 0; publish(); setPublishing(false); toast(`${t("toasts.schedulePublished")}${notify ? ` · ${t("toasts.employeesNotified", { count: n })}` : ""}`); }} />
     </div>
   );

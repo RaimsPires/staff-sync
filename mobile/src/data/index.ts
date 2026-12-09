@@ -28,5 +28,4 @@ export const repos = {
   manager: USE_MOCK ? mockManager : httpManager,
 };
 
-export { AppError } from './repositories/types';
-export type * from './repositories/types';
+export * from './repositories/types';

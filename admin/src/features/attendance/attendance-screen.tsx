@@ -68,7 +68,7 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
   const [perPage, setPerPage] = useState(25);
   const [drawerId, setDrawerId] = useState<number | null>(initial.drawer ?? null);
   const [adding, setAdding] = useState(false);
-  const [views, setViews] = useState<SavedView[]>([{ id: "pn-late", name: t("views.parisLate"), filters: { ...DEFAULT_FILTERS, range: "month", branch: "pn", statuses: ["late"] } }]);
+  const [views, setViews] = useState<SavedView[]>([]);
   const [activeView, setActiveView] = useState<string | null>("all");
 
   const builtinViews: SavedView[] = [

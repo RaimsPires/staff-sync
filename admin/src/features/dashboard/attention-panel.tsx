@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AlertItem } from "@/data/alerts";
-import { editRecord, reviewFlag } from "@/services/attendance";
-import { loadAlerts, onNewFlag, resolveAlert } from "@/services/alerts";
+import { editRecord, remindRecords, reviewFlag } from "@/services/attendance";
+import { loadAlerts, notifyAlertManagers, onNewFlag, resolveAlert } from "@/services/alerts";
 import { useToast } from "@/components/ui/toast";
 import { useOrg } from "@/lib/org";
 import { RejectLeaveDialog } from "@/features/leave/reject-leave-dialog";
@@ -126,7 +126,7 @@ export function AttentionPanel({ siteIds, perms }: { siteIds: string[]; perms: P
                   run: () => settle(() => editRecord(r.id, { out: r.sched.split("–")[1], reason: "Check-out set to the scheduled end" }), () => toast(t("missing.done", { name: r.name }))),
                 }]
               : []),
-            { label: t("remind"), run: () => { markHandled(`m${r.id}`); toast(t("reminderSent")); } },
+            { label: t("remind"), run: () => settle(async () => { await remindRecords([r.id], "missing_checkout"); }, () => { markHandled(`m${r.id}`); toast(t("reminderSent")); }) },
           ],
         }),
       );
@@ -169,7 +169,7 @@ export function AttentionPanel({ siteIds, perms }: { siteIds: string[]; perms: P
           time: a.time,
           actions: [
             { label: t("uncov.assign"), primary: true, run: () => router.push("/schedules") },
-            { label: t("uncov.notify"), run: () => { markHandled(`u${a.id}`); toast(t("uncov.notified")); } },
+            { label: t("uncov.notify"), run: () => settle(() => notifyAlertManagers(a.id), () => { markHandled(`u${a.id}`); toast(t("uncov.notified")); }) },
           ],
         }),
       );

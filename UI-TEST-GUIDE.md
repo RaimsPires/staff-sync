@@ -344,7 +344,7 @@ Screens with fields: sign-in, code entry, create password, check-in comment, new
 ## Known limits (not bugs)
 
 - E-mail, SMS and push are really sent only when their credentials are in `backend/.env` (see `backend/.env.example`); otherwise they appear in the terminal.
-- Without `S3_BUCKET` files (selfies, attachments, chat media, photos, exports) are stored on the backend's disk in `backend/.storage`: fine for testing, not for production.
+- Without `R2_BUCKET` (Cloudflare R2) files (selfies, attachments, chat media, photos, exports) are stored on the backend's disk in `backend/.storage`: fine for testing, not for production.
 - **Not built:** iOS App Attest verification (Android Play Integrity is, but the app does not send attestation tokens yet), recording voice notes inside chat (audio files can be attached), editing or deleting chat messages, typing indicators, a dashboard button to erase a person (the API exists), Stripe checkout without your keys.
 - Messages are not queued offline; check-ins, notes and proxy check-ins are.
 - Geofences are circles or polygons on the server; the phone draws circles as polygons (looks only).

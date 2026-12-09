@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     field_encryption_key: str | None = None
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    # Browser cookies (refresh token, CSRF, trusted device). "strict" needs the dashboard and the API on the same site;
+    # use "lax" or "none" (HTTPS only) when they live on different sites, and COOKIE_DOMAIN to share them between sub-domains.
+    cookie_samesite: Literal["strict", "lax", "none"] = "strict"
+    cookie_domain: str | None = None
     app_version_min: str | None = None
 
     otp_ttl_s: int = 300
@@ -44,13 +48,14 @@ class Settings(BaseSettings):
     dashboard_url: str = "http://localhost:3000"
     sentry_dsn: str | None = None
 
-    # Object storage. With s3_bucket set, files go to S3 / any S3-compatible store (R2, MinIO, Spaces);
-    # otherwise they are kept on local disk under local_storage_dir (development only).
-    s3_bucket: str | None = None
-    s3_endpoint_url: str | None = None
-    s3_region: str | None = None
-    s3_access_key_id: str | None = None
-    s3_secret_access_key: str | None = None
+    # Object storage on Cloudflare R2 (S3-compatible). With r2_bucket set, files go to R2; otherwise they are kept on
+    # local disk under local_storage_dir (development only). The endpoint is built from the account id unless overridden.
+    r2_bucket: str | None = None
+    r2_account_id: str | None = None
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: str | None = None
+    r2_endpoint_url: str | None = None
+    r2_jurisdiction: Literal["", "eu", "fedramp"] = ""  # buckets created with a data-location guarantee use a different host
     local_storage_dir: str = "./.storage"
 
     # E-mail over SMTP. Leave smtp_host empty to only log e-mails to the console.

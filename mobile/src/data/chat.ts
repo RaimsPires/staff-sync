@@ -5,7 +5,7 @@ import { uploadFile } from './http/upload';
 
 export type ChatPerson = { id: string; name: string; title?: string; avatarUrl?: string };
 export type ChatAttachment = { key: string; name: string; contentType: string; size: number; url: string };
-export type ChatMessage = { id: string; conversationId: string; sender: ChatPerson; body: string; attachments: ChatAttachment[]; createdAt: string };
+export type ChatMessage = { id: string; conversationId: string; sender: ChatPerson; body: string; attachments: ChatAttachment[]; createdAt: string; editedAt?: string };
 export type Conversation = {
   id: string;
   kind: 'direct' | 'site';
@@ -82,6 +82,31 @@ export async function sendMessage(id: string, body: string, drafts: Draft[] = []
   receive(msg, false);
 }
 
+export async function editMessage(message: ChatMessage, body: string): Promise<void> {
+  const updated = await http.patch<ChatMessage>(`/chat/messages/${message.id}`, { body: { body } });
+  applyUpdate(updated);
+}
+
+export async function deleteMessage(message: ChatMessage): Promise<void> {
+  await http.delete(`/chat/messages/${message.id}`);
+  applyDelete(message.conversationId, message.id);
+}
+
+/** A message was edited (by us or, over the socket, by its sender). */
+export function applyUpdate(message: ChatMessage): void {
+  const id = message.conversationId;
+  useChat.setState((s) => ({
+    messages: s.messages[id] ? { ...s.messages, [id]: s.messages[id].map((m) => (m.id === message.id ? message : m)) } : s.messages,
+    conversations: s.conversations.map((c) => (c.id === id && c.lastMessageAt === message.createdAt ? { ...c, lastMessagePreview: message.body || '📎' } : c)),
+  }));
+}
+
+/** A message was deleted: drop it, and refresh the list so the preview falls back to the previous message. */
+export function applyDelete(conversationId: string, messageId: string): void {
+  useChat.setState((s) => ({ messages: s.messages[conversationId] ? { ...s.messages, [conversationId]: s.messages[conversationId].filter((m) => m.id !== messageId) } : s.messages }));
+  void loadConversations().catch(() => undefined);
+}
+
 /** Add a message to its conversation, from the socket or from our own send. The open conversation counts it as read. */
 export function receive(message: ChatMessage, fromOthers = true): void {
   const state = useChat.getState();
@@ -142,8 +167,10 @@ export function startChat(): () => void {
       };
       ws.onmessage = (e) => {
         try {
-          const raw = JSON.parse(String(e.data)) as { type?: string; message?: unknown };
+          const raw = JSON.parse(String(e.data)) as { type?: string; message?: unknown; message_id?: string; conversation_id?: string };
           if (raw.type === 'chat.message' && raw.message) receive(toMessage(raw.message as Record<string, unknown>));
+          else if (raw.type === 'chat.message_updated' && raw.message) applyUpdate(toMessage(raw.message as Record<string, unknown>));
+          else if (raw.type === 'chat.message_deleted' && raw.message_id && raw.conversation_id) applyDelete(raw.conversation_id, raw.message_id);
         } catch {
           // ignore frames that are not JSON
         }
@@ -178,4 +205,5 @@ const toMessage = (m: Raw): ChatMessage => ({
   body: m.body ?? '',
   attachments: (m.attachments ?? []).map((a: Raw) => ({ key: a.key, name: a.name, contentType: a.content_type, size: a.size, url: a.url })),
   createdAt: m.created_at,
+  editedAt: m.edited_at ?? undefined,
 });

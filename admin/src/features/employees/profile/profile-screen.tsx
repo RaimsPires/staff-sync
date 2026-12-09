@@ -18,6 +18,7 @@ import { useEmployees } from "@/store/employees";
 import { inviteEmployee, issueBadge, loadMonth, loadPersonSchedules, removeSchedule, saveSchedule } from "@/services/employee-profile";
 import { Modal } from "@/components/ui/overlay";
 import { useLoaded } from "./use-employee-data";
+import { EraseEmployeeDialog } from "./erase-dialog";
 import { EmployeeFormDrawer } from "../employee-form-drawer";
 import { statusTone } from "../model";
 import { ActivityTab, DeviceTab, DocsTab, LeaveTab, ScheduleTab } from "./manage-tabs";
@@ -53,6 +54,7 @@ function Profile({ id }: { id: string }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
+  const [erasing, setErasing] = useState(false);
   const month = useLoaded(() => loadMonth(emp.id), [], `${emp.id}:month`);
   const personal = useLoaded(() => loadPersonSchedules(emp.id), [], `${emp.id}:schedules`);
   const records = month.value;
@@ -127,6 +129,7 @@ function Profile({ id }: { id: string }) {
                     {emp.status === "deactivated"
                       ? <button onClick={() => { close(); reactivate(); }} className={cn(item, "text-ok")}>{t("menu.reactivate")}</button>
                       : <button onClick={() => { close(); setDeactivating(true); }} className={cn(item, "text-bad")}>{t("menu.deactivate")}</button>}
+                    {perms.admin && <button onClick={() => { close(); setErasing(true); }} className={cn(item, "text-bad")}>{t("menu.erase")}</button>}
                   </>
                 );
               }}
@@ -168,6 +171,7 @@ function Profile({ id }: { id: string }) {
           </div>
         )}
       </Modal>
+      <EraseEmployeeDialog id={emp.id} name={emp.name} open={erasing} onClose={() => setErasing(false)} />
       <EmployeeFormDrawer open={editing} employee={emp} onClose={() => setEditing(false)} />
       <ConfirmDialog
         open={deactivating}

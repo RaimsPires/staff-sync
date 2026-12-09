@@ -18,11 +18,11 @@ from sqlmodel import select
 from staffsync.common.enums import Perm
 from staffsync.core.adapters import get_storage
 from staffsync.core.context import RequestContext
-from staffsync.core.errors import NotFound, ValidationFailed
+from staffsync.core.errors import Forbidden, NotFound, ValidationFailed
 from staffsync.core.redis import get_redis
 from staffsync.modules.auth.models import CompanyMember, User
 from staffsync.modules.chat.models import Conversation, Message, ReadMark
-from staffsync.modules.chat.schemas import AttachmentOut, ConversationOut, MessageIn, MessageOut, PersonOut
+from staffsync.modules.chat.schemas import AttachmentOut, ConversationOut, MessageEdit, MessageIn, MessageOut, PersonOut
 from staffsync.modules.employees.models import Employee, EmployeeSite
 from staffsync.modules.notifications.service import push_later, push_tokens
 from staffsync.modules.sites.models import Site, SiteManager
@@ -170,7 +170,7 @@ async def _message_out(ctx: RequestContext, m: Message, people_: dict[UUID, Pers
     storage = get_storage()
     atts = [AttachmentOut(**a, url=await storage.presign_get(a["key"], 3600)) for a in m.attachments]
     sender = people_.get(m.sender_user_id) or PersonOut(id=m.sender_user_id, name="")
-    return MessageOut(id=m.id, conversation_id=m.conversation_id, sender=sender, body=m.body, attachments=atts, created_at=m.created_at)
+    return MessageOut(id=m.id, conversation_id=m.conversation_id, sender=sender, body=m.body, attachments=atts, created_at=m.created_at, edited_at=m.edited_at)
 
 
 async def messages(ctx: RequestContext, conv: Conversation, before: datetime | None, limit: int) -> list[MessageOut]:
@@ -237,15 +237,60 @@ async def _site_name(ctx: RequestContext, conv: Conversation) -> str:
     return site.name if site else ""
 
 
-async def publish(company_id: UUID, conv: Conversation, message: MessageOut) -> None:
+async def publish(company_id: UUID, conv: Conversation, message: MessageOut, event: str = "chat.message") -> None:
     """Live delivery: direct conversations go to both people, site groups to everyone listening on the site."""
-    payload = json.dumps({"type": "chat.message", "conversation_id": str(conv.id), "kind": conv.kind, "site_id": str(conv.site_id) if conv.site_id else None, "message": json.loads(message.model_dump_json())})
+    await _fan_out(company_id, conv, {"type": event, "message": json.loads(message.model_dump_json())})
+
+
+async def _fan_out(company_id: UUID, conv: Conversation, body: dict) -> None:
+    payload = json.dumps({"conversation_id": str(conv.id), "kind": conv.kind, "site_id": str(conv.site_id) if conv.site_id else None, **body})
     r = get_redis()
     if conv.kind == "direct":
         for uid in (conv.user_a, conv.user_b):
             await r.publish(user_channel(company_id, uid), payload)  # type: ignore[arg-type]
     elif conv.site_id:
         await r.publish(site_channel(company_id, conv.site_id), payload)
+
+
+async def _own_message(ctx: RequestContext, message_id: UUID) -> tuple[Message, Conversation]:
+    """A live message of the caller's, in a conversation they still belong to. Other people's messages look missing."""
+    msg = (await ctx.session.exec(select(Message).where(Message.id == message_id, Message.company_id == ctx.company_id, Message.deleted_at.is_(None)))).first()  # type: ignore[union-attr]
+    if msg is None:
+        raise NotFound()
+    conv = await get_conversation(ctx, msg.conversation_id)
+    if msg.sender_user_id != ctx.user.id:
+        raise Forbidden("You can only change your own messages")
+    return msg, conv
+
+
+async def _refresh_preview(ctx: RequestContext, conv: Conversation) -> None:
+    last = (await ctx.session.exec(select(Message).where(Message.conversation_id == conv.id, Message.deleted_at.is_(None)).order_by(Message.created_at.desc()).limit(1))).first()  # type: ignore[union-attr,attr-defined]
+    conv.last_message_at = last.created_at if last else None
+    conv.last_message_preview = _preview(last.body, last.attachments) if last else None
+    ctx.session.add(conv)
+
+
+async def edit(ctx: RequestContext, message_id: UUID, body: MessageEdit) -> MessageOut:
+    msg, conv = await _own_message(ctx, message_id)
+    text = body.body.strip()
+    if not text and not msg.attachments:
+        raise ValidationFailed("Write a message or attach a file")
+    msg.body, msg.edited_at = text, datetime.now(UTC)
+    ctx.session.add(msg)
+    await ctx.session.flush()
+    await _refresh_preview(ctx, conv)
+    out = await _message_out(ctx, msg, await _person_map(ctx, {ctx.user.id}))
+    await publish(ctx.company_id, conv, out, "chat.message_updated")
+    return out
+
+
+async def delete(ctx: RequestContext, message_id: UUID) -> None:
+    msg, conv = await _own_message(ctx, message_id)
+    msg.deleted_at = datetime.now(UTC)
+    ctx.session.add(msg)
+    await ctx.session.flush()
+    await _refresh_preview(ctx, conv)
+    await _fan_out(ctx.company_id, conv, {"type": "chat.message_deleted", "message_id": str(msg.id)})
 
 
 async def mark_read(ctx: RequestContext, conv: Conversation) -> None:

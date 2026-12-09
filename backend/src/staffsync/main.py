@@ -16,6 +16,7 @@ from staffsync.core.db import engine
 from staffsync.core.deps import check_app_version
 from staffsync.core.errors import AppError, RateLimited
 from staffsync.core.i18n import set_request_locale, title_for, validation_message
+from staffsync.core.idempotency import IdempotencyMiddleware
 from staffsync.core.limits import limiter
 from staffsync.core.logging import configure_logging, get_logger
 from staffsync.core.redis import close_redis
@@ -61,13 +62,14 @@ def create_app() -> FastAPI:
     )
     app.state.limiter = limiter
 
+    app.add_middleware(IdempotencyMiddleware, prefix=settings.api_prefix)  # innermost: replays still get CORS and request-id headers
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["ETag", "X-Request-Id"],
+        expose_headers=["ETag", "X-Request-Id", "Idempotent-Replayed", "Retry-After"],
     )
 
     @app.middleware("http")

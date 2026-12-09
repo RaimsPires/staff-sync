@@ -35,6 +35,7 @@ class Message(IdMixin, TimestampMixin, TenantMixin, SQLModel, table=True):
     # [{"key": storage key, "name": file name, "content_type": ..., "size": bytes}]
     attachments: list = Field(default_factory=list, sa_column=Column(JSONB, nullable=False, server_default="[]"))
     deleted_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True)))
+    edited_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True)))
 
 
 class ReadMark(IdMixin, TimestampMixin, TenantMixin, SQLModel, table=True):

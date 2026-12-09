@@ -28,6 +28,10 @@ class MessageIn(BaseModel):
     attachments: list[AttachmentIn] = Field(default_factory=list, max_length=6)
 
 
+class MessageEdit(BaseModel):
+    body: str = Field(max_length=4000)
+
+
 class MessageOut(BaseModel):
     id: UUID
     conversation_id: UUID
@@ -35,6 +39,7 @@ class MessageOut(BaseModel):
     body: str
     attachments: list[AttachmentOut]
     created_at: datetime
+    edited_at: datetime | None = None
 
 
 class ConversationOut(BaseModel):

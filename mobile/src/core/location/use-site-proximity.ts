@@ -3,7 +3,7 @@ import { Location as LocationNext, RequestPermissionsAccuracyOption } from 'expo
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { distanceToGeofenceM, type Geofence, type LatLng } from '@/domain';
+import type { LatLng } from '@/domain';
 
 export type PermissionState = 'undetermined' | 'granted' | 'denied';
 

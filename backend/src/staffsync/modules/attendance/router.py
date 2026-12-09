@@ -3,12 +3,14 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Response
+from pydantic import BaseModel, Field
 
 from staffsync.common.enums import Perm
 from staffsync.common.schemas import Deletion, ReasonIn, deleted_flags
 from staffsync.core.audit import audit
 from staffsync.core.deps import require
 from staffsync.core.errors import ValidationFailed
+from staffsync.core.messages import N_
 from staffsync.modules.attendance import admin, service
 from staffsync.modules.attendance.models import AttendanceNote
 from staffsync.modules.attendance.schemas import (
@@ -28,8 +30,20 @@ from staffsync.modules.attendance.schemas import (
     VerifyPinIn,
 )
 from staffsync.modules.employees.service import EmployeeRepository
+from staffsync.modules.notifications.service import push_in_app
 
 router = APIRouter(tags=["attendance"])
+
+
+class RemindIn(BaseModel):
+    employee_ids: list[UUID] = Field(min_length=1, max_length=200)
+    kind: str = Field(pattern="^(arrival|missing_checkout)$")
+
+
+REMINDERS = {
+    "arrival": (N_("Time to check in"), N_("Your shift has started. Please check in.")),
+    "missing_checkout": (N_("Don't forget to check out"), N_("You have not checked out yet. Please check out or contact your manager.")),
+}
 
 
 def _version(v: str | None) -> int | None:
@@ -115,6 +129,21 @@ async def proxy_out(body: ProxyIn, ctx=require(Perm.ATTENDANCE_PROXY)):
 @router.get("/attendance/live", response_model=list[LiveSite])
 async def live(site_id: UUID | None = None, ctx=require(Perm.ATTENDANCE_VIEW)):
     return await admin.live(ctx, site_id)
+
+
+@router.post("/attendance/remind")
+async def remind(body: RemindIn, ctx=require(Perm.ATTENDANCE_EDIT)):
+    """Push a reminder to the phones of these employees (the in-app row is what the worker turns into a push)."""
+    title, text = REMINDERS[body.kind]
+    sent = 0
+    for emp_id in body.employee_ids:
+        emp = await EmployeeRepository(ctx).get(emp_id)  # raises for people outside the caller's scope
+        if emp.user_id is None:
+            continue
+        push_in_app(ctx.session, ctx.company_id, emp.user_id, "shift_reminder", title, text)
+        sent += 1
+    audit(ctx, "attendance.reminded", "employee", None, after={"kind": body.kind, "count": sent})
+    return {"sent": sent}
 
 
 @router.get("/attendance/export")

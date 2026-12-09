@@ -5,7 +5,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import delete, func, update
+from sqlalchemy import delete, func
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -157,13 +157,33 @@ async def retention(session: AsyncSession) -> dict:
     out["refresh_tokens"] = (await session.execute(delete(RefreshToken).where(RefreshToken.expires_at < now - timedelta(days=1)))).rowcount
     out["notifications"] = (await session.execute(delete(Notification).where(Notification.read_at < now - timedelta(days=180)))).rowcount
     out["outbox"] = (await session.execute(delete(OutboxEvent).where(OutboxEvent.status == "sent", OutboxEvent.sent_at < now - timedelta(days=30)))).rowcount
-    out["selfies"] = (await session.execute(text_update_selfies(now))).rowcount
+    out["selfies"] = await purge_selfies(session, now)
     out["anonymised"] = await anonymise_deleted_employees(session, now)
     return out
 
 
-def text_update_selfies(now: datetime):
-    return update(AttendanceRecord).where(AttendanceRecord.occurred_at < now - timedelta(days=90), func.cardinality(AttendanceRecord.selfie_keys) > 0).values(selfie_keys=[])  # TODO: also delete the S3 objects
+async def purge_selfies(session: AsyncSession, now: datetime, batch: int = 500) -> int:
+    """Selfies older than 90 days: delete the stored files first, then drop the references (a failed delete keeps the key for the next run)."""
+    from staffsync.core.adapters import get_storage
+
+    storage = get_storage()
+    rows = (await session.exec(select(AttendanceRecord).where(AttendanceRecord.occurred_at < now - timedelta(days=90), func.cardinality(AttendanceRecord.selfie_keys) > 0).limit(batch))).all()
+    done = 0
+    for rec in rows:
+        kept = []
+        for key in rec.selfie_keys:
+            try:
+                await storage.delete(key)
+            except ValueError:  # not a key we could have stored: nothing to delete, drop the reference
+                continue
+            except Exception:  # noqa: BLE001 - the next run retries; one bad object must not stop the job
+                log.warning("selfie_delete_failed", key=key)
+                kept.append(key)
+        if kept != rec.selfie_keys:
+            rec.selfie_keys = kept
+            session.add(rec)
+            done += 1
+    return done
 
 
 async def anonymise_deleted_employees(session: AsyncSession, now: datetime) -> int:

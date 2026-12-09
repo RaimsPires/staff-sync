@@ -176,7 +176,7 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
   const branches = useSites((s) => s.branches);
   const saveBranch = useSites((s) => s.saveBranch);
   const isNew = target === "new";
-  const [d, setD] = useState<ManagedBranch>(() => (target === "new" ? { id: "", name: "", code: "", address: "", timezone: "Europe/Paris", admins: [], holidays: "fr", workflow: "default", rate: 0, archived: false } : { ...target, admins: [...target.admins] }));
+  const [d, setD] = useState<ManagedBranch>(() => (target === "new" ? { id: "", name: "", code: "", address: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, admins: [], holidays: "fr", workflow: "default", rate: 0, archived: false } : { ...target, admins: [...target.admins] }));
   const [tried, setTried] = useState(false);
   const others = branches.filter((b) => b.id !== d.id);
   const errors = useMemo(() => {

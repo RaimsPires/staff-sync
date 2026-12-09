@@ -1265,7 +1265,8 @@
       "methodAdmin": "Admin correction",
       "methodProxy": "Proxy"
     },
-    "failed": "Couldn’t complete the action. Try again."
+    "failed": "Couldn’t complete the action. Try again.",
+    "noPhone": "No phone number on file for {name}"
   },
   "Attendance": {
     "title": "Attendance records",
@@ -1290,7 +1291,6 @@
       "all": "All records",
       "flagged": "Flagged this week",
       "missing": "Missing check-outs",
-      "parisLate": "Paris Nord · late",
       "delete": "Delete view",
       "deleted": "View deleted",
       "saved": "View “{name}” saved"
@@ -1946,7 +1946,6 @@
       "dropHint": "or drag it here · .csv up to 5 MB",
       "downloadTemplate": "Download the template",
       "templateDownloaded": "Template downloaded",
-      "useSample": "Use sample data",
       "mapHint": "Match each StaffSync field to a column of your file. {count, plural, one {# row} other {# rows}} found.",
       "skip": "— Skip —",
       "example": "e.g. {value}",
@@ -2142,7 +2141,8 @@
         "badge": "Regenerate badge & PIN",
         "reactivate": "Reactivate",
         "deactivate": "Deactivate",
-        "resendInvite": "Resend invitation"
+        "resendInvite": "Resend invitation",
+        "erase": "Erase personal data"
       },
       "tabs": {
         "overview": "Overview",
@@ -2327,6 +2327,16 @@
         "hint": "Give {name} this PIN and badge. The PIN is only shown now.",
         "pin": "PIN"
       }
+    },
+    "erase": {
+      "title": "Permanently erase {name}?",
+      "message": "Their name, contact details, device, badge and photo are removed for good and they can no longer sign in. Attendance records are kept without their identity. This cannot be undone.",
+      "password": "Your password",
+      "passwordHint": "Confirm with your own password",
+      "cancel": "Cancel",
+      "confirm": "Erase permanently",
+      "done": "{name}’s personal data was erased",
+      "failed": "Couldn’t erase this person"
     }
   },
   "Sites": {
@@ -3005,7 +3015,22 @@
       "conflicts": "{count, plural, one {# conflict is still unresolved.} other {# conflicts are still unresolved.}}",
       "notify": "Notify employees",
       "notifyOn": "Push and SMS to {count} employees.",
-      "notifyOff": "Employees will see changes without a message."
+      "notifyOff": "Employees will see changes without a message.",
+      "server": {
+        "title": "Conflicts found",
+        "intro": "{count, plural, one {The server found # conflict.} other {The server found # conflicts.}} Nothing has been published yet.",
+        "anyway": "Publish anyway",
+        "cancel": "Cancel",
+        "published": "Schedule published",
+        "failed": "Couldn’t publish",
+        "someone": "An employee",
+        "codes": {
+          "OVERLAP": "Overlaps another shift",
+          "ON_LEAVE": "On approved leave",
+          "HOLIDAY": "Public holiday",
+          "NOT_ASSIGNED_TO_SITE": "Not assigned to this site"
+        }
+      }
     },
     "modal": {
       "title": "Create schedule",
@@ -4524,6 +4549,15 @@
     "offline": "reconnecting…",
     "back": "Back",
     "loadFailed": "Couldn’t load the conversation.",
-    "sendFailed": "Couldn’t send your message. Try again."
+    "sendFailed": "Couldn’t send your message. Try again.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editing": "Editing message",
+    "edited": "edited",
+    "cancel": "Cancel",
+    "saveEdit": "Save",
+    "deleteTitle": "Delete this message?",
+    "deleteBody": "It disappears for everyone in the conversation.",
+    "actionFailed": "Couldn’t change the message. Try again."
   }
 }

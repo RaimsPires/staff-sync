@@ -5,11 +5,13 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { cn } from "@/lib/utils";
+import { useSites } from "@/store/sites";
 
 const dateOf = (day: number) => new Date(DEMO_YEAR, DEMO_MONTH, day);
 
 /** Day-of-month picker for the sample month, with quick shortcuts. Future days are disabled. */
 export function DatePicker({ day, onChange }: { day: number; onChange: (day: number) => void }) {
+  const zone = useSites((s) => s.sites[0]?.timezone) ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const t = useTranslations("Dashboard");
   const format = useFormatter();
   const [open, setOpen] = useState(false);
@@ -69,7 +71,7 @@ export function DatePicker({ day, onChange }: { day: number; onChange: (day: num
             </div>
             <div className="mb-2 flex items-center justify-between">
               <span className="text-[13.5px] font-semibold">{format.dateTime(dateOf(1), { month: "long", year: "numeric" })}</span>
-              <span className="text-[11.5px] text-text-3">Europe/Paris</span>
+              <span className="text-[11.5px] text-text-3">{zone}</span>
             </div>
             <div className="mb-1 grid grid-cols-7 gap-0.5 text-center text-[11px] text-text-3">
               {weekdays.map((w, i) => (

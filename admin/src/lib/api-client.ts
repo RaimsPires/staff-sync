@@ -1,4 +1,4 @@
-import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError, type AxiosHeaders, type AxiosInstance, type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios";
 
 /** Machine-readable codes the client raises itself (the backend's own `code` values pass through unchanged). */
 export type ClientErrorCode = "NETWORK" | "TIMEOUT" | "CANCELED" | "UNKNOWN";
@@ -71,6 +71,8 @@ export interface RequestOptions extends AxiosRequestConfig {
   retry?: boolean | number;
   /** Skip the Authorization header and the refresh-on-401 flow (login, forgot password...). */
   public?: boolean;
+  /** Key sent as `Idempotency-Key` on POST/PATCH (one is made up when absent). `false` sends none. Reuse a key to make a manual resubmit safe too. */
+  idempotencyKey?: string | false;
   /** `true` never shows the full-screen waiting indicator for this request; `false` forces it. By default saves show it and reads do not. */
   silent?: boolean;
 }
@@ -80,6 +82,7 @@ declare module "axios" {
     retry?: boolean | number;
     public?: boolean;
     silent?: boolean;
+    idempotencyKey?: string | false;
     _attempt?: number;
     _refreshed?: boolean;
   }
@@ -108,6 +111,10 @@ const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
 /** 401 codes that mean "wrong input", not "expired session": never trigger a refresh. */
 const NO_REFRESH_CODES = new Set(["INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "MFA_INVALID", "OTP_INVALID", "REFRESH_REUSE", "INVALID_REFRESH", "ACCOUNT_DISABLED"]);
 const REFRESH_PATH = "/auth/refresh";
+/** The server ignores the key on these (sign-in flows, single-use tickets, expiring upload links), so none is sent and they are never retried blindly. */
+const NO_KEY = /^\/(auth\/|ws\/ticket|chat\/ticket|uploads\/)/;
+const KEY_HEADER = "Idempotency-Key";
+const UNSURE_MS = 10 * 60 * 1000;
 /**
  * Requests that must not cover the screen: background work, live previews while editing, chat (it shows its own sending state)
  * and sign-in style forms that already have a spinner on their button.
@@ -139,6 +146,9 @@ export class ApiClient {
   private readonly retryOpts: RetryOptions;
   private accessToken: string | null = null;
   private refreshing: Promise<string | null> | null = null;
+  /** Identical saves that are still running share one request: a double click must not send twice. */
+  private readonly inflight = new Map<string, Promise<unknown>>();
+  private readonly unsure = new Map<string, { key: string; at: number }>();
 
   constructor(private readonly config: ApiClientConfig) {
     this.retryOpts = { retries: 2, baseDelayMs: 400, maxDelayMs: 5000, ...config.retry };
@@ -198,7 +208,32 @@ export class ApiClient {
   }
 
   /** Resolves with the response body; rejects with `ApiError`. */
-  async request<T>(options: RequestOptions): Promise<T> {
+  request<T>(options: RequestOptions): Promise<T> {
+    const method = (options.method ?? "get").toLowerCase();
+    if ((method !== "post" && method !== "patch") || options.idempotencyKey === false || options.public || NO_KEY.test(options.url ?? "")) return this.send<T>(options);
+    const id = JSON.stringify([method, options.url, options.params, options.data instanceof FormData ? Math.random() : options.data]);
+    const running = this.inflight.get(id);
+    if (running) return running as Promise<T>;
+    // A save whose outcome we never learned (timeout, dropped connection, 5xx) may have been applied: sending the same
+    // thing again within a few minutes reuses its key, so the server answers with the first result instead of doing it twice.
+    const unsure = this.unsure.get(id);
+    const key = options.idempotencyKey ?? (unsure && Date.now() - unsure.at < UNSURE_MS ? unsure.key : requestId());
+    const call = this.send<T>({ ...options, idempotencyKey: key })
+      .then((out) => {
+        this.unsure.delete(id);
+        return out;
+      })
+      .catch((error: ApiError) => {
+        if (error.isNetwork || error.status >= 500) this.unsure.set(id, { key, at: Date.now() });
+        else this.unsure.delete(id);
+        throw error;
+      })
+      .finally(() => this.inflight.delete(id));
+    this.inflight.set(id, call);
+    return call;
+  }
+
+  private async send<T>(options: RequestOptions): Promise<T> {
     const waits = this.shouldShowActivity(options);
     if (waits) this.config.onActivity?.("start");
     try {
@@ -228,6 +263,11 @@ export class ApiClient {
     const locale = this.config.getLocale?.();
     if (locale) req.headers.set("Accept-Language", locale);
     if (this.accessToken && !req.public) req.headers.set("Authorization", `Bearer ${this.accessToken}`);
+    const method = (req.method ?? "get").toLowerCase();
+    if ((method === "post" || method === "patch") && req.idempotencyKey && !req.public && !NO_KEY.test(req.url ?? "")) {
+      // Chosen once per call (see `request`): automatic retries and the post-refresh resend reuse it.
+      req.headers.set(KEY_HEADER, req.headers.get(KEY_HEADER) ?? req.idempotencyKey);
+    }
     return req;
   }
 
@@ -261,10 +301,12 @@ export class ApiClient {
   private canRetry(config: AxiosRequestConfig, error: ApiError, attempt: number): boolean {
     const limit = config.retry === false ? 0 : typeof config.retry === "number" ? config.retry : this.retryOpts.retries;
     if (attempt >= limit || error.code === "CANCELED") return false;
-    const transient = error.isNetwork || RETRYABLE_STATUS.has(error.status);
+    const keyed = Boolean((config.headers as AxiosHeaders | undefined)?.get?.(KEY_HEADER));
+    // The first attempt may still be running on the server: wait for it, the same key then replays its answer.
+    const transient = error.isNetwork || RETRYABLE_STATUS.has(error.status) || (keyed && error.code === "IDEMPOTENCY_IN_PROGRESS");
     if (!transient) return false;
-    const safe = IDEMPOTENT.has((config.method ?? "get").toLowerCase());
-    // A non-idempotent request that timed out may have been applied; only retry it when the caller opted in.
+    const safe = IDEMPOTENT.has((config.method ?? "get").toLowerCase()) || keyed;
+    // A non-idempotent request that timed out may have been applied; without a key only retry it when the caller opted in.
     return safe || config.retry === true || typeof config.retry === "number";
   }
 

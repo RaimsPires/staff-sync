@@ -56,18 +56,7 @@ export type ColumnMap = Record<ImportField, number | "">;
 export const DEFAULT_MAP: ColumnMap = { name: 0, id: 1, phone: 2, branch: 3, site: 4, title: 5 };
 
 export const CSV_HEADERS = ["Full name", "Employee ID", "Phone", "Branch", "Site", "Job title"];
-export const CSV_TEMPLATE = "Full name,Employee ID,Phone,Branch,Site,Job title\nJane Doe,E-3001,06 00 00 00 00,Lyon,Part-Dieu Tower,cleaner";
-export const SAMPLE_CSV: string[][] = [
-  ["Julie Perrin", "E-2001", "06 11 22 33 44", "Lyon", "Part-Dieu Tower", "cleaner"],
-  ["Antoine Mercier", "E-2002", "06 55 66 77 88", "Paris Nord", "Saint-Denis Hub", "driver"],
-  ["", "E-2003", "06 12 12 12 12", "Lyon", "Confluence Depot", "technician"],
-  ["Lucie Faure", "E-1042", "06 98 76 54 32", "Marseille", "Port Vieux Yard", "loader"],
-  ["Rayan Said", "E-2005", "0612", "Paris Nord", "Roissy Logistics", "machinist"],
-  ["Eva Blanc", "E-2006", "06 40 50 60 70", "Lyon", "Gare Nord Annex", "inspector"],
-  ["Noé Carpentier", "E-2007", "06 21 31 41 51", "Marseille", "Port Vieux Yard", "astronaut"],
-  ["Manon Robin", "E-2008", "06 61 71 81 91", "Lyon", "Part-Dieu Tower", "electrician"],
-];
-
+export const CSV_TEMPLATE = "Full name,Employee ID,Phone,Branch,Site,Job title\nJane Doe,E-3001,+237670000000,Main branch,Main site,cleaner";
 export type RowErrorKey = "nameRequired" | "idRequired" | "idExists" | "phoneInvalid" | "unknownSite" | "unknownTitle";
 export interface RowError {
   key: RowErrorKey;

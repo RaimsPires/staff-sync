@@ -171,6 +171,13 @@ export async function proxyCheck(id: number, kind: "in" | "out", input: { time: 
   useLiveFeed.getState().markFresh([id]);
 }
 
+/** Push a reminder to the phones of the people behind these rows. Resolves with how many were sent. */
+export async function remindRecords(ids: number[], kind: "arrival" | "missing_checkout"): Promise<number> {
+  const employeeIds = [...new Set(ids.map((id) => refs.get(id)?.employeeId).filter((x): x is string => !!x))];
+  if (!employeeIds.length) return 0;
+  return (await api.post<{ sent: number }>("/attendance/remind", { employee_ids: employeeIds, kind })).sent;
+}
+
 /** Mark the given not-yet-arrived rows absent. */
 export async function markAbsent(ids: number[]): Promise<void> {
   const shiftIds = ids.map((id) => refs.get(id)?.shiftId).filter((x): x is string => !!x);

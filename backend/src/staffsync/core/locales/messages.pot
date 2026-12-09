@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-10-26 17:48+0100\n"
+"POT-Creation-Date: 2026-10-28 23:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -163,6 +163,18 @@ msgstr ""
 msgid "This account is disabled. Contact your administrator."
 msgstr ""
 
+msgid "The request key is not valid."
+msgstr ""
+
+msgid "This request key was already used for a different request."
+msgstr ""
+
+msgid "This request is already being processed. Please wait a moment."
+msgstr ""
+
+msgid "This request was already completed. Refresh to see the result."
+msgstr ""
+
 msgid "The file or request is too large."
 msgstr ""
 
@@ -289,6 +301,9 @@ msgstr ""
 msgid "Invalid or expired ticket"
 msgstr ""
 
+msgid "An intervention needs cover"
+msgstr ""
+
 msgid "Check-in approved"
 msgstr ""
 
@@ -314,6 +329,18 @@ msgid "Overlaps another record"
 msgstr ""
 
 msgid "month must be YYYY-MM"
+msgstr ""
+
+msgid "Time to check in"
+msgstr ""
+
+msgid "Your shift has started. Please check in."
+msgstr ""
+
+msgid "Don't forget to check out"
+msgstr ""
+
+msgid "You have not checked out yet. Please check out or contact your manager."
 msgstr ""
 
 msgid "Invalid If-Match header"
@@ -567,6 +594,9 @@ msgid "Write a message or attach a file"
 msgstr ""
 
 msgid "Unknown attachment"
+msgstr ""
+
+msgid "You can only change your own messages"
 msgstr ""
 
 msgid "An export was already made in the last hour"
@@ -981,8 +1011,5 @@ msgid "No-show"
 msgstr ""
 
 msgid "An employee did not check in"
-msgstr ""
-
-msgid "Don't forget to check out"
 msgstr ""
 

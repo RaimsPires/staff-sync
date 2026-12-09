@@ -345,3 +345,61 @@ async def test_companies_past_due_become_read_only_after_the_grace_period(client
     async with session_scope(bypass=True) as s:
         assert await enforce_grace(s) == 1
         assert (await s.get(Company, cid)).status == "read_only"
+
+
+async def test_old_selfies_are_deleted_from_storage_and_unreferenced(client, mailbox, tmp_path, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+    from uuid import UUID
+
+    from staffsync.core.db import session_scope
+    from staffsync.modules.attendance.models import AttendanceRecord
+    from staffsync.workers.tasks import purge_selfies
+
+    monkeypatch.setattr(get_settings(), "local_storage_dir", str(tmp_path))
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = await make_employee(admin, mailbox, ids)
+    storage = adapters.get_storage()
+    for key in ("selfies/old.jpg", "selfies/new.jpg"):
+        await storage.put(key, b"jpeg", "image/jpeg")
+    now = datetime.now(UTC)
+    async with session_scope(bypass=True) as s:
+        for key, age in (("selfies/old.jpg", 100), ("selfies/new.jpg", 5)):
+            s.add(AttendanceRecord(company_id=UUID(admin.company_id), employee_id=UUID(emp.id), site_id=UUID(ids["site_id"]), occurred_at=now - timedelta(days=age), selfie_keys=[key]))
+    async with session_scope(bypass=True) as s:
+        assert await purge_selfies(s, now) == 1
+    assert await storage.get("selfies/old.jpg") is None and await storage.get("selfies/new.jpg") == b"jpeg"
+    async with session_scope(bypass=True) as s:
+        assert await purge_selfies(s, now) == 0  # nothing left to purge
+
+
+@pytest.mark.parametrize(("mode", "domain"), [("strict", None), ("lax", ".example.com"), ("none", ".example.com")])
+async def test_browser_cookies_follow_the_deployment_settings(client, mailbox, settings, mode, domain):
+    settings(cookie_samesite=mode, cookie_domain=domain)
+    await client.post("/auth/signup", json={"full_name": "Olive Owner", "email": "o@example.com", "password": "correct-horse-battery", "company_name": "Acme", "accept_terms": True})
+    from tests.helpers import last_code
+
+    ok = await client.post("/auth/verify-email", json={"email": "o@example.com", "code": last_code(mailbox)})
+    cookies = [c for c in ok.headers.get_list("set-cookie") if c.startswith(("ss_refresh=", "ss_csrf="))]
+    assert len(cookies) == 2
+    for c in cookies:
+        assert f"samesite={mode}" in c.lower()
+        assert (f"domain={domain}" in c.lower()) == bool(domain)
+        assert "secure" in c.lower()  # outside dev, and always with SameSite=None, which browsers only accept over https
+
+
+async def test_r2_storage_hands_out_presigned_puts_on_the_account_endpoint(settings):
+    from urllib.parse import parse_qs, urlparse
+
+    settings(r2_bucket="staffsync", r2_account_id="abc123", r2_access_key_id="key", r2_secret_access_key="secret", r2_jurisdiction="eu")
+    storage = adapters.get_storage()
+    assert isinstance(storage, adapters.R2Storage)
+    put = await storage.presign_put("chat/c/u/x.png", "image/png", 1000)
+    url = urlparse(put["url"])
+    assert put["method"] == "PUT" and put["headers"] == {"Content-Type": "image/png"}
+    assert url.netloc == "abc123.eu.r2.cloudflarestorage.com" and url.path == "/staffsync/chat/c/u/x.png"
+    query = parse_qs(url.query)
+    assert query["X-Amz-Algorithm"] == ["AWS4-HMAC-SHA256"] and "auto" in query["X-Amz-Credential"][0]
+    assert "cloudflarestorage.com" in await storage.presign_get("chat/c/u/x.png")
+    settings(r2_bucket=None)
+    assert isinstance(adapters.get_storage(), adapters.LocalStorage)

@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { downloadText, toCsv } from "@/lib/export";
 import { cn } from "@/lib/utils";
 import { useEmployees } from "@/store/employees";
-import { CSV_HEADERS, CSV_TEMPLATE, DEFAULT_MAP, IMPORT_FIELDS, draftFromEmployee, rowToEmployee, SAMPLE_CSV, validateRows, type ColumnMap, type ImportField } from "./model";
+import { CSV_HEADERS, CSV_TEMPLATE, DEFAULT_MAP, IMPORT_FIELDS, draftFromEmployee, rowToEmployee, validateRows, type ColumnMap, type ImportField } from "./model";
 
 const STEPS = ["upload", "map", "preview", "result"] as const;
 
@@ -48,7 +48,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState(1);
   const [fileName, setFileName] = useState("");
   const [headers, setHeaders] = useState(CSV_HEADERS);
-  const [rows, setRows] = useState<string[][]>(SAMPLE_CSV);
+  const [rows, setRows] = useState<string[][]>([]);
   const [map, setMap] = useState<ColumnMap>(DEFAULT_MAP);
   const [imported, setImported] = useState(0);
 
@@ -136,10 +136,6 @@ function Wizard({ onClose }: { onClose: () => void }) {
           <div className="flex flex-wrap items-center gap-3 text-[13px] text-text-2">
             <button onClick={() => { downloadText("staffsync-employees-template.csv", CSV_TEMPLATE); toast(t("templateDownloaded")); }} className="border-0 bg-transparent p-0 text-accent underline">
               {t("downloadTemplate")}
-            </button>
-            <span>·</span>
-            <button onClick={() => { setFileName("employees-sample.csv"); setHeaders(CSV_HEADERS); setRows(SAMPLE_CSV); setMap(DEFAULT_MAP); }} className="border-0 bg-transparent p-0 text-accent underline">
-              {t("useSample")}
             </button>
           </div>
         </div>

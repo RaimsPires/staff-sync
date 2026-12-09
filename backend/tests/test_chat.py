@@ -141,3 +141,48 @@ async def test_messages_are_pushed_live_to_the_people_in_the_conversation(client
     assert user_channel(cid, UUID(await uid(brice))) in raw["extra"] and site_channel(cid, UUID(ids["site_id"])) in raw["extra"]
     assert not any("site" in c and str(ids["site_id"]) not in c and "chat:site" in c for c in raw["extra"])
     await asyncio.sleep(0)
+
+
+async def test_people_can_edit_and_delete_only_their_own_messages(client, mailbox):
+    admin, ids, amina, brice, carla = await org_with_people(client, mailbox)
+    conv = (await amina.post("/chat/conversations/direct", {"user_id": await uid(brice)})).json()
+    first = (await amina.post(f"/chat/conversations/{conv['id']}/messages", {"body": "meet at 9"})).json()
+    second = (await amina.post(f"/chat/conversations/{conv['id']}/messages", {"body": "bring the keys"})).json()
+    # only the sender may change a message; the other person and outsiders cannot
+    assert (await brice.patch(f"/chat/messages/{first['id']}", {"body": "hacked"})).status_code == 403
+    assert (await brice.delete(f"/chat/messages/{first['id']}")).status_code in (403, 404)
+    assert (await carla.patch(f"/chat/messages/{first['id']}", {"body": "hacked"})).status_code == 404
+    edited = await amina.patch(f"/chat/messages/{first['id']}", {"body": "meet at 10"})
+    assert edited.status_code == 200 and edited.json()["body"] == "meet at 10" and edited.json()["edited_at"]
+    assert (await amina.patch(f"/chat/messages/{first['id']}", {"body": "  "})).status_code == 400
+    # deleting the latest message moves the conversation preview back to the one before
+    assert (await amina.delete(f"/chat/messages/{second['id']}")).status_code == 204
+    listed = (await brice.get(f"/chat/conversations/{conv['id']}/messages")).json()
+    assert [m["body"] for m in listed] == ["meet at 10"] and listed[0]["edited_at"]
+    assert {c["id"]: c for c in (await brice.get("/chat/conversations")).json()}[conv["id"]]["last_message_preview"] == "meet at 10"
+    assert (await amina.delete(f"/chat/messages/{second['id']}")).status_code == 404  # already gone
+
+
+async def test_edits_and_deletes_are_pushed_live_too(client, mailbox):
+    from uuid import UUID
+
+    admin, ids, amina, brice, carla = await org_with_people(client, mailbox)
+    cid = UUID((await admin.get("/me")).json()["company_id"])
+    ps = get_redis().pubsub()
+    await ps.subscribe(user_channel(cid, UUID(await uid(brice))))
+    await ps.get_message(timeout=1)
+    conv = (await amina.post("/chat/conversations/direct", {"user_id": await uid(brice)})).json()
+    sent = (await amina.post(f"/chat/conversations/{conv['id']}/messages", {"body": "first"})).json()
+    await amina.patch(f"/chat/messages/{sent['id']}", {"body": "second"})
+    await amina.delete(f"/chat/messages/{sent['id']}")
+    got = []
+    for _ in range(12):
+        m = await ps.get_message(ignore_subscribe_messages=True, timeout=1)
+        if m:
+            got.append(json.loads(m["data"]))
+        if len(got) == 3:
+            break
+    await ps.aclose()
+    assert [g["type"] for g in got] == ["chat.message", "chat.message_updated", "chat.message_deleted"]
+    assert got[1]["message"]["body"] == "second" and got[1]["message"]["edited_at"]
+    assert got[2]["message_id"] == sent["id"] and got[2]["conversation_id"] == conv["id"]

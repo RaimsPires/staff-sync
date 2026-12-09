@@ -146,9 +146,7 @@ function DetailBody({ item, assignees, onResolve, onNote, onEscalate, onContact 
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="grid size-[72px] flex-none place-items-center whitespace-pre-line rounded-[10px] border border-border bg-[repeating-linear-gradient(135deg,var(--surface-2)_0_8px,var(--neutral-bg)_8px_16px)] text-center font-mono text-[10px] text-text-3">
-            {item.selfie ? `${t("selfie.label")}\n${item.time}` : t("selfie.none")}
-          </div>
+          <Selfie url={item.selfieUrl} fallback={item.selfie ? `${t("selfie.label")}\n${item.time}` : t("selfie.none")} />
           <div className="text-[13px] text-text-2">
             <div className="font-medium text-text">{t("selfie.title")}</div>
             {item.selfie ? t("selfie.captured") : hasPosition ? t("selfie.denied") : t("selfie.notApplicable")}
@@ -272,5 +270,23 @@ function DetailBody({ item, assignees, onResolve, onNote, onEscalate, onContact 
         </div>
       )}
     </aside>
+  );
+}
+
+/** The captured selfie; falls back to the placeholder tile when there is none or the link no longer loads. */
+function Selfie({ url, fallback }: { url?: string; fallback: string }) {
+  const [failed, setFailed] = useState(false);
+  if (url && !failed) {
+    return (
+      <a href={url} target="_blank" rel="noreferrer" className="size-[72px] flex-none overflow-hidden rounded-[10px] border border-border">
+        {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from the API */}
+        <img src={url} alt="" onError={() => setFailed(true)} className="size-full object-cover" />
+      </a>
+    );
+  }
+  return (
+    <div className="grid size-[72px] flex-none place-items-center whitespace-pre-line rounded-[10px] border border-border bg-[repeating-linear-gradient(135deg,var(--surface-2)_0_8px,var(--neutral-bg)_8px_16px)] text-center font-mono text-[10px] text-text-3">
+      {fallback}
+    </div>
   );
 }

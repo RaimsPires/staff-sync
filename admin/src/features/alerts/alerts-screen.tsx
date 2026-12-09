@@ -69,7 +69,7 @@ export function AlertsScreen() {
         (list) => {
           if (!live) return;
           // keep evidence already fetched for an alert the list does not carry
-          setItems((prev) => list.map((n) => { const old = prev.find((p) => p.id === n.id); return old?.real && old.device !== "—" ? { ...n, distance: old.distance, accuracy: old.accuracy, device: old.device, selfie: old.selfie, flagCount: old.flagCount, notes: old.notes } : n; }));
+          setItems((prev) => list.map((n) => { const old = prev.find((p) => p.id === n.id); return old?.real && old.device !== "—" ? { ...n, distance: old.distance, accuracy: old.accuracy, device: old.device, selfie: old.selfie, selfieUrl: old.selfieUrl, flagCount: old.flagCount, notes: old.notes } : n; }));
         },
         () => undefined,
       );

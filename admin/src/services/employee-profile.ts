@@ -1,7 +1,7 @@
 import { api } from "@/lib/api";
 import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { clockIn } from "@/services/attendance";
-import { employeeUuidOfNo } from "@/services/org";
+import { employeeUuidOfNo, loadOrg } from "@/services/org";
 import { categoryOf } from "@/services/audit";
 import { useSites } from "@/store/sites";
 import type { RecurringSchedule, DayRecord, DayStatus } from "@/features/employees/profile/profile-model";
@@ -72,6 +72,12 @@ export async function resetDevice(no: string): Promise<void> {
 export async function issueBadge(no: string): Promise<{ pin: string; token: string; qrSvg: string }> {
   const b = await api.post<{ pin: string; badge_token: string; qr_svg: string }>(`/employees/${uuid(no)}/badge`);
   return { pin: b.pin, token: b.badge_token, qrSvg: b.qr_svg };
+}
+
+/** Permanently erase a person's personal data (asks for the administrator's password). */
+export async function eraseEmployee(no: string, password: string): Promise<void> {
+  await api.post(`/employees/${uuid(no)}/erase`, { password });
+  await loadOrg();
 }
 
 export async function inviteEmployee(no: string): Promise<void> {

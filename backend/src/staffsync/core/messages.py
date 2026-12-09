@@ -54,6 +54,10 @@ CODE_MESSAGES: dict[str, str | tuple[str, str, str]] = {
     "BRANCH_NOT_EMPTY": N_("Reassign the sites and employees of this branch first."),
     "DUPLICATE_EMPLOYEE_NO": N_("Duplicate employee number in the file."),
     "ACCOUNT_DISABLED": N_("This account is disabled. Contact your administrator."),
+    "IDEMPOTENCY_KEY_INVALID": N_("The request key is not valid."),
+    "IDEMPOTENCY_KEY_REUSED": N_("This request key was already used for a different request."),
+    "IDEMPOTENCY_IN_PROGRESS": N_("This request is already being processed. Please wait a moment."),
+    "ALREADY_PROCESSED": N_("This request was already completed. Refresh to see the result."),
 }
 
 STATUS_MESSAGES: dict[int, str] = {

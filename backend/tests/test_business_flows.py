@@ -480,3 +480,23 @@ async def test_local_storage_round_trip_through_signed_urls(client, mailbox, tmp
     got = await client.get(url)
     assert got.status_code == 200 and got.content == b"\x89PNG-bytes!" and got.headers["content-type"] == "image/png"
     assert (await client.get(path)).status_code == 404
+
+
+async def test_publishing_a_schedule_marks_shifts_inside_approved_leave_as_on_leave(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = await make_employee(admin, mailbox, ids)
+    lt = await leave_type(admin)
+    day = date.today() + timedelta(days=2)
+    req = (await emp.post("/me/leave/requests", {"leave_type_id": lt, "start_date": day.isoformat(), "end_date": day.isoformat()})).json()
+    assert (await admin.post(f"/leave/requests/{req['id']}/approve", {})).status_code == 200
+    body = {"type": "recurring", "site_id": ids["site_id"], "title": "Daily", "days_of_week": [0, 1, 2, 3, 4, 5, 6], "start_time": "08:00", "end_time": "17:00",
+            "valid_from": date.today().isoformat(), "employee_ids": [emp.id]}
+    created = await admin.post("/schedules", body)
+    assert created.status_code == 201, created.text
+    assert (await admin.post("/schedules/publish", {"schedule_ids": [created.json()["id"]], "notify": False, "confirm_conflicts": True})).status_code == 200
+    now = datetime.now(TZ)
+    shifts = (await admin.get("/shifts", params={"from": now.isoformat(), "to": (now + timedelta(days=6)).isoformat()})).json()
+    by_day = {s["starts_at"][:10]: s["status"] for s in shifts}
+    on_leave = [d for d, st in by_day.items() if st == "on_leave"]
+    assert len(on_leave) == 1 and any(st == "scheduled" for st in by_day.values())

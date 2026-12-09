@@ -196,6 +196,23 @@ async def validate_publish(ctx: RequestContext, s: Schedule) -> list[ConflictOut
     return c
 
 
+async def _apply_approved_leave(ctx: RequestContext, s: Schedule) -> None:
+    """Leave approved before this schedule went live still counts: the overlapping shifts start as 'on leave'."""
+    emps = await assignees(ctx, s.id)
+    if not emps:
+        return
+    leaves = (await ctx.session.exec(select(LeaveRequest).where(LeaveRequest.employee_id.in_(emps), LeaveRequest.status == "approved"))).all()  # type: ignore[attr-defined]
+    if not leaves:
+        return
+    tz = await site_tz(ctx, s.site_id)
+    shifts = (await ctx.session.exec(select(Shift).where(Shift.schedule_id == s.id, Shift.status == "scheduled", Shift.employee_id.in_(emps)))).all()  # type: ignore[attr-defined]
+    for sh in shifts:
+        day = sh.starts_at.astimezone(tz).date()
+        if any(lv.employee_id == sh.employee_id and lv.start_date <= day <= lv.end_date for lv in leaves):
+            sh.status = "on_leave"
+            ctx.session.add(sh)
+
+
 async def publish(ctx: RequestContext, ids: list[UUID], notify: bool, confirm: bool) -> dict:
     rows = [await ScheduleRepository(ctx).get(i) for i in ids]
     all_conflicts = []
@@ -209,6 +226,8 @@ async def publish(ctx: RequestContext, ids: list[UUID], notify: bool, confirm: b
         ctx.session.add(s)
         await ctx.session.execute(sa_update(Shift).where(Shift.schedule_id == s.id, Shift.status == "draft").values(status="scheduled"))
         n += await regenerate(ctx, s, notify=notify)
+        await ctx.session.flush()
+        await _apply_approved_leave(ctx, s)
         audit(ctx, "schedule.published", "schedule", s.id)
         emit(ctx.session, ctx.company_id, "SchedulePublished", {"id": str(s.id)})
     return {"published": len(rows), "shifts": n, "conflicts": all_conflicts}

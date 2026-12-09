@@ -4,14 +4,14 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatTime } from '@/core/format';
 import { useSession } from '@/core/session/session-store';
 import { useTheme } from '@/core/theme/theme-provider';
 import { radius, spacing } from '@/core/theme/tokens';
-import { closeConversation, loadOlder, openConversation, sendMessage, useChat, type ChatAttachment, type ChatMessage, type Draft } from '@/data/chat';
+import { closeConversation, deleteMessage, editMessage, loadOlder, openConversation, sendMessage, useChat, type ChatAttachment, type ChatMessage, type Draft } from '@/data/chat';
 import { BottomSheet, Button, Icon, Text, useToast } from '@/ui';
 
 const MAX_DRAFTS = 6;
@@ -34,6 +34,7 @@ export function ChatThreadScreen() {
   const [sending, setSending] = useState(false);
   const [attachSheet, setAttachSheet] = useState(false);
   const [cameraBlocked, setCameraBlocked] = useState(false);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
 
   useEffect(() => {
     openConversation(id).catch(() => toast.show(t('chat.loadFailed')));
@@ -80,8 +81,37 @@ export function ChatThreadScreen() {
     if (f) addDraft({ uri: f.uri, name: f.name, contentType: f.mimeType ?? 'application/pdf', size: f.size ?? 0 });
   };
 
+  // Long-press one of your own messages to change it. Editing reuses the composer.
+  const actions = (m: ChatMessage) =>
+    Alert.alert(t('chat.title'), undefined, [
+      { text: t('chat.edit'), onPress: () => { setEditing(m); setText(m.body); setDrafts([]); } },
+      {
+        text: t('chat.delete'),
+        style: 'destructive',
+        onPress: () => Alert.alert(t('chat.deleteTitle'), t('chat.deleteBody'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('chat.delete'), style: 'destructive', onPress: () => void deleteMessage(m).catch(() => toast.show(t('chat.actionFailed'))) },
+        ]),
+      },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  const stopEditing = () => { setEditing(null); setText(''); };
+
   const submit = async () => {
     const body = text.trim();
+    if (editing) {
+      if ((!body && editing.attachments.length === 0) || sending) return;
+      setSending(true);
+      try {
+        await editMessage(editing, body);
+        stopEditing();
+      } catch {
+        toast.show(t('chat.actionFailed'));
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
     if ((!body && drafts.length === 0) || sending) return;
     setSending(true);
     try {
@@ -122,10 +152,20 @@ export function ChatThreadScreen() {
           ListHeaderComponent={!complete && messages.length > 0 ? <Button variant="ghost" label={t('chat.older')} onPress={() => void loadOlder(id)} /> : undefined}
           ListEmptyComponent={<Text tone="muted" style={styles.none}>{t('chat.emptyThread')}</Text>}
           renderItem={({ item, index }) => (
-            <Bubble m={item} mine={item.sender.id === me?.id} previous={messages[index - 1]} showSender={conversation?.kind === 'site'} />
+            <Bubble m={item} mine={item.sender.id === me?.id} previous={messages[index - 1]} showSender={conversation?.kind === 'site'} onLongPress={item.sender.id === me?.id ? () => actions(item) : undefined} />
           )}
         />
       </Pressable>
+
+      {editing ? (
+        <View style={[styles.editing, { borderTopColor: colors.line, backgroundColor: colors.soft }]}>
+          <Icon name="create-outline" size={16} tone="muted" />
+          <Text variant="caption" tone="muted" numberOfLines={1} style={styles.flex}>{t('chat.editing')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={stopEditing} hitSlop={10}>
+            <Icon name="close" size={16} tone="muted" />
+          </Pressable>
+        </View>
+      ) : null}
 
       {drafts.length > 0 ? (
         <View style={[styles.drafts, { borderTopColor: colors.line }]}>
@@ -140,9 +180,11 @@ export function ChatThreadScreen() {
       ) : null}
 
       <View style={[styles.composer, { borderTopColor: colors.line, backgroundColor: colors.card, paddingBottom: insets.bottom + spacing.sm }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('chat.attach')} onPress={() => setAttachSheet(true)} style={styles.iconBtn}>
-          <Icon name="attach" size={24} tone="muted" />
-        </Pressable>
+        {editing ? null : (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('chat.attach')} onPress={() => setAttachSheet(true)} style={styles.iconBtn}>
+            <Icon name="attach" size={24} tone="muted" />
+          </Pressable>
+        )}
         <TextInput
           value={text}
           onChangeText={setText}
@@ -155,10 +197,10 @@ export function ChatThreadScreen() {
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('chat.send')}
-          disabled={sending || (!text.trim() && drafts.length === 0)}
+          accessibilityLabel={editing ? t('chat.saveEdit') : t('chat.send')}
+          disabled={sending || (!text.trim() && drafts.length === 0 && !editing?.attachments.length)}
           onPress={() => void submit()}
-          style={[styles.send, { backgroundColor: colors.primary, opacity: sending || (!text.trim() && drafts.length === 0) ? 0.45 : 1 }]}>
+          style={[styles.send, { backgroundColor: colors.primary, opacity: sending || (!text.trim() && drafts.length === 0 && !editing?.attachments.length) ? 0.45 : 1 }]}>
           <Icon name="send" size={18} tone="onPrimary" />
         </Pressable>
       </View>
@@ -182,17 +224,18 @@ export function ChatThreadScreen() {
   );
 }
 
-function Bubble({ m, mine, previous, showSender }: { m: ChatMessage; mine: boolean; previous?: ChatMessage; showSender: boolean }) {
+function Bubble({ m, mine, previous, showSender, onLongPress }: { m: ChatMessage; mine: boolean; previous?: ChatMessage; showSender: boolean; onLongPress?: () => void }) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const grouped = previous?.sender.id === m.sender.id && Date.parse(m.createdAt) - Date.parse(previous.createdAt) < 5 * 60_000;
   return (
     <View style={[styles.bubbleRow, { justifyContent: mine ? 'flex-end' : 'flex-start', marginTop: grouped ? 2 : 10 }]}>
-      <View style={[styles.bubble, mine ? { backgroundColor: colors.primary } : { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1 }]}>
+      <Pressable accessible={false} onLongPress={onLongPress} delayLongPress={350} style={[styles.bubble, mine ? { backgroundColor: colors.primary } : { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1 }]}>
         {!mine && showSender && !grouped ? <Text variant="label" tone="primary">{m.sender.name}</Text> : null}
         {m.attachments.map((a) => <Media key={a.key} a={a} mine={mine} />)}
         {m.body ? <Text tone={mine ? 'onPrimary' : 'ink'}>{m.body}</Text> : null}
-        <Text variant="label" tone={mine ? 'onPrimary' : 'muted'} style={styles.time}>{formatTime(m.createdAt)}</Text>
-      </View>
+        <Text variant="label" tone={mine ? 'onPrimary' : 'muted'} style={styles.time}>{m.editedAt ? `${t('chat.edited')} · ` : ''}{formatTime(m.createdAt)}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -229,6 +272,7 @@ const styles = StyleSheet.create({
   time: { alignSelf: 'flex-end', opacity: 0.8 },
   image: { width: 220, height: 160, borderRadius: 12 },
   file: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 160, paddingVertical: 4 },
+  editing: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: 1 },
   drafts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6, maxWidth: 200 },
   chipText: { flexShrink: 1 },

@@ -33,7 +33,7 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [x] Pre-existing failing i18n test fixed (Admin test helper now merges per-call headers). Full backend suite green.
 - [x] E-mail (SMTP), SMS (Twilio / Africa's Talking) and push (Expo) providers are built and switch on from `backend/.env`; without credentials they only log (OTP and verify codes appear in the server log). Request shapes are tested with faked providers; **not tried against a real account**.
 - [x] Built: Google Play Integrity verification (needs keys), Google/Microsoft SSO (needs keys), report PDFs, scheduled report e-mails, company data export, employee erasure endpoint. Still open: iOS App Attest verification, billing needs Stripe keys, selfie retention cleanup deletes the database references but not yet the stored files.
-- [x] Uploads are really stored: S3-compatible when `S3_BUCKET` is set, otherwise on local disk (`LOCAL_STORAGE_DIR`) behind signed URLs.
+- [x] Uploads are really stored: Cloudflare R2 when `R2_BUCKET` is set, otherwise on local disk (`LOCAL_STORAGE_DIR`) behind signed URLs.
 - [x] `Backend API.md` / `Mobile App.md` compared with the OpenAPI schema; appendices added (only `POST /employees/{id}/erase` is documented but not built).
 - [ ] **NEW** CORS allows only `http://localhost:3000`; refresh cookie is `SameSite=Strict`, so admin and API must share a site in production.
 - [x] Site managers get the `site_manager` role scoped to their sites (fixed).
@@ -272,3 +272,34 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - Sending now uses `aiosmtplib` directly (replaces `fastapi-mail`); `email-validator` and `aiosmtplib` are declared dependencies. Real e-mails that carry designed content: sign-up code, sign-in code, password reset, dashboard invitation, employee sign-in details, company export, scheduled report.
 - `backend/scripts/preview_emails.py` writes every design to `backend/.email-preview/` for a browser. Tests: `backend/tests/test_mailing.py`.
 - Settings are read once at start: restart the API after editing `.env` (the start-up log now says what is active).
+
+## Session 2026-10-28 (code-only gaps)
+Done and verified without a browser or phone (backend suite + ruff, admin typecheck/i18n/keys/`next build`, mobile tsc/jest/eslint):
+- **Reminders** (backend `POST /attendance/remind`, `POST /alerts/{id}/notify`; tests in `tests/test_reminders.py`). Admin: dashboard "Remind"/"Notify team" and the live board bulk "Remind" now push to phones; the live-board "Call" shows the employee's real number (or says there is none). Reminders are in-app notifications; the worker turns them into pushes, so `make worker` must run.
+- **Publish with approved leave**: shifts that fall inside leave approved before publishing start as "on leave" (test in `test_business_flows.py`).
+- **Selfie retention** now deletes the stored files before dropping the references (`purge_selfies`, test in `test_providers.py`).
+- **Chat edit/delete** (migration `0005`, `PATCH/DELETE /chat/messages/{id}`, live events `chat.message_updated` / `chat.message_deleted`); admin hover buttons and mobile long-press; "edited" marker. Tests in `test_chat.py`.
+- **Production cookies**: `COOKIE_SAMESITE` (strict/lax/none) and `COOKIE_DOMAIN`, documented in `.env.example`; CORS was already env-driven (`CORS_ORIGINS`). Test added.
+- **Publish conflicts**: the planner's publish now asks the server first; if it finds overlap/leave/holiday/not-at-site conflicts a dialog lists them and the person can "Publish anyway". The "New schedule" form still publishes with its own local warning.
+- **Leave pushes** reload the leave inbox in the admin (only for people whose scope is the whole company: the server sends leave events on the company-wide channel only).
+- **Planner**: opens on today (was a leftover "day 14"), loads a wider window and fetches new weeks when you browse beyond it; reloads when the tab becomes visible again.
+- **Alerts**: the selfie is shown when the server has one.
+- **Erase employee** button on the profile menu (needs the roles-manage permission; asks for the admin's password).
+- **Demo leftovers removed**: the import wizard's "use sample data" (it would import fake people), the "Paris Nord · late" saved view, hard-coded `Europe/Paris` labels.
+- **Mobile lint** works: `eslint` and `eslint-config-expo` were never installed (ESLint 9 pinned, 10 breaks the React plugin). The two React-Compiler rules (`set-state-in-effect`, `purity`) are warnings; 9 such warnings remain and were not rewritten because they can't be tested without a device.
+- French catalogue: 17 untranslated messages filled in, `.mo` recompiled.
+
+Still open after this session (needs a person, an account or a device):
+- Everything in `UI-TEST-GUIDE.md` (browser walkthrough; phone: offline queue, selfie camera, keyboard, push receipt, badge scan).
+- Real provider accounts: SMTP, SMS, Expo push, Stripe, SSO, Play Integrity, S3. iOS App Attest (needs Apple setup and an app change).
+- Voice-note recording in chat.
+- Not done on purpose: `_sync_manager_role` (by design), ETag/`If-Match` on the admin, planner "unassign a shift", employee groups, overnight shift display, per-site audit data, company address/date format/overtime settings (no server field).
+- Re-seed (`make reset && make seed`) before real-phone testing.
+- Storage is now Cloudflare R2 (`R2Storage` in `backend/src/staffsync/core/adapters.py`; settings `R2_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, optional `R2_JURISDICTION` / `R2_ENDPOINT_URL`). Uploads are presigned PUTs (R2 has no presigned POST); checksum headers are switched off because R2 rejects them. Presigning is tested offline; **not tried against a real bucket**. The bucket needs a CORS rule allowing PUT with the Content-Type header from the dashboard origin. R2 cannot enforce an upload size limit on a presigned PUT, so the size limit is only checked when the upload address is requested.
+
+## Idempotency keys 2026-10-28
+- **Backend** (`core/idempotency.py`, ASGI middleware, Redis, 24 h): `Idempotency-Key` on any POST/PATCH with a valid access token. Same key + body → the first answer is replayed (`Idempotent-Replayed: true`); same key + other body → 422 `IDEMPOTENCY_KEY_REUSED`; still running → 409 `IDEMPOTENCY_IN_PROGRESS` (`Retry-After: 1`); bad key → 400. Only 2xx answers are kept, so a failed attempt can be corrected and resent. Skipped: `/auth/*`, `/ws/ticket`, `/chat/ticket`, `/uploads/*`, multipart, bodies over 1 MB. Endpoints that return a one-time secret (employee create/badge, user invite, API keys, webhook create, MFA, QR rotate) are protected without storing the secret: the repeat gets 409 `ALREADY_PROCESSED`. Redis down → the request runs unprotected (logged). Attendance keeps its own `client_event_id` dedupe. Tests: `tests/test_idempotency.py`; FR strings added.
+- **Admin** (`lib/api-client.ts`): every POST/PATCH gets a key; keyed requests are now safe to retry automatically; identical in-flight saves are merged (double click); a save whose outcome is unknown (timeout/5xx) keeps its key for 10 min so the user's next identical submit cannot duplicate it. Opt out or reuse a key with `idempotencyKey`.
+- **Mobile** (`data/http/client.ts`): same rules; tests in `data/http/__tests__/idempotency.test.ts`.
+- Not covered: PUT/DELETE (already idempotent), a crash between the database commit and the Redis write (the retry would run again).
+- Not tried: a browser or phone session; verified with pytest (real ASGI stack + Redis) and a scripted client check.

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useOnline } from '@/core/network/use-online';
-import { useSettings } from '@/core/settings/settings-store';
 import { useTheme } from '@/core/theme/theme-provider';
 import { radius, spacing } from '@/core/theme/tokens';
 import { AppError, repos } from '@/data';
@@ -38,7 +37,6 @@ export function LoginScreen() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const online = useOnline();
-  const setLanguage = useSettings((s) => s.setLanguage);
   const setFlow = useAuthFlow((s) => s.set);
   const contactAdmin = useContactAdmin();
 

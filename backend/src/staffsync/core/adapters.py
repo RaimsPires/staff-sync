@@ -239,49 +239,57 @@ class LocalStorage:
         await asyncio.to_thread(self.path(key).unlink, missing_ok=True)
 
 
-class S3Storage:
+class R2Storage:
+    """Cloudflare R2 through its S3-compatible API. R2 differs from Amazon S3 in two ways that matter here: it has no
+    presigned POST (uploads are presigned PUTs, so the size limit is checked by the API's request, not by the store),
+    and it rejects the CRC checksum headers newer boto3 versions add by default."""
+
     def __init__(self) -> None:
         import aioboto3
+        from botocore.config import Config
 
         self.s = get_settings()
-        self.session = aioboto3.Session(
-            aws_access_key_id=self.s.s3_access_key_id, aws_secret_access_key=self.s.s3_secret_access_key, region_name=self.s.s3_region
-        )
+        self.session = aioboto3.Session(aws_access_key_id=self.s.r2_access_key_id, aws_secret_access_key=self.s.r2_secret_access_key, region_name="auto")
+        self.config = Config(signature_version="s3v4", s3={"addressing_style": "path"}, request_checksum_calculation="when_required", response_checksum_validation="when_required")
+
+    @property
+    def endpoint(self) -> str:
+        s = self.s
+        if s.r2_endpoint_url:
+            return s.r2_endpoint_url
+        if not s.r2_account_id:
+            raise RuntimeError("Set R2_ACCOUNT_ID (or R2_ENDPOINT_URL) to use R2 storage")
+        zone = f"{s.r2_jurisdiction}." if s.r2_jurisdiction else ""
+        return f"https://{s.r2_account_id}.{zone}r2.cloudflarestorage.com"
 
     def _client(self):
-        return self.session.client("s3", endpoint_url=self.s.s3_endpoint_url)
+        return self.session.client("s3", endpoint_url=self.endpoint, config=self.config)
 
     async def presign_put(self, key: str, content_type: str, max_bytes: int) -> dict[str, Any]:
         async with self._client() as c:
-            post = await c.generate_presigned_post(
-                self.s.s3_bucket,
-                key,
-                Fields={"Content-Type": content_type},
-                Conditions=[["content-length-range", 1, max_bytes], {"Content-Type": content_type}],
-                ExpiresIn=300,
-            )
-        return {"key": key, "url": post["url"], "method": "POST", "fields": post["fields"], "max_bytes": max_bytes}
+            url = await c.generate_presigned_url("put_object", Params={"Bucket": self.s.r2_bucket, "Key": key, "ContentType": content_type}, ExpiresIn=600)
+        return {"key": key, "url": url, "method": "PUT", "headers": {"Content-Type": content_type}, "max_bytes": max_bytes}
 
     async def presign_get(self, key: str, expires_s: int = 300) -> str:
         async with self._client() as c:
-            return await c.generate_presigned_url("get_object", Params={"Bucket": self.s.s3_bucket, "Key": key}, ExpiresIn=expires_s)
+            return await c.generate_presigned_url("get_object", Params={"Bucket": self.s.r2_bucket, "Key": key}, ExpiresIn=expires_s)
 
     async def put(self, key: str, data: bytes, content_type: str) -> None:
         async with self._client() as c:
-            await c.put_object(Bucket=self.s.s3_bucket, Key=key, Body=data, ContentType=content_type)
+            await c.put_object(Bucket=self.s.r2_bucket, Key=key, Body=data, ContentType=content_type)
 
     async def delete(self, key: str) -> None:
         async with self._client() as c:
-            await c.delete_object(Bucket=self.s.s3_bucket, Key=key)
+            await c.delete_object(Bucket=self.s.r2_bucket, Key=key)
 
     async def get(self, key: str) -> bytes | None:
         async with self._client() as c:
             try:
-                obj = await c.get_object(Bucket=self.s.s3_bucket, Key=key)
+                obj = await c.get_object(Bucket=self.s.r2_bucket, Key=key)
             except c.exceptions.NoSuchKey:
                 return None
             return await obj["Body"].read()
 
 
 def get_storage() -> Storage:
-    return S3Storage() if get_settings().s3_bucket else LocalStorage()
+    return R2Storage() if get_settings().r2_bucket else LocalStorage()

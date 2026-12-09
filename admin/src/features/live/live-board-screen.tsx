@@ -18,7 +18,8 @@ import { GridCard, ListRow } from "./board-row";
 import { countFor, isFlagged, matchesFilter, presenceOf, PRESENCE_ORDER, type CounterKey, type StatusFilter } from "./board-model";
 import { ProxyCheckDialog, type ProxyCheckResult } from "./proxy-check-dialog";
 import { useBoardFeed } from "./use-board-feed";
-import { markAbsent, proxyCheck } from "@/services/attendance";
+import { markAbsent, proxyCheck, remindRecords } from "@/services/attendance";
+import { useEmployees } from "@/store/employees";
 import { useSites } from "@/store/sites";
 import { useRuledRecords } from "@/lib/attendance-rules";
 
@@ -105,7 +106,11 @@ export function LiveBoardScreen({ initialSite = "all" }: { initialSite?: string 
       onCheckIn: () => setDialog({ id: r.id, kind: "in" }),
       onCheckOut: () => setDialog({ id: r.id, kind: "out" }),
       onView: () => router.push(`/attendance?drawer=${r.id}&date=today`),
-      onCall: () => toast(t("calling", { name: r.name, phone: `${org.siteById(r.site).phone} ${10 + r.id}` }), "info"),
+      onCall: () => {
+        const phone = useEmployees.getState().employees.find((e) => e.name === r.name)?.phone;
+        if (!phone || phone === "—") toast(t("noPhone", { name: r.name }), "info");
+        else toast(t("calling", { name: r.name, phone }), "info");
+      },
     };
   };
 
@@ -122,10 +127,16 @@ export function LiveBoardScreen({ initialSite = "all" }: { initialSite?: string 
     setDialog(null);
   };
 
-  const bulkRemind = () => {
-    const count = selectedRecords.filter((r) => ["not", "present"].includes(presenceOf(r))).length;
+  const bulkRemind = async () => {
+    const waiting = selectedRecords.filter((r) => presenceOf(r) === "not").map((r) => r.id);
+    const inside = selectedRecords.filter((r) => presenceOf(r) === "present").map((r) => r.id);
     setSelected(new Set());
-    toast(t("bulk.reminded", { count }));
+    try {
+      const counts = await Promise.all([waiting.length ? remindRecords(waiting, "arrival") : 0, inside.length ? remindRecords(inside, "missing_checkout") : 0]);
+      toast(t("bulk.reminded", { count: counts[0] + counts[1] }));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : t("failed"), "bad");
+    }
   };
   const bulkAbsent = async () => {
     const targets = selectedRecords.filter((r) => presenceOf(r) === "not");

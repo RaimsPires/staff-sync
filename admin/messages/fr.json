@@ -1265,7 +1265,8 @@
       "methodAdmin": "Correction administrateur",
       "methodProxy": "Pour un tiers"
     },
-    "failed": "Action impossible. Réessayez."
+    "failed": "Action impossible. Réessayez.",
+    "noPhone": "Aucun numéro de téléphone pour {name}"
   },
   "Attendance": {
     "title": "Registre des présences",
@@ -1290,7 +1291,6 @@
       "all": "Tous les pointages",
       "flagged": "Signalés cette semaine",
       "missing": "Sorties manquantes",
-      "parisLate": "Paris Nord · retards",
       "delete": "Supprimer la vue",
       "deleted": "Vue supprimée",
       "saved": "Vue « {name} » enregistrée"
@@ -1946,7 +1946,6 @@
       "dropHint": "ou glissez-le ici · .csv, 5 Mo max.",
       "downloadTemplate": "Télécharger le modèle",
       "templateDownloaded": "Modèle téléchargé",
-      "useSample": "Utiliser des données d’exemple",
       "mapHint": "Associez chaque champ StaffSync à une colonne de votre fichier. {count, plural, one {# ligne trouvée} other {# lignes trouvées}}.",
       "skip": "— Ignorer —",
       "example": "ex. {value}",
@@ -2142,7 +2141,8 @@
         "badge": "Régénérer badge et PIN",
         "reactivate": "Réactiver",
         "deactivate": "Désactiver",
-        "resendInvite": "Renvoyer l’invitation"
+        "resendInvite": "Renvoyer l’invitation",
+        "erase": "Effacer les données personnelles"
       },
       "tabs": {
         "overview": "Vue d’ensemble",
@@ -2327,6 +2327,16 @@
         "hint": "Donnez ce code PIN et ce badge à {name}. Le code n’est affiché qu’une fois.",
         "pin": "Code PIN"
       }
+    },
+    "erase": {
+      "title": "Effacer définitivement {name} ?",
+      "message": "Son nom, ses coordonnées, son appareil, son badge et sa photo sont supprimés pour toujours et la personne ne peut plus se connecter. Les pointages sont conservés sans son identité. Cette action est irréversible.",
+      "password": "Votre mot de passe",
+      "passwordHint": "Confirmez avec votre propre mot de passe",
+      "cancel": "Annuler",
+      "confirm": "Effacer définitivement",
+      "done": "Les données personnelles de {name} ont été effacées",
+      "failed": "Impossible d’effacer cette personne"
     }
   },
   "Sites": {
@@ -3005,7 +3015,22 @@
       "conflicts": "{count, plural, one {# conflit n’est pas résolu.} other {# conflits ne sont pas résolus.}}",
       "notify": "Prévenir les employés",
       "notifyOn": "Notification et SMS à {count} employés.",
-      "notifyOff": "Les employés verront les changements sans message."
+      "notifyOff": "Les employés verront les changements sans message.",
+      "server": {
+        "title": "Conflits détectés",
+        "intro": "{count, plural, one {Le serveur a trouvé # conflit.} other {Le serveur a trouvé # conflits.}} Rien n’a encore été publié.",
+        "anyway": "Publier quand même",
+        "cancel": "Annuler",
+        "published": "Planning publié",
+        "failed": "Publication impossible",
+        "someone": "Un employé",
+        "codes": {
+          "OVERLAP": "Chevauche un autre service",
+          "ON_LEAVE": "En congé approuvé",
+          "HOLIDAY": "Jour férié",
+          "NOT_ASSIGNED_TO_SITE": "Non affecté à ce site"
+        }
+      }
     },
     "modal": {
       "title": "Créer un planning",
@@ -4524,6 +4549,15 @@
     "offline": "reconnexion…",
     "back": "Retour",
     "loadFailed": "Impossible de charger la conversation.",
-    "sendFailed": "Impossible d’envoyer votre message. Réessayez."
+    "sendFailed": "Impossible d’envoyer votre message. Réessayez.",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "editing": "Modification du message",
+    "edited": "modifié",
+    "cancel": "Annuler",
+    "saveEdit": "Enregistrer",
+    "deleteTitle": "Supprimer ce message ?",
+    "deleteBody": "Il disparaît pour tous les participants de la conversation.",
+    "actionFailed": "Impossible de modifier le message. Réessayez."
   }
 }

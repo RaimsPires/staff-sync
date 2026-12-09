@@ -1,4 +1,6 @@
-import type { Company, LeaveTimelineEntry, Role, UserProfile } from '@/domain';
+import type { AppNotification, Assignment, AttendanceRecord, CheckMethod, Company, CorrectionRequest, Geofence, LeaveBalance, LeaveRequest, LeaveTimelineEntry, LeaveType, NotificationKind, Role, Site, UserProfile } from '@/domain';
+
+import { stripNulls } from './case';
 
 /** `GET /me/profile` and the `user` blocks of the auth responses, after camelizing. */
 export type ApiProfile = {
@@ -60,10 +62,6 @@ export const toProfile = (p: ApiProfile): UserProfile => ({
   managerPhone: p.managerPhone ?? '',
   hasSmartphone: true,
 });
-
-import type { AppNotification, Assignment, AttendanceRecord, CheckMethod, CorrectionRequest, Geofence, LeaveBalance, LeaveRequest, LeaveType, NotificationKind, Site } from '@/domain';
-
-import { stripNulls } from './case';
 
 type ApiGeofence = { type: string; coordinates: number[][][] };
 type ApiSite = {

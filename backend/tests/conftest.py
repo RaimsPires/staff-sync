@@ -14,7 +14,7 @@ os.environ.update(
     REDIS_URL="redis://localhost:6380/15",
     # Real provider keys in your .env (Mailtrap, Twilio, S3, Google...) must never be used by tests: blank them here,
     # environment variables win over the .env file.
-    SMTP_HOST="", SMS_PROVIDER="console", EXPO_PUSH_ENABLED="false", S3_BUCKET="", APP_VERSION_MIN="",
+    SMTP_HOST="", SMS_PROVIDER="console", EXPO_PUSH_ENABLED="false", R2_BUCKET="", APP_VERSION_MIN="",
     GOOGLE_CLIENT_ID="", GOOGLE_CLIENT_SECRET="", MICROSOFT_CLIENT_ID="", MICROSOFT_CLIENT_SECRET="",
     STRIPE_SECRET_KEY="", STRIPE_WEBHOOK_SECRET="", PLAY_INTEGRITY_PACKAGE_NAME="", GOOGLE_SERVICE_ACCOUNT_FILE="",
 )

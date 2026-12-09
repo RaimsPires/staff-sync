@@ -50,13 +50,19 @@ def _meta(request: Request) -> tuple[str | None, str | None]:
     return (request.client.host if request.client else None), request.headers.get("user-agent")
 
 
+def _cookie_opts() -> dict:
+    from staffsync.core.config import get_settings
+
+    s = get_settings()
+    return {"secure": s.app_env != "dev" or s.cookie_samesite == "none", "samesite": s.cookie_samesite, "domain": s.cookie_domain}
+
+
 def _set_web_cookies(response: Response, tokens: TokenPair, *, remember: bool = False) -> None:
     from staffsync.core.config import get_settings
 
-    secure = get_settings().app_env != "dev"
     max_age = 7 * 86400
-    response.set_cookie(REFRESH_COOKIE, tokens.refresh_token, httponly=True, secure=secure, samesite="strict", max_age=max_age, path=f"{get_settings().api_prefix}/auth")
-    response.set_cookie(CSRF_COOKIE, sha256(tokens.refresh_token)[:32], httponly=False, secure=secure, samesite="strict", max_age=max_age)
+    response.set_cookie(REFRESH_COOKIE, tokens.refresh_token, httponly=True, max_age=max_age, path=f"{get_settings().api_prefix}/auth", **_cookie_opts())
+    response.set_cookie(CSRF_COOKIE, sha256(tokens.refresh_token)[:32], httponly=False, max_age=max_age, **_cookie_opts())
 
 
 @router.post("/auth/signup", response_model=SignupOut, status_code=201)
@@ -93,9 +99,7 @@ async def mfa_verify(request: Request, body: MfaVerifyIn, response: Response, se
     if out.tokens:
         _set_web_cookies(response, out.tokens)
     if trust:
-        from staffsync.core.config import get_settings
-
-        response.set_cookie(TRUST_COOKIE, trust, httponly=True, secure=get_settings().app_env != "dev", samesite="strict", max_age=30 * 86400)
+        response.set_cookie(TRUST_COOKIE, trust, httponly=True, max_age=30 * 86400, **_cookie_opts())
     return out
 
 
@@ -194,8 +198,9 @@ async def refresh(
 @router.post("/auth/logout", status_code=204)
 async def logout(ctx: CtxNoCompany, response: Response):
     await revoke_family(ctx.session, ctx.session_id)
-    response.delete_cookie(REFRESH_COOKIE, path="/api/v1/auth")
-    response.delete_cookie(CSRF_COOKIE)
+    domain = _cookie_opts()["domain"]
+    response.delete_cookie(REFRESH_COOKIE, path="/api/v1/auth", domain=domain)
+    response.delete_cookie(CSRF_COOKIE, domain=domain)
 
 
 @router.post("/auth/password/forgot", status_code=202)

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 from staffsync.core.deps import require
 from staffsync.core.redis import get_redis
 from staffsync.modules.chat import service
-from staffsync.modules.chat.schemas import ConversationOut, DirectIn, MessageIn, MessageOut, PersonOut, TicketOut
+from staffsync.modules.chat.schemas import ConversationOut, DirectIn, MessageEdit, MessageIn, MessageOut, PersonOut, TicketOut
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 TICKET_TTL = 30
@@ -38,6 +38,16 @@ async def messages(conversation_id: UUID, before: datetime | None = None, limit:
 @router.post("/conversations/{conversation_id}/messages", response_model=MessageOut, status_code=201)
 async def send(conversation_id: UUID, body: MessageIn, ctx=require()):
     return await service.send(ctx, await service.get_conversation(ctx, conversation_id), body)
+
+
+@router.patch("/messages/{message_id}", response_model=MessageOut)
+async def edit_message(message_id: UUID, body: MessageEdit, ctx=require()):
+    return await service.edit(ctx, message_id, body)
+
+
+@router.delete("/messages/{message_id}", status_code=204)
+async def delete_message(message_id: UUID, ctx=require()):
+    await service.delete(ctx, message_id)
 
 
 @router.post("/conversations/{conversation_id}/read", status_code=204)

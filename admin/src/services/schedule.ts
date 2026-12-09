@@ -1,7 +1,8 @@
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { formatTime, parseTime } from "@/lib/time";
 import { instantOn } from "@/services/attendance";
-import { employeeUuidByName } from "@/services/org";
+import { employeeNameByUuid, employeeUuidByName } from "@/services/org";
+import { usePublishConflicts, type PublishConflict } from "@/store/publish-conflicts";
 import { scheduleRemote, useSchedule } from "@/store/schedule";
 import { useSites } from "@/store/sites";
 import { indexOfIso, isoOf, weekdayOf, type OpenIntervention, type Shift } from "@/features/schedules/model";
@@ -60,10 +61,53 @@ function toShift(a: ApiShift, names: Map<string, string>): Shift {
   };
 }
 
-/** Read the planner window (two weeks back, five ahead) and the interventions still waiting for someone. */
+interface ApiConflict {
+  code: string;
+  employee_id: string;
+  starts_at: string;
+  detail: string;
+}
+
+/**
+ * Publish schedules. Without `confirm` the server refuses when it finds conflicts; those are handed to the publish-conflicts
+ * dialog (the person can publish anyway) instead of being published silently. Resolves with whether anything was published.
+ */
+async function publishSchedules(ids: string[], notify: boolean, confirm: boolean): Promise<boolean> {
+  try {
+    await api.post("/schedules/publish", { schedule_ids: ids, notify, confirm_conflicts: confirm });
+    return true;
+  } catch (e) {
+    const list = e instanceof ApiError && e.code === "SCHEDULE_CONFLICTS" ? (e.extra.conflicts as ApiConflict[] | undefined) : undefined;
+    if (!list) throw e;
+    const conflicts: PublishConflict[] = list.map((c) => ({ code: c.code, employee: employeeNameByUuid(c.employee_id) ?? "", startsAt: c.starts_at, detail: c.detail }));
+    usePublishConflicts.getState().ask({ ids, notify, conflicts });
+    return false;
+  }
+}
+
+/** Make sure the planner holds the days around `day` (a month on each side of a month view). Loads a new window when it does not. */
+export async function ensureScheduleWindow(day: number): Promise<void> {
+  if (day - 35 >= loaded.lo && day + 42 <= loaded.hi) return;
+  loaded = { lo: day - 42, hi: day + 56 };
+  await loadSchedule();
+}
+
+/** The person chose "Publish anyway" in the conflicts dialog. */
+export async function publishDespiteConflicts(): Promise<void> {
+  const pending = usePublishConflicts.getState().pending;
+  if (!pending) return;
+  usePublishConflicts.getState().clear();
+  await publishSchedules(pending.ids, pending.notify, true);
+  await loadSchedule();
+}
+
+/** Days (counted from this week's Monday, like the planner's day index) the planner currently holds. */
+let loaded = { lo: -42, hi: 56 };
+
+/** Read the planner window (six weeks back, eight weeks ahead unless moved) and the interventions still waiting for someone. */
 export async function loadSchedule(): Promise<void> {
-  const from = `${isoOf(-14)}T00:00:00Z`;
-  const to = `${isoOf(35)}T00:00:00Z`;
+  const from = `${isoOf(loaded.lo)}T00:00:00Z`;
+  const to = `${isoOf(loaded.hi)}T00:00:00Z`;
   const [shifts, schedules] = await Promise.all([
     api.get<ApiShift[]>("/shifts", { params: { from, to } }),
     api.get<ApiSchedule[]>("/schedules", { params: { type: "intervention" } }),
@@ -203,7 +247,7 @@ export function installScheduleRemote(): void {
 
     async publish() {
       const ids = [...new Set([...meta.values()].filter((m) => m.draft).map((m) => m.scheduleId))];
-      if (ids.length) await api.post("/schedules/publish", { schedule_ids: ids, notify: true, confirm_conflicts: true });
+      if (ids.length) await publishSchedules(ids, true, false);
       await loadSchedule();
     },
 

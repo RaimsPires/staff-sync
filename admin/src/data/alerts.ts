@@ -46,6 +46,8 @@ export interface AlertItem {
   device: string;
   registered: boolean;
   selfie: boolean;
+  /** Short-lived link to the selfie, once the detail has been loaded. */
+  selfieUrl?: string;
   flagCount: number;
   phone: string;
   previous: PreviousCheckIn[];
