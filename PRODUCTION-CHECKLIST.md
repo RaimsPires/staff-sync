@@ -7,7 +7,7 @@ Details and evidence: `docs/production-readiness/` (audit) and `INTEGRATION-STAT
 
 **Speed rule:** for a screen or button that shows fake data or does nothing, *hide it in production* now and build it after launch. "Wire or hide" below means: wire it if the API already supports it, otherwise hide it.
 
-Last updated: 2026-12-10 (public terms/privacy/status pages, site staff and manager guard, and three 1b items closed on `feat/legal-status-and-1b`, browser check pending; legal and deploy follow-ups added)
+Last updated: 2026-12-11 (publish conflicts gate, leave on published shifts, site managers for branch admins and employee re-invite closed on `feat/publish-gate-and-site-managers`, browser check pending; follow-ups added)
 
 ## Step 0: needs you (start these now, they run in parallel with my work)
 
@@ -66,19 +66,21 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Site edits, saved-report create and leave decisions still reload with a plain loader after a successful write: a failed reload reports the save as failed, and retrying a saved-report create makes a duplicate. Route the reloads through `track(...)` like users/settings/leave types (d94edbf)
 - [ ] Custom role with "manage settings" but not "manage billing": Plans shows "Editing is off until this data loads" forever (buttons are correctly disabled; the message is wrong)
 - [ ] `loadBalances`, `loadLeaveDetail` and chat `loadConversations` don't drop results that land after a company switch (small impact; the other loaders do since d94edbf)
-- [ ] `POST /employees/{id}/invite` re-sends to already-active employees (no state check)
-- [ ] The branch_admin system role can no longer set site managers (`PUT /sites/{id}/managers` now needs `users.manage`)
-- [ ] A branch-scoped user who unticks another branch's employee in the site editor gets a silent no-op
+- [x] `POST /employees/{id}/invite` re-sends to already-active employees (no state check): active employees who set their own password get 409 `ALREADY_ACTIVE`, deactivated ones 409 `EMPLOYEE_DEACTIVATED`; one still on a temporary password gets a fresh one; the admin shows Resend invite only for invited employees (5679737) (browser check pending)
+- [x] The branch_admin system role can no longer set site managers (`PUT /sites/{id}/managers` now needs `users.manage`): it needs only `sites.manage` again; a newly added manager is refused unless the caller holds every site-manager permission (403 `PRIVILEGE_ESCALATION`), is a company member and not deactivated (400), and the link may not widen their powers beyond the caller's; same rules on `POST /sites`. Branch admins pick managers from employees, by user id, and managers outside their picker (an Owner) are kept (66e62c3, b74bfd2, 300e261, 5fdfb93) (browser check pending)
+- [x] A branch-scoped user who unticks another branch's employee in the site editor gets a silent no-op: staff whose home branch is outside the viewer's branches show ticked and locked (300e261) (browser check pending)
 - [ ] Mobile legal links swallow `openURL` failures
 - [ ] The root layout sends the `Legal` message namespace to every client page (~5–6 KB gz). Omit `Legal.terms`/`Legal.privacy` from the provider
 - [ ] The Missing check-out card shows no buttons for viewers without `attendance.edit`
 - [ ] Employees CSV import drops the one-time kiosk PIN for people with no smartphone
+- [ ] Changing a site manager's role in Users & roles deletes their site_manager role while their site links stay
+- [ ] On an existing site, "Site updated" shows before the server accepts the change (optimistic PATCH); a refusal then reloads
 
 ### 1d. Wrong business results
 
-- [ ] Publishing a schedule sends `confirm_conflicts: true`, so leave/holiday/overlap conflicts are published silently; show `/schedules/validate` results first
-- [ ] Approved leave overlapping a draft shift is not applied when the schedule is published
-- [ ] Backend: site-manager role is skipped for users who already have another role
+- [x] Publishing a schedule sends `confirm_conflicts: true`, so leave/holiday/overlap conflicts are published silently; show `/schedules/validate` results first: every publish (planner, New schedule form, employee profile) goes through the conflicts gate, one conflicts dialog in the app shell, "Publish anyway" confirms; the success toast and clearing of unsaved state come only after the server accepts, and the publish dialog's notify choice is sent (8f87188) (browser check pending)
+- [x] Approved leave overlapping a draft shift is not applied when the schedule is published: publish already applied it (Session 2026-10-28); shifts created or reactivated afterwards (schedule update, restore, nightly extension) now start `on_leave` too, re-checking only current and future shifts (d07b262, f01428e)
+- [x] Backend: site-manager role is skipped for users who already have another role: a person whose other role doesn't include the site-manager powers is now refused with 409 `HAS_OTHER_ROLE` instead of being linked without powers (66e62c3)
 - [ ] Attendance, live board, alerts and dashboard use a day-of-month model: breaks across month ends (first day of each month)
 - [ ] Fixed demo dates left: attendance filters use `DEMO_TODAY`, the add-record dialog limits its date to 1–15 Oct 2026, custom-range labels and the export date are built in October 2026, and a record's date is built from the current month
 
@@ -122,11 +124,15 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Branch admins appear as "admin" in the workspace picker
 - [ ] Employee documents (contracts, IDs) have no backend
 - [ ] A shared schedule can't be edited from one person's profile; device tab has no login history (server keeps none)
-- [ ] Site detail: map positions are approximate, managers without a dashboard account can't be removed, "arrival time" is a monthly average
+- [ ] Site detail: map positions are approximate, "arrival time" is a monthly average (managers are now held by user id, so any listed manager can be removed: 300e261)
 - [ ] Sites page headcounts are filled once at sign-in and go stale
 - [ ] Give dashboard access from the employee profile
 - [ ] Switching an employee to no smartphone always issues a new kiosk PIN (the admin can't see whether one already exists); an older PIN stops working
 - [ ] `ss_auth` cookie is only a presence marker; the real auth check is client-side (the API checks every call, so this is cosmetic)
+- [ ] An active employee still on a temporary password can only be re-invited through the API (the admin can't see `must_change_password`)
+- [ ] The admin's site-manager permission list is a hand copy of the backend's; keep them in step
+- [ ] Sites list filter by manager still matches by name
+- [ ] A manager refusal for missing permissions can't name the person (the 403 carries no user id)
 
 ### Sign-in, users and roles
 
@@ -163,6 +169,8 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Schedule form break pre-fill is computed when the form opens; if sites load later it stays at 30 (minor)
 - [ ] One-off (intervention) schedules send the site's default break with no break field on screen; pay deducts it
 - [ ] Clearing a break field saves 0 rather than 'no default'
+- [ ] One-off (intervention) shifts that start on leave through a schedule update raise no 'uncovered intervention' alert
+- [ ] After 'Publish anyway' from an employee's profile, the profile's schedule list isn't refreshed; the toast is generic (no 'N notified')
 
 ### Dashboard, live board and attendance
 
