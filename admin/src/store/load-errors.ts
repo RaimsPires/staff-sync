@@ -8,9 +8,11 @@ interface LoadErrors {
   errors: Partial<Record<LoadKey, { retry: () => Promise<unknown> }>>;
   /** Areas that have loaded successfully at least once. */
   loaded: Partial<Record<LoadKey, boolean>>;
+  /** Forget everything: on sign-out and when switching company, since both belong to the previous session. */
+  reset: () => void;
 }
 
-export const useLoadErrors = create<LoadErrors>()(() => ({ errors: {}, loaded: {} }));
+export const useLoadErrors = create<LoadErrors>()((set) => ({ errors: {}, loaded: {}, reset: () => set({ errors: {}, loaded: {} }) }));
 
 /**
  * Runs `load` for an area and records the outcome: success marks it loaded and clears its error; failure records

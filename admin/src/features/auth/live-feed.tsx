@@ -35,7 +35,7 @@ export function LiveFeed() {
         if (m.type === "leave") {
           if (!leave) return;
           clearTimeout(leaveDebounce);
-          leaveDebounce = setTimeout(() => loadLeave().catch(() => undefined), DEBOUNCE_MS);
+          leaveDebounce = setTimeout(() => void track("leave", loadLeave), DEBOUNCE_MS);
           return;
         }
         clearTimeout(debounce);

@@ -9,7 +9,7 @@ import { installScheduleRemote, loadSchedule } from "@/services/schedule";
 import { installSettingsRemote, loadSettings } from "@/services/settings";
 import { installUsersRemote, loadUsers } from "@/services/users";
 import { useAuth, type CompanyBrief, type Me } from "@/store/auth";
-import { track } from "@/store/load-errors";
+import { track, useLoadErrors } from "@/store/load-errors";
 import { useSession } from "@/store/session";
 import type { Role, Scope } from "@/types/auth";
 
@@ -113,6 +113,7 @@ export async function selectCompany(companyId: string): Promise<void> {
   const out = await api.post<{ tokens: { access_token: string } }>("/auth/select-company", { company_id: companyId });
   api.setAccessToken(out.tokens.access_token);
   markSignedIn();
+  useLoadErrors.getState().reset();
   await loadMe();
 }
 
@@ -123,6 +124,7 @@ export async function signOut(): Promise<void> {
     // the local session ends either way
   }
   useAuth.getState().setMe(null);
+  useLoadErrors.getState().reset();
   markSignedOut();
 }
 
