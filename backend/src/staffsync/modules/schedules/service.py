@@ -188,6 +188,9 @@ async def regenerate(ctx: RequestContext, s: Schedule, *, notify: bool = False) 
         users = dict((await ctx.session.exec(select(Employee.id, Employee.user_id).where(Employee.id.in_(changed)))).all())  # type: ignore[attr-defined]
         for emp, uid in users.items():
             push_in_app(ctx.session, ctx.company_id, uid, "schedule_change", N_("Your schedule changed"), s.title, href="/schedule")
+    if s.status == "published":
+        await ctx.session.flush()
+        await _apply_approved_leave(ctx, s)  # new or reactivated shifts inside approved leave start as 'on leave'
     return len(wanted)
 
 
@@ -225,9 +228,7 @@ async def publish(ctx: RequestContext, ids: list[UUID], notify: bool, confirm: b
         s.status = "published"
         ctx.session.add(s)
         await ctx.session.execute(sa_update(Shift).where(Shift.schedule_id == s.id, Shift.status == "draft").values(status="scheduled"))
-        n += await regenerate(ctx, s, notify=notify)
-        await ctx.session.flush()
-        await _apply_approved_leave(ctx, s)
+        n += await regenerate(ctx, s, notify=notify)  # also applies approved leave
         audit(ctx, "schedule.published", "schedule", s.id)
         emit(ctx.session, ctx.company_id, "SchedulePublished", {"id": str(s.id)})
     return {"published": len(rows), "shifts": n, "conflicts": all_conflicts}
