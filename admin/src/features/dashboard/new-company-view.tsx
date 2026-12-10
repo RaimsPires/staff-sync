@@ -1,18 +1,17 @@
 "use client";
 
-import { Building2, CalendarRange, Check, Clock, MapPin, Smartphone, Users, Headset, type LucideIcon } from "lucide-react";
+import { Building2, CalendarRange, Check, Clock, MapPin, Smartphone, Users, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
-const STEPS: { key: string; icon: LucideIcon; cta: string | null }[] = [
-  { key: "company", icon: Building2, cta: null },
-  { key: "site", icon: MapPin, cta: "addSite" },
-  { key: "hours", icon: Clock, cta: "setHours" },
-  { key: "invite", icon: Users, cta: "invite" },
-  { key: "schedules", icon: CalendarRange, cta: "create" },
-  { key: "app", icon: Smartphone, cta: "sendLinks" },
+const STEPS: { key: string; icon: LucideIcon }[] = [
+  { key: "company", icon: Building2 },
+  { key: "site", icon: MapPin },
+  { key: "hours", icon: Clock },
+  { key: "invite", icon: Users },
+  { key: "schedules", icon: CalendarRange },
+  { key: "app", icon: Smartphone },
 ];
 const GHOST = [
   ["expected", "var(--neutral-dot)"],
@@ -25,11 +24,9 @@ const GHOST = [
 export function NewCompanyView({ firstName }: { firstName: string }) {
   const t = useTranslations("Dashboard.setup");
   const tk = useTranslations("Dashboard.kpi");
-  const toast = useToast();
   const [done, setDone] = useState<Record<string, boolean>>({ company: true });
 
   const completed = STEPS.filter((s) => done[s.key]).length;
-  const firstOpen = STEPS.findIndex((s) => !done[s.key]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -59,7 +56,7 @@ export function NewCompanyView({ firstName }: { firstName: string }) {
             </div>
           </div>
 
-          {STEPS.map(({ key, icon: Icon, cta }, i) => {
+          {STEPS.map(({ key, icon: Icon }) => {
             const isDone = !!done[key];
             return (
               <div key={key} className="flex items-center gap-3.5 border-b border-border px-[22px] py-3.5 last:border-b-0">
@@ -82,20 +79,6 @@ export function NewCompanyView({ firstName }: { firstName: string }) {
                   <div className={cn("font-medium", isDone && "text-text-3 line-through")}>{t(`steps.${key}.title`)}</div>
                   <div className="text-[12.5px] text-text-3">{t(`steps.${key}.description`)}</div>
                 </div>
-                {!isDone && cta && (
-                  <button
-                    onClick={() => {
-                      setDone((d) => ({ ...d, [key]: true }));
-                      toast(t("stepDone", { step: t(`steps.${key}.title`) }));
-                    }}
-                    className={cn(
-                      "h-8 whitespace-nowrap rounded-lg border-0 px-3 text-[12.5px] font-medium",
-                      i === firstOpen ? "bg-accent text-white" : "bg-surface-2 text-text",
-                    )}
-                  >
-                    {t(`cta.${cta}`)}
-                  </button>
-                )}
               </div>
             );
           })}
@@ -116,22 +99,6 @@ export function NewCompanyView({ firstName }: { firstName: string }) {
                 </div>
               ))}
             </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-5 py-4 shadow-card">
-            <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-accent-soft text-accent">
-              <Headset size={18} />
-            </span>
-            <div className="flex-1 text-[13px]">
-              <div className="font-semibold">{t("helpTitle")}</div>
-              <div className="text-[12.5px] text-text-3">{t("helpHint")}</div>
-            </div>
-            <button
-              onClick={() => toast(t("bookingSent"), "info")}
-              className="h-[30px] whitespace-nowrap rounded-lg border border-solid border-border-strong bg-surface px-2.5 text-[12.5px] font-medium text-text"
-            >
-              {t("book")}
-            </button>
           </div>
         </section>
       </div>

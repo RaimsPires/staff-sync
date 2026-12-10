@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { useSyncError } from "@/store/sync-error";
-import { initialShifts, INITIAL_INTERVENTIONS, type OpenIntervention, type Shift } from "@/features/schedules/model";
+import type { OpenIntervention, Shift } from "@/features/schedules/model";
 
 /** Persistence behind the store, installed once the user is signed in (see `services/schedule`). */
 export interface ScheduleRemote {
@@ -39,12 +39,10 @@ interface ScheduleState {
   publish: () => void;
 }
 
-const dirtyInitial = (): Record<string, true> => Object.fromEntries(initialShifts().filter((x) => x.type === "int" && x.d >= 14).map((x) => [x.id, true as const]));
-
 export const useSchedule = create<ScheduleState>((set, get) => ({
-  shifts: initialShifts(),
-  interventions: INITIAL_INTERVENTIONS,
-  dirty: dirtyInitial(),
+  shifts: [],
+  interventions: [],
+  dirty: {},
   deleted: 0,
   nextId: 1000,
   addShift: (shift) => get().addMany([shift], true)[0],

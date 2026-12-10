@@ -28,7 +28,7 @@ export interface AlertItem {
   id: string;
   tab: AlertTab;
   reason: AlertReason;
-  /** Employee name; for uncovered interventions see `Alerts.items.<id>.title`. */
+  /** Employee name ("—" when the alert has none). */
   name: string;
   role: AlertRole;
   site: string;
@@ -49,14 +49,13 @@ export interface AlertItem {
   /** Short-lived link to the selfie, once the detail has been loaded. */
   selfieUrl?: string;
   flagCount: number;
-  phone: string;
   previous: PreviousCheckIn[];
   notes: AlertNote[];
   /** Who resolved it and the outcome, once resolved. */
   resolution?: { by: string; outcome?: RejectOutcome };
   /** Overrides the default iPhone device label. */
   deviceLabel?: string;
-  /** Set on alerts that come from the API; the texts below replace the per-id demo translations. */
+  /** Set on alerts that come from the API. */
   real?: true;
   employeeId?: string;
   title?: string;
@@ -64,8 +63,3 @@ export interface AlertItem {
   description?: string;
   resolutionNote?: string;
 }
-
-/** Geofence radius used to decide whether a check-in was outside (meters, per site). */
-export const FENCE_RADIUS: Record<string, number> = { pd: 150, cf: 180, sd: 200, rl: 200, pv: 160 };
-
-export const ESCALATION_ADMINS = ["Nadia Koné", "Julien Roche", "Marc Olivier"];

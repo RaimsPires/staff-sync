@@ -5,6 +5,7 @@ import { useAuth } from "@/store/auth";
 import { useEmployees } from "@/store/employees";
 import { leaveRemote, useLeave, type BalanceRow, type Decision } from "@/store/leave";
 import { useSettings } from "@/store/settings";
+import { staleCheck } from "@/store/load-errors";
 import { useSites } from "@/store/sites";
 import type { LeaveRequest, LeaveStage, LeaveStatus } from "@/types/leave";
 import type { LeaveTypeDef } from "@/types/settings";
@@ -78,6 +79,8 @@ function toRequest(a: ApiLeave, balances: Record<string, BalanceRow>): LeaveRequ
   const name = a.employee_name ?? emp?.name ?? "—";
   const log = (a.timeline ?? []).filter((t) => ACTION[t.action]).map((t) => ({ kind: ACTION[t.action], who: t.actor ?? "", comment: t.comment ?? "" }));
   const rejected = [...(a.timeline ?? [])].reverse().find((t) => t.action === "rejected");
+  // `approver` is the policy label ("Site manager, then HR"), not a person: the recommender comes from the timeline.
+  const recommended = [...(a.timeline ?? [])].reverse().find((t) => t.action === "recommended");
   const canDecide = useAuth.getState().me?.permissions.includes("leave.approve") ?? false;
   return {
     id: a.id, name, role: alertRoleOf(emp?.title), site: emp?.siteIds[0] ?? "", type: a.leave_type_id, from: a.start_date, to: a.end_date, days: a.days,
@@ -85,7 +88,8 @@ function toRequest(a: ApiLeave, balances: Record<string, BalanceRow>): LeaveRequ
     stage: stageOf(a), stageBy: a.approver ?? undefined, note: a.status === "recommended" ? "recommended" : undefined, submitted: a.created_at, status: statusOf(a.status),
     half: a.start_half === "afternoon" ? "PM" : a.start_half === "morning" ? "AM" : undefined, waitingOnMe: WAITING.includes(a.status) && canDecide,
     rejection: rejected?.comment ?? undefined,
-    recommendation: a.recommendation === "approve" || a.recommendation === "reject" ? { decision: a.recommendation, comment: a.recommendation_comment ?? "" } : undefined,
+    reason: a.reason?.trim() || undefined,
+    recommendation: a.recommendation === "approve" || a.recommendation === "reject" ? { decision: a.recommendation, comment: a.recommendation_comment ?? "", by: recommended?.actor ?? undefined } : undefined,
     log,
   };
 }
@@ -103,7 +107,9 @@ function toBalances(rows: ApiBalances[]): Record<string, BalanceRow> {
 
 /** Leave types as configured on the server, in the shape the settings store and the leave screens use. */
 export async function loadLeaveTypes(): Promise<void> {
+  const stale = staleCheck();
   const types = await api.get<ApiType[]>("/leave/types");
+  if (stale()) return;
   const defs: LeaveTypeDef[] = types.map((t) => ({
     id: t.id, name: t.name_en, builtIn: false, color: t.color, paid: t.paid, allowance: t.yearly_allowance, document: t.requires_document, notice: t.min_notice_days, half: t.half_day_allowed, carry: t.carry_over_max,
   }));
@@ -116,28 +122,30 @@ export async function loadBalances(year: number): Promise<void> {
   useLeave.setState((s) => ({ balances: { ...s.balances, ...toBalances(rows) } }));
 }
 
-/** Public holidays of the year, across the company's holiday calendars. */
-async function loadHolidays(year: number): Promise<Record<string, string>> {
+/** The company's holiday calendars and their public holidays of the year. */
+async function loadHolidays(year: number): Promise<{ calendars: { id: string; name: string }[]; holidays: Record<string, string> }> {
   try {
-    const calendars = await api.get<{ id: string }[]>("/holidays/calendars");
+    const calendars = await api.get<{ id: string; name: string }[]>("/holidays/calendars");
     const lists = await Promise.all(calendars.map((c) => api.get<{ date: string; name: string }[]>("/holidays", { params: { calendar_id: c.id, year } })));
-    return Object.fromEntries(lists.flat().map((h) => [h.date, h.name]));
+    return { calendars, holidays: Object.fromEntries(lists.flat().map((h) => [h.date, h.name])) };
   } catch {
-    return {};
+    return { calendars: [], holidays: {} };
   }
 }
 
 /** Replace the demo requests with the company's real ones, plus balances and holidays. */
 export async function loadLeave(): Promise<void> {
+  const stale = staleCheck();
   const year = new Date().getFullYear();
-  const [requests, thisYear, nextYear, holidays] = await Promise.all([
+  const [requests, thisYear, nextYear, { calendars, holidays }] = await Promise.all([
     api.get<ApiLeave[]>("/leave/requests", { params: { limit: 200 } }),
     api.get<ApiBalances[]>("/leave/balances", { params: { year } }),
     api.get<ApiBalances[]>("/leave/balances", { params: { year: year + 1 } }),
     loadHolidays(year),
   ]);
+  if (stale()) return;
   const balances = { ...toBalances(thisYear), ...toBalances(nextYear) };
-  useLeave.setState({ requests: requests.map((r) => toRequest(r, balances)), balances, holidays });
+  useLeave.setState({ requests: requests.map((r) => toRequest(r, balances)), balances, holidays, calendars });
 }
 
 /** The approval trail and rejection reason, which only the detail endpoint returns. */

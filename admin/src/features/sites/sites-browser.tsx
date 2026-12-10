@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { SitesMap, type SitePin } from "@/components/map/sites-map";
+import { useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -47,6 +48,7 @@ export function SitesBrowser({ initialSelected }: { initialSelected?: string }) 
   const [deactivating, setDeactivating] = useState<ManagedSite | null>(null);
 
   const canManage = perms.admin || perms.org;
+  const locked = useLocked("org");
   const scoped = useMemo(() => allSites.filter((s) => (role === "admin" && scope.kind === "company") || siteIds.includes(s.id)), [allSites, role, scope, siteIds]);
   const q = query.trim().toLowerCase();
   const list = scoped.filter((s) => (branch === "all" || s.branchId === branch) && (manager === "all" || s.managers.includes(manager)) && (status === "all" || (status === "active") === s.active) && (!q || s.name.toLowerCase().includes(q) || s.address.toLowerCase().includes(q)));
@@ -63,11 +65,13 @@ export function SitesBrowser({ initialSelected }: { initialSelected?: string }) 
     return (
       <>
         <Link href={`/sites/${s.id}`} className={cn(item, "no-underline hover:no-underline")}>{t("actions.view")}</Link>
-        {canManage && <Link href={`/sites/${s.id}/edit`} className={cn(item, "no-underline hover:no-underline")}>{t("actions.edit")}</Link>}
+        {canManage && (locked
+          ? <button disabled className={cn(item, "cursor-not-allowed opacity-50")}>{t("actions.edit")}</button>
+          : <Link href={`/sites/${s.id}/edit`} className={cn(item, "no-underline hover:no-underline")}>{t("actions.edit")}</Link>)}
         <button onClick={() => { close(); setQrSite(s); }} className={item}>{t("actions.qr")}</button>
         {canManage && (s.active
-          ? <button onClick={() => { close(); setDeactivating(s); }} className={cn(item, "text-bad")}>{t("actions.deactivate")}</button>
-          : <button onClick={() => { close(); patchSite(s.id, { active: true }); toast(t("toasts.reactivated", { name: s.name })); }} className={cn(item, "text-ok")}>{t("actions.reactivate")}</button>)}
+          ? <button disabled={locked} onClick={() => { close(); setDeactivating(s); }} className={cn(item, "text-bad disabled:cursor-not-allowed disabled:opacity-50")}>{t("actions.deactivate")}</button>
+          : <button disabled={locked} onClick={() => { close(); patchSite(s.id, { active: true }); toast(t("toasts.reactivated", { name: s.name })); }} className={cn(item, "text-ok disabled:cursor-not-allowed disabled:opacity-50")}>{t("actions.reactivate")}</button>)}
       </>
     );
   };
@@ -97,7 +101,7 @@ export function SitesBrowser({ initialSelected }: { initialSelected?: string }) 
         </select>
         {filtered && <button onClick={() => { setQuery(""); setBranch("all"); setManager("all"); setStatus("all"); }} className="h-[34px] border-0 bg-transparent px-2.5 text-[13px] text-accent">{t("filters.clear")}</button>}
         <div className="flex-1" />
-        {canManage && <Button variant="primary" onClick={() => router.push("/sites/new")}><Plus size={15} /> {t("add")}</Button>}
+        {canManage && <Button variant="primary" disabled={locked} onClick={() => router.push("/sites/new")}><Plus size={15} /> {t("add")}</Button>}
       </div>
 
       {list.length === 0 ? (
@@ -119,7 +123,7 @@ export function SitesBrowser({ initialSelected }: { initialSelected?: string }) 
                 </dl>
                 <div className="flex gap-2">
                   <Button size="sm" variant="primary" onClick={() => router.push(`/sites/${current.id}`)}>{t("actions.view")}</Button>
-                  {canManage && <Button size="sm" onClick={() => router.push(`/sites/${current.id}/edit`)}>{t("actions.edit")}</Button>}
+                  {canManage && <Button size="sm" disabled={locked} onClick={() => router.push(`/sites/${current.id}/edit`)}>{t("actions.edit")}</Button>}
                   <Button size="sm" onClick={() => setQrSite(current)}>{t("actions.qr")}</Button>
                 </div>
               </div>
@@ -183,7 +187,7 @@ export function SitesBrowser({ initialSelected }: { initialSelected?: string }) 
         cancelLabel={t("deactivate.cancel")}
         okLabel={t("deactivate.confirm")}
         onCancel={() => setDeactivating(null)}
-        onOk={() => { if (deactivating) { patchSite(deactivating.id, { active: false }); toast(t("toasts.deactivated", { name: deactivating.name })); } setDeactivating(null); }}
+        onOk={() => { if (deactivating && !locked) { patchSite(deactivating.id, { active: false }); toast(t("toasts.deactivated", { name: deactivating.name })); } setDeactivating(null); }}
       />
     </div>
   );

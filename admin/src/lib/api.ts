@@ -1,9 +1,19 @@
-import { ApiClient } from "./api-client";
+import { ApiClient, ApiError } from "./api-client";
 import { busyEnd, busyStart } from "@/store/busy";
 import { markSignedOut } from "./auth-cookie";
 import { LOCALE_COOKIE } from "@/i18n/config";
 
 export { ApiClient, ApiError } from "./api-client";
+
+/**
+ * `.catch` handler for a read the user may not be allowed to make: a 403 resolves to null (that part stays as it is),
+ * anything else (server down, 5xx) is rethrown so the load counts as failed.
+ */
+export function unlessForbidden(e: unknown): null {
+  if (e instanceof ApiError && e.status === 403) return null;
+  throw e;
+}
+
 export type { FieldError, RequestOptions } from "./api-client";
 
 /** The UI language: the same cookie next-intl reads, so the backend answers in the language on screen. */

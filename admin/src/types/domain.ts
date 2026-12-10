@@ -85,7 +85,7 @@ export interface AttendanceRecord {
 /** One field changed by an admin; kept in the record's edit history. */
 export interface FieldChange {
   /** Translation key under `Drawer.fields`, or free text for status labels. */
-  field: "status" | "checkIn" | "checkOut" | "record";
+  field: "status" | "checkIn" | "checkOut";
   from: string;
   to: string;
 }

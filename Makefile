@@ -4,6 +4,8 @@
 #   make backend       ruff + single alembic head + pytest (uses the backend's docker compose on 5433/6380)
 #   make backend-test-isolated   pytest on throwaway Postgres/Redis on spare ports, for when 5433/6380 are taken
 #   make admin | mobile | secrets | audit
+#   make setup         start Postgres + Redis, run the migrations, load the demo company
+#   make db-up | migrate | seed | db-down | dev
 #   make help          list targets
 
 .DEFAULT_GOAL := help
@@ -21,7 +23,8 @@ ISO_PG := staffsync-ci-pg
 ISO_REDIS := staffsync-ci-redis
 
 .PHONY: help ci install backend backend-lint backend-heads backend-test backend-test-isolated \
-        admin mobile secrets audit audit-backend audit-admin audit-mobile clean-isolated
+        admin mobile secrets audit audit-backend audit-admin audit-mobile clean-isolated \
+        setup db-up migrate seed db-down dev
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-24s\033[0m %s\n",$$1,$$2}'
@@ -62,6 +65,24 @@ backend-test-isolated: ## pytest on throwaway Postgres/Redis on TEST_PG_PORT/TES
 
 clean-isolated: ## remove the throwaway test containers
 	@docker rm -f $(ISO_PG) $(ISO_REDIS) >/dev/null 2>&1 || true
+
+# --- local dev ---------------------------------------------------------------------------------------
+setup: seed ## start Postgres + Redis, run the migrations, load the demo company
+
+db-up: ## start Postgres + Redis (docker compose, ports 5433/6380)
+	cd $(BACKEND) && docker compose up -d --wait
+
+migrate: db-up ## apply the database migrations (creates backend/.env from the example if missing)
+	cd $(BACKEND) && { [ -f .env ] || cp .env.example .env; } && uv run alembic upgrade head
+
+seed: migrate ## load the demo company (admin@admin.com / admin12345); skipped if it already exists
+	cd $(BACKEND) && uv run python scripts/seed_dev.py
+
+db-down: ## stop Postgres + Redis (data is kept)
+	cd $(BACKEND) && docker compose down
+
+dev: ## whole stack: containers, migrations, API, worker and admin (Ctrl+C stops it)
+	./scripts/dev.sh
 
 # --- admin -------------------------------------------------------------------------------------------
 admin: ## typecheck, lint, i18n check, production build

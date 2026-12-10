@@ -1,12 +1,10 @@
 import { JOB_TITLES } from "@/data/employees";
-import { api } from "@/lib/api";
+import { api, unlessForbidden } from "@/lib/api";
 import { polygonAreaM2 } from "@/lib/geo";
 import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
-import { useData } from "@/store/data";
 import { employeesRemote, useEmployees } from "@/store/employees";
 import { useLeave } from "@/store/leave";
-import { useSchedule } from "@/store/schedule";
-import { useUsers } from "@/store/users";
+import { staleCheck } from "@/store/load-errors";
 import { sitesRemote, useSites } from "@/store/sites";
 import type { Geofence, LatLng } from "@/types/domain";
 import type { AppStatus, Contract, Employee, EmployeeDraft, EmployeeStatus, JobTitle } from "@/types/employee";
@@ -20,6 +18,8 @@ interface ApiBranch {
   code: string;
   address: string | null;
   timezone: string;
+  holiday_calendar_id: string | null;
+  leave_levels: number | null;
   status: string;
 }
 
@@ -74,7 +74,7 @@ const toLngLat = ([lat, lng]: LatLng): [number, number] => [lng, lat];
 const hhmm = (t: string | null, fallback: string) => (t ? t.slice(0, 5) : fallback);
 
 export function toBranch(b: ApiBranch): ManagedBranch {
-  return { id: b.id, name: b.name, code: b.code, address: b.address ?? "", timezone: b.timezone, admins: [], holidays: "custom", workflow: "default", rate: 0, archived: b.status !== "active" };
+  return { id: b.id, name: b.name, code: b.code, address: b.address ?? "", timezone: b.timezone, holidayCalendarId: b.holiday_calendar_id, leaveLevels: b.leave_levels === 1 || b.leave_levels === 2 ? b.leave_levels : null, rate: 0, archived: b.status !== "active" };
 }
 
 export function toSite(s: ApiSite): ManagedSite {
@@ -230,8 +230,9 @@ function withHeadcount(site: ManagedSite, l: ApiLiveSite | undefined): ManagedSi
 
 /** Re-read only today's headcounts, so the site screens stay current without reloading the whole organisation. */
 export async function refreshHeadcounts(): Promise<void> {
+  const stale = staleCheck();
   const live = await loadHeadcounts();
-  if (live.size === 0) return;
+  if (live.size === 0 || stale()) return;
   useSites.setState((st) => ({ sites: st.sites.map((s) => withHeadcount(s, live.get(s.id))) }));
 }
 
@@ -249,14 +250,22 @@ async function loadAllEmployees(filter: Record<string, string> = {}): Promise<Ap
   }
 }
 
-/** Replace the demo org with the company's real branches, sites and employees. */
+/**
+ * Read the company's branches, sites and employees. A list the user may not see (403: a site manager has no
+ * `branches.view`) comes back empty instead of failing the load; any other failure fails it.
+ */
 export async function loadOrg(): Promise<void> {
-  const [branches, sites, employees, live] = await Promise.all([
-    api.get<ApiBranch[]>("/branches"),
-    api.get<ApiSite[]>("/sites"),
-    loadAllEmployees(),
+  const stale = staleCheck();
+  const [branchList, siteList, employeeList, live] = await Promise.all([
+    api.get<ApiBranch[]>("/branches").catch(unlessForbidden),
+    api.get<ApiSite[]>("/sites").catch(unlessForbidden),
+    loadAllEmployees().catch(unlessForbidden),
     loadHeadcounts(),
   ]);
+  if (stale()) return;
+  const branches = branchList ?? [];
+  const sites = siteList ?? [];
+  const employees = employeeList ?? [];
   remember(employees);
   rememberSites(sites);
   const withCounts = (s: ApiSite): ManagedSite => withHeadcount(toSite(s), live.get(s.id));
@@ -280,7 +289,9 @@ export function installOrgRemotes(): void {
       if (Object.keys(body).length) rememberSites([await api.patch<ApiSite>(`/sites/${id}`, body, ifMatch("site", id))]);
     },
     async saveBranch(b, isNew) {
-      const body = { name: b.name, code: b.code, address: b.address || null, timezone: b.timezone };
+      // The calendar picker is shown only when the calendars are loaded (leave-view permission); otherwise leave the field out.
+      const calendarShown = useLeave.getState().calendars.length > 0;
+      const body = { name: b.name, code: b.code, address: b.address || null, timezone: b.timezone, leave_levels: b.leaveLevels, ...(calendarShown ? { holiday_calendar_id: b.holidayCalendarId } : {}) };
       return toBranch(isNew ? await api.post<ApiBranch>("/branches", body) : await api.patch<ApiBranch>(`/branches/${b.id}`, body));
     },
     async retireBranch(id, mode, moveTo) {
@@ -319,15 +330,4 @@ export function installOrgRemotes(): void {
     },
     reload: loadOrg,
   };
-}
-
-/**
- * Empty the demo data of modules that are not on the API yet. It points at the demo company's site ids, which
- * no longer exist once the real org is loaded.
- */
-export function clearDemoData(): void {
-  useData.setState({ today: [], history: [] });
-  useLeave.setState({ requests: [] });
-  useSchedule.setState({ shifts: [], interventions: [], dirty: {} });
-  useUsers.setState({ users: [], roles: [] });
 }

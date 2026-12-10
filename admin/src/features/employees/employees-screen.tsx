@@ -5,17 +5,19 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Avatar, EmptyState } from "@/components/ui/misc";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Chip } from "@/components/ui/chip";
 import { Popover } from "@/components/ui/popover";
 import { useToast } from "@/components/ui/toast";
-import { JOB_TITLES, PLAN_LIMIT } from "@/data/employees";
+import { JOB_TITLES } from "@/data/employees";
 import { useOrg } from "@/lib/org";
 import { exportCsv } from "@/lib/export";
 import { cn } from "@/lib/utils";
 import { useAccess } from "@/store/use-access";
 import { useEmployees } from "@/store/employees";
+import { useSeatLimit } from "@/store/plans";
 import { inviteEmployee, resetDevice } from "@/services/employee-profile";
 import type { Employee } from "@/types/employee";
 import { EmployeeFormDrawer } from "./employee-form-drawer";
@@ -40,6 +42,8 @@ export function EmployeesScreen() {
   const [deactivating, setDeactivating] = useState<Employee | null>(null);
 
   const canManage = perms.admin || perms.edit;
+  const locked = useLocked("org");
+  const seatLimit = useSeatLimit();
   const visible = useMemo(() => filterEmployees(employees, filters, siteIds), [employees, filters, siteIds]);
   const scoped = employees.filter((e) => e.siteIds.some((s) => siteIds.includes(s)));
   const sitesAvailable = siteIds.filter((id) => filters.branch === "all" || org.branches.find((b) => b.id === filters.branch)?.siteIds.includes(id));
@@ -65,8 +69,9 @@ export function EmployeesScreen() {
           <h1 className="m-0 text-2xl font-semibold tracking-tight">{t("title")}</h1>
           <div className="mt-1 text-[13.5px] text-text-2">
             {t("subtitle", { total: scoped.length, active: scoped.filter((e) => e.status === "active").length, invited: scoped.filter((e) => e.status === "invited").length })}
-            {perms.admin && <span className="text-text-3"> · {t("planUsage", { used: employees.length, limit: PLAN_LIMIT })}</span>}
+            {perms.admin && seatLimit !== null && <span className="text-text-3"> · {t("planUsage", { used: employees.length, limit: seatLimit })}</span>}
           </div>
+          {canManage && <LockedHint locked={locked} className="mt-1.5" />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={exportList}>
@@ -74,10 +79,10 @@ export function EmployeesScreen() {
           </Button>
           {canManage && (
             <>
-              <Button onClick={() => setImporting(true)}>
+              <Button onClick={() => setImporting(true)} disabled={locked}>
                 <Upload size={15} /> {t("importCsv")}
               </Button>
-              <Button variant="primary" onClick={() => setForm({ employee: null })}>
+              <Button variant="primary" onClick={() => setForm({ employee: null })} disabled={locked}>
                 <Plus size={15} /> {t("add")}
               </Button>
             </>
@@ -187,12 +192,12 @@ export function EmployeesScreen() {
                           return (
                             <>
                               <Link href={`/employees/${e.id}`} className={cn(item, "text-text no-underline hover:no-underline")}>{t("actions.view")}</Link>
-                              {canManage && <button onClick={() => { close(); setForm({ employee: e }); }} className={cn(item, "text-text")}>{t("actions.edit")}</button>}
+                              {canManage && <button disabled={locked} onClick={() => { close(); setForm({ employee: e }); }} className={cn(item, "text-text disabled:cursor-not-allowed disabled:opacity-50")}>{t("actions.edit")}</button>}
                               {canManage && (e.app === "invited" || e.status === "invited") && <button onClick={() => { close(); inviteEmployee(e.id).then(() => toast(t("inviteResent", { name: e.name })), (err) => toast(err instanceof Error ? err.message : t("actionFailed"), "bad")); }} className={cn(item, "text-text")}>{t("actions.resend")}</button>}
                               {canManage && e.app === "installed" && <button onClick={() => { close(); resetDevice(e.id).then(() => toast(t("deviceReset", { name: e.name })), (err) => toast(err instanceof Error ? err.message : t("actionFailed"), "bad")); }} className={cn(item, "text-text")}>{t("actions.resetDevice")}</button>}
                               {canManage && (e.status === "deactivated"
-                                ? <button onClick={() => { close(); reactivate(e); }} className={cn(item, "text-ok")}>{t("actions.reactivate")}</button>
-                                : <button onClick={() => { close(); setDeactivating(e); }} className={cn(item, "text-bad")}>{t("actions.deactivate")}</button>)}
+                                ? <button disabled={locked} onClick={() => { close(); reactivate(e); }} className={cn(item, "text-ok disabled:cursor-not-allowed disabled:opacity-50")}>{t("actions.reactivate")}</button>
+                                : <button disabled={locked} onClick={() => { close(); setDeactivating(e); }} className={cn(item, "text-bad disabled:cursor-not-allowed disabled:opacity-50")}>{t("actions.deactivate")}</button>)}
                             </>
                           );
                         }}
@@ -216,7 +221,7 @@ export function EmployeesScreen() {
         cancelLabel={t("deactivate.cancel")}
         okLabel={t("deactivate.confirm")}
         onCancel={() => setDeactivating(null)}
-        onOk={() => { if (deactivating) { setStatus(deactivating.id, "deactivated"); toast(t("deactivated", { name: deactivating.name })); } setDeactivating(null); }}
+        onOk={() => { if (deactivating && !locked) { setStatus(deactivating.id, "deactivated"); toast(t("deactivated", { name: deactivating.name })); } setDeactivating(null); }}
       />
     </div>
   );

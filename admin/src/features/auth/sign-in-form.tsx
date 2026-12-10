@@ -21,7 +21,6 @@ export type PreviewState = "default" | "loading" | "wrong" | "locked" | "deactiv
 type Outcome = "wrong" | "deactivated" | "locked" | null;
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
-const PREVIEW_EMAIL = "claire@batiplus.fr";
 
 const inputClass = (bad: boolean) =>
   cn(
@@ -43,10 +42,8 @@ export function SignInForm({ previewState = "default" }: { previewState?: Previe
         : undefined,
   );
 
-  const [email, setEmail] = useState(
-    previewState === "deactivated" ? "former.lucas@batiplus.fr" : previewState === "default" || previewState === "offline" ? "" : PREVIEW_EMAIL,
-  );
-  const [password, setPassword] = useState(previewState === "loading" ? "staffsync" : "");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(previewState === "loading");
@@ -172,12 +169,6 @@ export function SignInForm({ previewState = "default" }: { previewState?: Previe
             <div className="text-[13.5px] font-semibold">{t("offline.title")}</div>
             <div className="text-[12.5px]">{t("offline.description")}</div>
           </div>
-          <button
-            onClick={() => toast(navigator.onLine ? t("offline.back") : t("offline.still"), navigator.onLine ? "ok" : "info")}
-            className="h-7 whitespace-nowrap rounded-[7px] border border-solid border-current bg-transparent px-2.5 text-[12px] font-semibold text-inherit"
-          >
-            {t("offline.retry")}
-          </button>
         </div>
       )}
 
@@ -234,15 +225,6 @@ export function SignInForm({ previewState = "default" }: { previewState?: Previe
               {t("deactivated.description", { email: email || t("deactivated.fallbackEmail") })}
             </div>
             <div className="mt-2 flex gap-3 text-[12.5px]">
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  toast(t("toasts.adminNotified"));
-                }}
-              >
-                {t("deactivated.contact")}
-              </a>
               <a
                 href="#"
                 onClick={(e) => {
@@ -350,8 +332,6 @@ export function SignInForm({ previewState = "default" }: { previewState?: Previe
           {t("create")}
         </a>
       </p>
-
-      <p className="m-0 rounded-lg bg-surface-2 px-3 py-2 text-center text-[12px] text-text-3">{t("demo")}</p>
     </div>
   );
 }

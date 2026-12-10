@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, LogIn, LogOut, Phone, ShieldAlert } from "lucide-react";
+import { Eye, LogIn, LogOut, ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Chip } from "@/components/ui/chip";
 import { MethodIcon } from "@/components/ui/method-icon";
@@ -24,7 +24,6 @@ export interface RowHandlers {
   onCheckIn: () => void;
   onCheckOut: () => void;
   onView: () => void;
-  onCall: () => void;
 }
 
 interface Props extends RowHandlers {
@@ -80,7 +79,7 @@ function FlagBadge({ record }: { record: AttendanceRecord }) {
 const iconButton =
   "grid size-[30px] place-items-center rounded-lg border border-solid border-border bg-surface text-text-2 hover:bg-hover";
 
-function Actions({ record, canIn, canOut, onCheckIn, onCheckOut, onView, onCall }: Props) {
+function Actions({ record, canIn, canOut, onCheckIn, onCheckOut, onView }: Props) {
   const t = useTranslations("Live");
   const who = record.name;
   return (
@@ -97,9 +96,6 @@ function Actions({ record, canIn, canOut, onCheckIn, onCheckOut, onView, onCall 
       )}
       <button onClick={onView} title={t("viewRecord")} aria-label={`${t("viewRecord")} — ${who}`} className={iconButton}>
         <Eye size={15} />
-      </button>
-      <button onClick={onCall} title={t("call")} aria-label={`${t("call")} — ${who}`} className={iconButton}>
-        <Phone size={15} />
       </button>
     </div>
   );

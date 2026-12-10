@@ -62,7 +62,7 @@ export function OverviewTab({ emp, records }: { emp: Employee; records: DayRecor
             <div key={r.day} className={cn("flex items-center gap-3 py-[9px] text-[13px]", i > 0 && "border-t border-border")}>
               <span className="w-24 font-medium">{format.dateTime(dateOf(r.day), { weekday: "short", day: "numeric", month: "short" })}</span>
               <span className="font-mono text-[12.5px] text-text-2">08:00 – 16:00</span>
-              <span className="ml-auto text-right text-text-3">{org.siteById(emp.siteIds[i % emp.siteIds.length] ?? "pd").name}</span>
+              <span className="ml-auto text-right text-text-3">{emp.siteIds.length ? org.siteById(emp.siteIds[i % emp.siteIds.length]).name : "—"}</span>
             </div>
           ))}
         </section>

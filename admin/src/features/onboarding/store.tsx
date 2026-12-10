@@ -31,8 +31,6 @@ interface OnboardingState {
   goStep: (n: number) => void;
   /** Validates the current step, saves it on the server and advances. Resolves false when it did not advance. */
   next: () => Promise<boolean>;
-  /** Signs up through SSO: the email is already verified, so the wizard jumps to step 3. */
-  sso: () => void;
   resend: () => Promise<boolean>;
   skipTeam: () => void;
   toggleCheck: (i: number, value?: boolean) => void;
@@ -75,12 +73,6 @@ const createOnboardingStore = (startStep: number) =>
       goStep(step + 1);
       return true;
     },
-    sso: () =>
-      set((s) => ({
-        form: { ...s.form, name: s.form.name || "Claire Vasseur", email: "claire@batiplus.fr" },
-        step: 3,
-        maxStep: 3,
-      })),
     resend: async () => {
       set({ resendAt: Date.now() + RESEND_MS, code: EMPTY_CODE });
       return resendCode(get().form);

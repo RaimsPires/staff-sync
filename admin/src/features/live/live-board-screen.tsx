@@ -18,7 +18,6 @@ import { countFor, isFlagged, matchesFilter, presenceOf, PRESENCE_ORDER, type Co
 import { ProxyCheckDialog, type ProxyCheckResult } from "./proxy-check-dialog";
 import { useBoardFeed } from "./use-board-feed";
 import { markAbsent, proxyCheck, remindRecords } from "@/services/attendance";
-import { useEmployees } from "@/store/employees";
 import { useSites } from "@/store/sites";
 import { useRuledRecords } from "@/lib/attendance-rules";
 
@@ -103,11 +102,6 @@ export function LiveBoardScreen({ initialSite = "all" }: { initialSite?: string 
       onCheckIn: () => setDialog({ id: r.id, kind: "in" }),
       onCheckOut: () => setDialog({ id: r.id, kind: "out" }),
       onView: () => router.push(`/attendance?drawer=${r.id}&date=today`),
-      onCall: () => {
-        const phone = useEmployees.getState().employees.find((e) => e.name === r.name)?.phone;
-        if (!phone || phone === "—") toast(t("noPhone", { name: r.name }), "info");
-        else toast(t("calling", { name: r.name, phone }), "info");
-      },
     };
   };
 

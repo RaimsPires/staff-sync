@@ -3,6 +3,7 @@
 import { Check, ChevronLeft, Minus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useOrg } from "@/lib/org";
@@ -50,7 +51,10 @@ export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props)
   const roleText = useRoleText();
   const scopeOptions = useScopeOptions();
   const { roles, users } = useUsers();
-  const locked = mode === "view";
+  const readOnly = mode === "view";
+  const unloaded = useLocked("users");
+  // Nothing can change while the role is read-only or the roles haven't loaded (a save would overwrite real data).
+  const locked = readOnly || unloaded;
 
   const [draft, setDraft] = useState<RoleDraft>(() => ({
     id: mode === "edit" && role ? role.id : null,
@@ -112,6 +116,7 @@ export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props)
   const firstError = shown.name ?? shown.scope ?? shown.perms;
 
   const save = () => {
+    if (unloaded) return;
     if (Object.keys(errors).length) return setTried(true);
     onSave({ ...draft, name: draft.name.trim(), desc: draft.desc.trim() || t("customDesc") });
   };
@@ -133,7 +138,7 @@ export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props)
   const can = CAN_KEYS.filter((k) => has(k));
   const cant = [...CANT_KEYS.filter((k) => !has(k)).map((k) => k as string), ...(draft.perms.some((p) => p.endsWith(".delete")) ? [] : ["delete"])];
   const title = mode === "create" ? t("titles.create") : mode === "duplicate" ? t("titles.duplicate") : mode === "view" ? (role ? roleText.name(role) : "") : t("titles.edit");
-  const status = locked ? t("status.readOnly") : dirty ? t("status.unsaved") : mode === "create" || mode === "duplicate" ? t("status.notSaved") : t("status.saved");
+  const status = readOnly ? t("status.readOnly") : dirty ? t("status.unsaved") : mode === "create" || mode === "duplicate" ? t("status.notSaved") : t("status.saved");
 
   return (
     <div className="flex flex-col gap-4">
@@ -145,12 +150,13 @@ export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props)
             <span className={cn("size-[7px] rounded-full", dirty ? "bg-warn-dot" : "bg-border-strong")} />{status}
           </div>
         </div>
-        {locked && <Button variant="primary" onClick={onDuplicate}>{t("duplicateToCustomise")}</Button>}
-        <Button onClick={tryCancel}>{locked ? t("close") : t("cancel")}</Button>
-        {!locked && <Button variant="primary" onClick={save} className={cn(tried && firstError && "opacity-60")}>{mode === "edit" ? t("saveChanges") : t("createRole")}</Button>}
+        {readOnly && <Button variant="primary" onClick={onDuplicate}>{t("duplicateToCustomise")}</Button>}
+        <Button onClick={tryCancel}>{readOnly ? t("close") : t("cancel")}</Button>
+        {!readOnly && <Button variant="primary" onClick={save} disabled={unloaded} className={cn(tried && firstError && "opacity-60")}>{mode === "edit" ? t("saveChanges") : t("createRole")}</Button>}
       </div>
 
-      {locked && <div className="rounded-[10px] bg-info-bg px-3.5 py-[11px] text-[13px] text-info">{t("readOnlyNote")}</div>}
+      <LockedHint locked={unloaded} />
+      {readOnly && <div className="rounded-[10px] bg-info-bg px-3.5 py-[11px] text-[13px] text-info">{t("readOnlyNote")}</div>}
       {firstError && <div role="alert" className="rounded-[10px] bg-bad-bg px-3.5 py-[11px] text-[13px] font-medium text-bad">{firstError}</div>}
 
       <div className="flex flex-wrap items-start gap-4">

@@ -15,9 +15,11 @@ const btn = "h-[30px] rounded-lg border border-solid border-border-strong bg-sur
 interface Props {
   onOpen: (mode: "view" | "edit" | "duplicate", role: AccessRole) => void;
   onShowUsers: (roleId: string) => void;
+  /** Data not loaded yet: deleting is off (the editor locks itself). */
+  locked: boolean;
 }
 
-export function RolesGrid({ onOpen, onShowUsers }: Props) {
+export function RolesGrid({ onOpen, onShowUsers, locked }: Props) {
   const t = useTranslations("Users.roles");
   const tScope = useTranslations("Users.scopes");
   const toast = useToast();
@@ -51,7 +53,7 @@ export function RolesGrid({ onOpen, onShowUsers }: Props) {
               <div className="flex items-center gap-2 rounded-lg bg-bad-bg px-2.5 py-2 text-[12.5px] text-bad">
                 {t("confirmDelete", { name: roleText.name(r) })}
                 <div className="flex-1" />
-                <button onClick={() => { deleteRole(r.id); setAsking(null); toast(t("deleted", { name: roleText.name(r) })); }} className="h-[26px] rounded-[7px] border-0 bg-bad-dot px-2.5 text-[12.5px] text-white">{t("delete")}</button>
+                <button disabled={locked} onClick={() => { deleteRole(r.id); setAsking(null); toast(t("deleted", { name: roleText.name(r) })); }} className="h-[26px] rounded-[7px] border-0 bg-bad-dot px-2.5 text-[12.5px] text-white">{t("delete")}</button>
                 <button onClick={() => setAsking(null)} className="h-[26px] border-0 bg-transparent px-2 text-[12.5px] text-bad">{t("cancel")}</button>
               </div>
             )}
@@ -59,7 +61,7 @@ export function RolesGrid({ onOpen, onShowUsers }: Props) {
               <button onClick={() => onOpen(r.builtIn ? "view" : "edit", r)} className={btn}>{r.builtIn ? t("view") : t("edit")}</button>
               <button onClick={() => onOpen("duplicate", r)} className={btn}>{t("duplicate")}</button>
               <button onClick={() => { preview.set(r.id); toast(t("previewing", { name: roleText.name(r) })); }} className={btn}>{t("preview")}</button>
-              {!r.builtIn && <button onClick={() => setAsking(ask ? null : r.id)} className={cn(btn, "text-bad")}>{t("delete")}</button>}
+              {!r.builtIn && <button disabled={locked} onClick={() => setAsking(ask ? null : r.id)} className={cn(btn, "text-bad disabled:cursor-not-allowed disabled:opacity-50")}>{t("delete")}</button>}
             </div>
           </article>
         );

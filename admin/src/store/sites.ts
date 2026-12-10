@@ -1,11 +1,10 @@
 import { create } from "zustand";
-import { MANAGED_BRANCHES, MANAGED_SITES } from "@/data/sites";
 import { useSyncError } from "@/store/sync-error";
 import type { ManagedBranch, ManagedSite } from "@/types/site";
 
 type SiteInput = Omit<ManagedSite, "id"> & { id?: string };
 
-/** Persistence behind the store: set by `services/org` once the user is signed in; absent means local-only (demo data). */
+/** Persistence behind the store: set by `services/org` once the user is signed in; absent means local-only. */
 export interface SitesRemote {
   createSite: (site: SiteInput) => Promise<ManagedSite>;
   updateSite: (id: string, patch: Partial<ManagedSite>) => Promise<void>;
@@ -41,8 +40,8 @@ function optimistic(send: ((r: SitesRemote) => Promise<unknown>) | null) {
 }
 
 export const useSites = create<SitesState>((set, get) => ({
-  sites: MANAGED_SITES,
-  branches: MANAGED_BRANCHES,
+  sites: [],
+  branches: [],
   saveSite: async (input) => {
     const remote = sitesRemote.current;
     const existing = input.id ? get().sites.find((x) => x.id === input.id) : undefined;

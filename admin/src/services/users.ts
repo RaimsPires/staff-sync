@@ -1,6 +1,7 @@
-import { api } from "@/lib/api";
+import { api, unlessForbidden } from "@/lib/api";
 import { fromBackendPerms, SCOPE_KIND, toBackendPerms } from "@/lib/access-catalog";
 import { useAuth } from "@/store/auth";
+import { staleCheck, track } from "@/store/load-errors";
 import { usersRemote, useUsers } from "@/store/users";
 import type { ScopeKind } from "@/types/auth";
 import type { AccessRole, DashboardUser, RoleDraft, RoleScopeKey, UserStatus } from "@/types/users";
@@ -47,13 +48,20 @@ function toUser(u: ApiUser, meId: string | undefined): DashboardUser {
 
 /** Read the company's roles and dashboard users (what the signed-in user may manage). */
 export async function loadUsers(): Promise<void> {
+  const stale = staleCheck();
   const meId = useAuth.getState().me?.id;
-  const [roles, users] = await Promise.all([api.get<ApiRole[]>("/roles").catch(() => null), api.get<ApiUser[]>("/users").catch(() => null)]);
+  // A 403 only means this user may manage roles but not users (or the reverse): keep that half as it is. Anything
+  // else (server down, 5xx) is a failed load and must reach the caller.
+  const [roles, users] = await Promise.all([api.get<ApiRole[]>("/roles").catch(unlessForbidden), api.get<ApiUser[]>("/users").catch(unlessForbidden)]);
+  if (stale()) return;
   useUsers.setState((s) => ({
     roles: roles ? roles.filter((r) => r.key !== "employee").map(toRole) : s.roles,
     users: users ? users.map((u) => toUser(u, meId)) : s.users,
   }));
 }
+
+/** Re-read after a write. Never throws: a failed re-read shows in the load-error banner, not as a failed save (which a retry would repeat). */
+const reloadUsers = () => track("users", loadUsers);
 
 const titleCase = (s: string) => s.replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -63,11 +71,11 @@ export function installUsersRemote(): void {
   usersRemote.current = {
     async invite(email, roleId, scope) {
       await api.post("/users/invite", { email, full_name: titleCase(email.split("@")[0]), role_id: roleId, scope_type: SCOPE_TYPE[scope.kind], scope_ids: scope.ids });
-      await loadUsers();
+      await reloadUsers();
     },
     async assign(id, roleId, scope) {
       await api.patch(`/users/${id}/roles`, { role_id: roleId, scope_type: SCOPE_TYPE[scope.kind], scope_ids: scope.ids });
-      await loadUsers();
+      await reloadUsers();
     },
     async setStatus(id, status) {
       if (status === "revoked") await api.post(`/users/${id}/revoke`);
@@ -78,7 +86,7 @@ export function installUsersRemote(): void {
         if (!base) throw new Error("No role available to restore access with");
         await api.post(`/users/${id}/restore`, { role_id: base.id, scope_type: "company", scope_ids: [] });
       }
-      await loadUsers();
+      await reloadUsers();
     },
     async resend(id) {
       await api.post(`/users/${id}/resend-invite`);
@@ -86,12 +94,12 @@ export function installUsersRemote(): void {
     async saveRole(draft) {
       if (draft.id) await api.patch(`/roles/${draft.id}`, roleBody(draft));
       else await api.post("/roles", roleBody(draft));
-      await loadUsers();
+      await reloadUsers();
     },
     async deleteRole(id) {
       await api.delete(`/roles/${id}`, { data: { reason: "Removed from Users & roles" } });
-      await loadUsers();
+      await reloadUsers();
     },
-    reload: loadUsers,
+    reload: reloadUsers,
   };
 }

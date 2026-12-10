@@ -136,7 +136,7 @@ export function AuditScreen() {
                   <div><div className="font-medium">{dayLabel(e)}</div><div className="font-mono text-[12px] text-text-3">{clock(e)}</div></div>
                   <div className="flex min-w-0 items-center gap-2.5"><Avatar name={a.name} size={30} /><div className="min-w-0"><div className="truncate font-medium">{a.name}</div><div className="truncate text-[12px] text-text-3">{a.role}</div></div></div>
                   <div><span className={cn("rounded-full px-[9px] py-[3px] text-[12px] font-medium", tone(e))}>{actionLabel(e)}</span></div>
-                  <div className="min-w-0"><button onClick={(ev) => { ev.stopPropagation(); toast(t("opening", { target: e.target })); }} className="block max-w-full truncate border-0 bg-transparent p-0 text-left text-[13px] text-accent">{e.target}</button><div className="text-[12px] text-text-3">{e.targetType ? tType(e.targetType) : ""}</div></div>
+                  <div className="min-w-0"><div className="truncate text-[13px]">{e.target}</div><div className="text-[12px] text-text-3">{e.targetType ? tType(e.targetType) : ""}</div></div>
                   <div className="text-text-2">{t("company")}</div>
                   <div><div className="font-mono text-[12px]">{a.ip}</div><div className="truncate text-[12px] text-text-3">{a.device}</div></div>
                 </div>

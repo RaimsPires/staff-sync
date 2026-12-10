@@ -4,7 +4,6 @@ import { ArrowRight, Check, PartyPopper } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
 import Link from "next/link";
-import { useToast } from "@/components/ui/toast";
 import { localized } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { usePlans } from "@/store/plans";
@@ -18,7 +17,6 @@ export function DoneStep() {
   const t = useTranslations("Onboarding.done");
   const hours = useTranslations("Onboarding.hours");
   const locale = useLocale();
-  const toast = useToast();
   const form = useOnboarding((s) => s.form);
   const checks = useOnboarding((s) => s.checks);
   const toggleCheck = useOnboarding((s) => s.toggleCheck);
@@ -84,15 +82,6 @@ export function DoneStep() {
               <div className={cn("font-medium", checks[i] && "text-text-3 line-through")}>{t(`checklist.${key}.title`)}</div>
               <div className="text-[12.5px] text-text-3">{t(`checklist.${key}.description`, { site: form.siteName || t("fallbackSiteLower") })}</div>
             </div>
-            <button
-              onClick={() => {
-                toggleCheck(i, true);
-                toast(t(`checklist.${key}.toast`));
-              }}
-              className="h-8 whitespace-nowrap rounded-lg border border-solid border-border-strong bg-surface px-3 text-[12.5px] font-medium text-text hover:bg-hover"
-            >
-              {t(`checklist.${key}.action`)}
-            </button>
           </div>
         ))}
       </div>

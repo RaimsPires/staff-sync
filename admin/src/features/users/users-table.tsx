@@ -23,9 +23,11 @@ interface Props {
   onRoleFilter: (id: string) => void;
   onChangeRole: (user: DashboardUser) => void;
   onRevoke: (user: DashboardUser) => void;
+  /** Data not loaded yet: row actions (all of which write) are off. */
+  locked: boolean;
 }
 
-export function UsersTable({ roleFilter, onRoleFilter, onChangeRole, onRevoke }: Props) {
+export function UsersTable({ roleFilter, onRoleFilter, onChangeRole, onRevoke, locked }: Props) {
   const t = useTranslations("Users");
   const tStatus = useTranslations("Users.status");
   const format = useFormatter();
@@ -102,7 +104,7 @@ export function UsersTable({ roleFilter, onRoleFilter, onChangeRole, onRevoke }:
                   up={i >= list.length - 2 && list.length > 3}
                   panelClassName="w-[200px] p-1.5"
                   trigger={({ open, toggle }) => (
-                    <button onClick={toggle} aria-label={t("rowActions", { name: u.name })} aria-expanded={open} className={cn("grid size-[30px] place-items-center rounded-lg border-0 text-text-2", open ? "bg-hover" : "bg-transparent")}><MoreVertical size={16} /></button>
+                    <button onClick={toggle} aria-label={t("rowActions", { name: u.name })} aria-expanded={open} disabled={locked} className={cn("grid size-[30px] place-items-center rounded-lg border-0 text-text-2 disabled:cursor-not-allowed disabled:opacity-50", open ? "bg-hover" : "bg-transparent")}><MoreVertical size={16} /></button>
                   )}
                 >
                   {(close) => actions.map((a) => (

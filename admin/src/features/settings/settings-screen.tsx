@@ -34,9 +34,9 @@ export function SettingsScreen({ initialSection = "company" }: { initialSection?
         </div>
         {section === "company" && GROUPS.company.map((g) => <FormCard key={g.id} group={g} />)}
         {section === "attendance" && GROUPS.attendance.map((g) => <FormCard key={g.id} group={g} />)}
-        {section === "leave" && (<><FormCard group={GROUPS.leave[0]} /><LeaveTypesCard /><FormCard group={GROUPS.leave[1]} /></>)}
+        {section === "leave" && (<><FormCard group={GROUPS.leave[0]} /><LeaveTypesCard /></>)}
         {section === "notif" && <NotificationMatrix />}
-        {section === "integ" && (<><FormCard group={GROUPS.payroll[0]} /><IntegrationsSection /></>)}
+        {section === "integ" && <IntegrationsSection />}
         {section === "billing" && <BillingSection />}
         {section === "danger" && <DangerSection />}
       </div>

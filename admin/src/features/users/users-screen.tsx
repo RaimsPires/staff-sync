@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Tabs } from "@/components/ui/tabs";
@@ -22,6 +23,7 @@ export function UsersScreen({ initialTab = "users" }: { initialTab?: "users" | "
   const [roleFilter, setRoleFilter] = useState("all");
   const [invite, setInvite] = useState<InviteTarget>(null);
   const [revoking, setRevoking] = useState<DashboardUser | null>(null);
+  const locked = useLocked("users");
 
   const admins = activeAdmins(users, roles).length;
   const sub = tab === "users"
@@ -34,16 +36,17 @@ export function UsersScreen({ initialTab = "users" }: { initialTab?: "users" | "
         <div>
           <h1 className="m-0 text-2xl font-semibold tracking-tight">{t("title")}</h1>
           <div className="mt-1 text-[13.5px] text-text-2">{sub}</div>
+          <LockedHint locked={locked} className="mt-1.5" />
         </div>
-        <Button variant="primary" onClick={() => (tab === "users" ? setInvite({ mode: "new" }) : router.push("/users/roles/new"))}>{tab === "users" ? t("invite.open") : t("roles.create")}</Button>
+        <Button variant="primary" disabled={locked} onClick={() => (tab === "users" ? setInvite({ mode: "new" }) : router.push("/users/roles/new"))}>{tab === "users" ? t("invite.open") : t("roles.create")}</Button>
       </div>
 
       <Tabs value={tab} onChange={setTab} items={[{ id: "users", label: `${t("tabs.users")} · ${users.length}` }, { id: "roles", label: `${t("tabs.roles")} · ${roles.length}` }]} />
 
       {tab === "users" ? (
-        <UsersTable roleFilter={roleFilter} onRoleFilter={setRoleFilter} onChangeRole={(u) => setInvite({ mode: "edit", user: u })} onRevoke={setRevoking} />
+        <UsersTable roleFilter={roleFilter} onRoleFilter={setRoleFilter} onChangeRole={(u) => setInvite({ mode: "edit", user: u })} onRevoke={setRevoking} locked={locked} />
       ) : (
-        <RolesGrid onOpen={(mode, role) => router.push(mode === "duplicate" ? `/users/roles/${role.id}?mode=duplicate` : `/users/roles/${role.id}`)} onShowUsers={(id) => { setRoleFilter(id); setTab("users"); }} />
+        <RolesGrid locked={locked} onOpen={(mode, role) => router.push(mode === "duplicate" ? `/users/roles/${role.id}?mode=duplicate` : `/users/roles/${role.id}`)} onShowUsers={(id) => { setRoleFilter(id); setTab("users"); }} />
       )}
 
       <InviteDialog target={invite} onClose={() => setInvite(null)} />
@@ -55,7 +58,7 @@ export function UsersScreen({ initialTab = "users" }: { initialTab?: "users" | "
         okLabel={t("revoke.confirm")}
         danger
         onCancel={() => setRevoking(null)}
-        onOk={() => { if (revoking) { setStatus(revoking.id, "revoked"); toast(t("toasts.revoked", { name: revoking.name })); } setRevoking(null); }}
+        onOk={() => { if (revoking && !locked) { setStatus(revoking.id, "revoked"); toast(t("toasts.revoked", { name: revoking.name })); } setRevoking(null); }}
       />
     </div>
   );

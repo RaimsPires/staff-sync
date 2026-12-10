@@ -4,7 +4,7 @@ import { Building2, Check, ChevronDown, ChevronRight, GitBranch, MapPin, Search,
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useOrg } from "@/lib/org";
-import { roleSiteIds } from "@/lib/scope";
+import { roleBranches, roleSiteIds } from "@/lib/scope";
 import { usePresence } from "@/lib/use-presence";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/store/session";
@@ -32,16 +32,16 @@ export function ScopeSwitcher({ open, onToggle, onClose }: { open: boolean; onTo
   const { mounted, state } = usePresence(open, 120);
   const org = useOrg();
   const t = useTranslations("Shell.scope");
-  const { role, scope } = useAccess();
+  const { role, scope, grant } = useAccess();
   const companyName = useSettings((st) => st.values.name);
   const setScope = useSession((s) => s.setScope);
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
-  const allowed = roleSiteIds(role, org);
+  const allowed = roleSiteIds(role, org, grant);
   const people = (ids: string[]) => ids.reduce((sum, id) => sum + org.siteById(id).expected, 0);
   const canCompany = role === "admin";
-  const branches = org.branches.filter((b) => role !== "site" && b.siteIds.every((s) => allowed.includes(s)));
+  const branches = roleBranches(role, org, grant);
   const q = query.trim().toLowerCase();
   const match = (v: string) => v.toLowerCase().includes(q);
   const peopleLabel = (ids: string[]) => t("meta", { sites: ids.length, people: people(ids) });

@@ -34,6 +34,14 @@ export const initialsOf = (name: string): string => {
   return (w[0][0] + (w[1]?.[0] ?? "")).toUpperCase();
 };
 
+/** Next automatic employee number after the company's own `E-<digits>` numbers; E-0001 when there are none. */
+export function nextEmployeeId(ids: string[]): string {
+  const nums = ids.map((id) => /^E-(\d+)$/.exec(id)).filter((m) => m !== null).map((m) => m[1]);
+  const max = nums.reduce((a, n) => Math.max(a, Number(n)), 0);
+  const width = nums.reduce((a, n) => Math.max(a, n.length), 4);
+  return `E-${String(max + 1).padStart(width, "0")}`;
+}
+
 export const attendanceTone = (rate: number): "ok" | "warn" | "bad" => (rate >= 90 ? "ok" : rate >= 75 ? "warn" : "bad");
 
 export const appTone: Record<AppStatus, "ok" | "info" | "neutral"> = { installed: "ok", invited: "info", none: "neutral" };

@@ -46,4 +46,6 @@ export interface Subscription {
   trialEndsOn: string | null;
   /** Employees counted against the plan cap. */
   seatsUsed: number;
+  /** Employee seats the server allows; null when it did not say. */
+  seatLimit: number | null;
 }

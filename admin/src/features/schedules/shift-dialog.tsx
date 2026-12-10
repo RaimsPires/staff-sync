@@ -24,7 +24,7 @@ export interface ShiftDraft {
 }
 
 export const newDraft = (d: number, emp: string | null, site: string | null, org: Org, planned: Planned[], start = 480): ShiftDraft => ({
-  id: null, type: "rec", title: "", emp: emp ?? "", site: site ?? (emp ? (planned.find((p) => p.name === emp)?.site ?? org.sites[0].id) : org.sites[0].id), date: isoOf(d),
+  id: null, type: "rec", title: "", emp: emp ?? "", site: site ?? (emp ? planned.find((p) => p.name === emp)?.site : undefined) ?? org.sites[0]?.id ?? "", date: isoOf(d),
   start: formatTime(start), end: formatTime(Math.min(1439, start + 480)),
 });
 
@@ -53,8 +53,10 @@ function Form({ initial, onClose, onSaved, onDeleted }: { initial: ShiftDraft; o
   const errors = {
     emp: f.type === "rec" && !f.emp ? t("errors.employee") : undefined,
     time: parseTime(f.end) <= parseTime(f.start) ? t("errors.time") : undefined,
+    // Empty while the sites are loading or when the company has none.
+    site: !f.site ? t("errors.site") : undefined,
   };
-  const shown: { emp?: string; time?: string } = tried ? errors : {};
+  const shown: { emp?: string; time?: string; site?: string } = tried ? errors : {};
 
   const probe: Shift | null = f.emp && !errors.time ? { id: "__draft", emp: f.emp, site: f.site, d: indexOfIso(f.date), s: parseTime(f.start), e: parseTime(f.end), type: f.type, title: "" } : null;
   const conflict = probe ? findConflicts([...shifts.filter((x) => x.id !== f.id), probe])["__draft"] : undefined;
@@ -62,7 +64,7 @@ function Form({ initial, onClose, onSaved, onDeleted }: { initial: ShiftDraft; o
 
   const save = () => {
     setTried(true);
-    if (errors.emp || errors.time) return;
+    if (errors.emp || errors.time || errors.site) return;
     const data = { emp: f.emp || null, site: f.site, d: indexOfIso(f.date), s: parseTime(f.start), e: parseTime(f.end), type: f.type, title: f.type === "int" ? f.title.trim() : "" };
     if (f.id) updateShift(f.id, data);
     else addShift(data);
@@ -98,7 +100,7 @@ function Form({ initial, onClose, onSaved, onDeleted }: { initial: ShiftDraft; o
           <option value="">{t("unassigned")}</option>
           {planned.map((p) => <option key={p.name} value={p.name}>{p.name} · {tj(p.title)}</option>)}
         </SelectField>
-        <SelectField label={t("site")} value={f.site} onChange={(e) => set("site", e.target.value)}>
+        <SelectField label={t("site")} value={f.site} onChange={(e) => set("site", e.target.value)} error={shown.site}>
           {org.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </SelectField>
         <div className="grid grid-cols-3 gap-3">

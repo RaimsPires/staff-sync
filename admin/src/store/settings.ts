@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { DEFAULT_SETTINGS, SEED_HOOKS, SEED_KEYS, SEED_LEAVE_TYPES } from "@/data/settings";
+import { DEFAULT_SETTINGS } from "@/data/settings";
 import { useSyncError } from "@/store/sync-error";
 import type { ApiKey, LeaveTypeDef, SettingsValues, Webhook } from "@/types/settings";
 
@@ -49,9 +49,9 @@ interface SettingsState {
 
 export const useSettings = create<SettingsState>((set, get) => ({
   values: DEFAULT_SETTINGS,
-  leaveTypes: SEED_LEAVE_TYPES,
-  keys: SEED_KEYS,
-  hooks: SEED_HOOKS,
+  leaveTypes: [],
+  keys: [],
+  hooks: [],
   patch: (p) => {
     set((s) => ({ values: { ...s.values, ...p } }));
     sync((r) => r.patch(p));

@@ -1,6 +1,5 @@
 "use client";
 
-import { ImagePlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SelectField, TextField } from "@/components/ui/text-field";
 import { cn } from "@/lib/utils";
@@ -26,11 +25,6 @@ export function CompanyStep() {
   const set = useOnboarding((s) => s.set);
   const { error } = useStepErrors(3);
 
-  const onLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) set("logo", URL.createObjectURL(file));
-  };
-
   const onCountry = (country: string) => {
     set("country", country);
     set("timezone", COUNTRY_TIMEZONES[country] ?? form.timezone);
@@ -38,29 +32,7 @@ export function CompanyStep() {
 
   return (
     <FormCard>
-      <div className="flex items-center gap-4">
-        <label className="grid size-[72px] flex-none cursor-pointer place-items-center overflow-hidden rounded-[14px] border-[1.5px] border-dashed border-border-strong bg-surface-2 text-text-3 hover:border-accent">
-          <input type="file" accept="image/*" onChange={onLogo} className="hidden" aria-label={t("logoLabel")} />
-          {form.logo ? (
-            <div
-              role="img"
-              aria-label={t("logoLabel")}
-              className="size-full bg-contain bg-center bg-no-repeat"
-              style={{ backgroundImage: `url(${form.logo})` }}
-            />
-          ) : (
-            <ImagePlus size={22} />
-          )}
-        </label>
-        <div>
-          <div className="text-[13.5px] font-medium">
-            {t("logoLabel")} <span className="font-normal text-text-3">{t("optional")}</span>
-          </div>
-          <div className="text-[12.5px] text-text-3">{t("logoHint")}</div>
-        </div>
-      </div>
-
-      <TextField label={t("name")} value={form.company} onChange={(e) => set("company", e.target.value)} placeholder="Batiplus Group" error={error("company")} />
+      <TextField label={t("name")} value={form.company} onChange={(e) => set("company", e.target.value)} error={error("company")} />
 
       <SelectField label={t("industry")} value={form.industry} onChange={(e) => set("industry", e.target.value)} error={error("industry")}>
         <option value="">{t("industryPlaceholder")}</option>

@@ -1,6 +1,9 @@
 import { api, ApiError } from "@/lib/api";
 import { markSignedIn, markSignedOut } from "@/lib/auth-cookie";
-import { clearDemoData, installOrgRemotes, loadOrg } from "@/services/org";
+import { canLoadUsers } from "@/lib/permissions";
+import { defaultScope } from "@/lib/scope";
+import { resetCompanyStores } from "@/services/company-reset";
+import { installOrgRemotes, loadOrg } from "@/services/org";
 import { installLeaveRemote, loadLeave, loadLeaveTypes } from "@/services/leave";
 import { loadBilling } from "@/services/billing";
 import { hydrateProfile, loadSessions } from "@/services/profile";
@@ -9,8 +12,9 @@ import { installScheduleRemote, loadSchedule } from "@/services/schedule";
 import { installSettingsRemote, loadSettings } from "@/services/settings";
 import { installUsersRemote, loadUsers } from "@/services/users";
 import { useAuth, type CompanyBrief, type Me } from "@/store/auth";
+import { staleCheck, track, useLoadErrors, type LoadKey } from "@/store/load-errors";
 import { useSession } from "@/store/session";
-import type { Role, Scope } from "@/types/auth";
+import type { Grant, Role, Scope } from "@/types/auth";
 
 /** "change": the password was given to them (a temporary one), so they must choose their own before anything else. */
 export type AuthResult = "ok" | "wrong" | "deactivated" | "locked" | "unverified" | "mfa" | "change" | "offline";
@@ -49,36 +53,40 @@ export async function authenticate(email: string, password: string): Promise<Aut
 }
 
 /** Role and data scope the UI uses, derived from what the backend says the user may reach. */
-export function accessFromMe(me: Me): { role: Role; scope: Scope } {
-  if (me.scope.all) return { role: "admin", scope: { kind: "company" } };
-  if (me.scope.branch_ids?.length) return { role: "branch", scope: { kind: "branch", id: me.scope.branch_ids[0] } };
-  return { role: "site", scope: { kind: "site", id: me.scope.site_ids?.[0] } };
+export function accessFromMe(me: Me): { role: Role; scope: Scope; grant: Grant } {
+  const grant: Grant = { branchIds: me.scope.branch_ids ?? [], siteIds: me.scope.site_ids ?? [] };
+  if (me.scope.all) return { role: "admin", scope: defaultScope("admin", grant), grant };
+  const role: Role = grant.branchIds.length ? "branch" : "site";
+  return { role, scope: defaultScope(role, grant), grant };
 }
 
 /** Fetch `/me` and apply it to the stores. */
 export async function loadMe(): Promise<Me> {
+  // Overtaken by a company switch or sign-out: stop applying this user's data and starting its loads.
+  const stale = staleCheck();
+  const step = (key: LoadKey, load: () => Promise<unknown>) => (stale() ? Promise.resolve() : track(key, load));
   const me = await api.get<Me>("/me");
+  if (stale()) return me;
   useAuth.getState().setMe(me);
   if (me.company_id) {
-    const { role, scope } = accessFromMe(me);
-    useSession.getState().hydrate(role, scope);
+    const { role, scope, grant } = accessFromMe(me);
+    useSession.getState().hydrate(role, scope, grant);
     installOrgRemotes();
-    clearDemoData();
-    await loadOrg().catch(() => undefined);
+    await step("org", loadOrg);
     installScheduleRemote();
-    if (me.permissions.includes("schedules.view")) await loadSchedule().catch(() => undefined);
+    if (me.permissions.includes("schedules.view")) await step("schedule", loadSchedule);
     installLeaveRemote();
-    await loadLeaveTypes().catch(() => undefined);
-    if (me.permissions.includes("leave.view")) await loadLeave().catch(() => undefined);
+    await step("leaveTypes", loadLeaveTypes);
+    if (me.permissions.includes("leave.view")) await step("leave", loadLeave);
     installSettingsRemote();
-    await loadSettings().catch(() => undefined);
-    if (me.permissions.includes("billing.manage")) await loadBilling().catch(() => undefined);
+    await step("settings", loadSettings);
+    if (me.permissions.includes("billing.manage")) await step("billing", loadBilling);
     hydrateProfile();
-    void loadSessions().catch(() => undefined);
+    void step("sessions", loadSessions);
     installReportsRemote();
-    if (me.permissions.includes("reports.view")) await loadSavedReports().catch(() => undefined);
+    if (me.permissions.includes("reports.view")) await step("reports", loadSavedReports);
     installUsersRemote();
-    if (me.permissions.includes("users.manage") || me.permissions.includes("roles.manage")) await loadUsers().catch(() => undefined);
+    if (canLoadUsers(me.permissions)) await step("users", loadUsers);
   }
   return me;
 }
@@ -112,6 +120,8 @@ export async function selectCompany(companyId: string): Promise<void> {
   const out = await api.post<{ tokens: { access_token: string } }>("/auth/select-company", { company_id: companyId });
   api.setAccessToken(out.tokens.access_token);
   markSignedIn();
+  useLoadErrors.getState().reset();
+  resetCompanyStores();
   await loadMe();
 }
 
@@ -122,6 +132,8 @@ export async function signOut(): Promise<void> {
     // the local session ends either way
   }
   useAuth.getState().setMe(null);
+  useLoadErrors.getState().reset();
+  resetCompanyStores();
   markSignedOut();
 }
 

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
@@ -25,8 +26,11 @@ const initial = (target: NonNullable<InviteTarget>): Draft =>
 
 /** Invite a new dashboard user, or change an existing user's role and scope. */
 export function InviteDialog({ target, onClose }: { target: InviteTarget; onClose: () => void }) {
-  // Remount per target so the draft always starts fresh.
-  return target ? <InviteForm key={target.mode === "edit" ? target.user.id : "new"} target={target} onClose={onClose} /> : null;
+  const locked = useLocked("users");
+  const users = useUsers((s) => s.users);
+  const live: InviteTarget = target?.mode === "edit" ? { mode: "edit", user: users.find((u) => u.id === target.user.id) ?? target.user } : target;
+  // Remount per target so the draft always starts fresh. // Keyed on the lock too: the form re-fills from the store when its data arrives, so it never unlocks holding values captured before the load.
+  return live ? <InviteForm key={`${live.mode === "edit" ? live.user.id : "new"}-${locked}`} target={live} onClose={onClose} /> : null;
 }
 
 function InviteForm({ target, onClose }: { target: NonNullable<InviteTarget>; onClose: () => void }) {
@@ -38,6 +42,7 @@ function InviteForm({ target, onClose }: { target: NonNullable<InviteTarget>; on
   const { users, roles, invite, assign } = useUsers();
   const [d, setD] = useState<Draft>(() => initial(target));
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
+  const locked = useLocked("users");
 
   const isNew = target.mode === "new";
   const role = roles.find((r) => r.id === d.roleId);
@@ -56,6 +61,7 @@ function InviteForm({ target, onClose }: { target: NonNullable<InviteTarget>; on
   };
 
   const submit = async () => {
+    if (locked) return;
     const bad = (isNew && (!email || !EMAIL.test(email) || taken)) || (needKind !== "company" && d.ids.length === 0);
     if (bad || !role) return set({ tried: true });
     const scope = { kind: needKind, ids: needKind === "company" ? [] : d.ids };
@@ -82,9 +88,10 @@ function InviteForm({ target, onClose }: { target: NonNullable<InviteTarget>; on
       onClose={onClose}
       title={isNew ? t("titleNew") : t("titleEdit")}
       className="max-w-[520px]"
-      footer={<><Button onClick={onClose}>{t("cancel")}</Button><Button variant="primary" onClick={submit}>{isNew ? t("send") : t("save")}</Button></>}
+      footer={<><Button onClick={onClose}>{t("cancel")}</Button><Button variant="primary" onClick={submit} disabled={locked}>{isNew ? t("send") : t("save")}</Button></>}
     >
-      <div className="flex flex-col gap-3.5">
+      <fieldset disabled={locked} className="m-0 flex flex-col gap-3.5 border-0 p-0">
+        <LockedHint locked={locked} />
         {isNew ? (
           <label className="flex flex-col gap-1.5 text-[12.5px] font-medium text-text-2">
             {t("email")}
@@ -139,7 +146,7 @@ function InviteForm({ target, onClose }: { target: NonNullable<InviteTarget>; on
           </label>
         )}
         {isNew && <p className="m-0 text-[12.5px] text-text-3">{t("credentialsHint")}</p>}
-      </div>
+      </fieldset>
     </Modal>
   );
 }

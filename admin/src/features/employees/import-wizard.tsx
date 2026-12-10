@@ -4,6 +4,7 @@ import { useOrg } from "@/lib/org";
 import { Check, FileSpreadsheet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
@@ -44,6 +45,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
   const employees = useEmployees((s) => s.employees);
   const upsert = useEmployees((s) => s.upsert);
   const [busy, setBusy] = useState(false);
+  const locked = useLocked("org");
 
   const [step, setStep] = useState(1);
   const [fileName, setFileName] = useState("");
@@ -75,7 +77,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
   const next = async () => {
     if (step === 1 && fileName) setStep(2);
     else if (step === 2 && !missingRequired) setStep(3);
-    else if (step === 3 && ok.length > 0) {
+    else if (step === 3 && ok.length > 0 && !locked) {
       // One employee at a time so a bad row (for example a phone number without a country code) doesn't stop the others.
       setBusy(true);
       let done = 0;
@@ -93,7 +95,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
       setStep(4);
     } else if (step === 4) onClose();
   };
-  const disabled = busy || (step === 1 && !fileName) || (step === 2 && missingRequired) || (step === 3 && ok.length === 0);
+  const disabled = busy || (step === 1 && !fileName) || (step === 2 && missingRequired) || (step === 3 && (ok.length === 0 || locked));
   const label = step === 3 ? t("importCount", { count: ok.length }) : t(`next.${step}`);
 
   return (
@@ -118,6 +120,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
       }
       footer={
         <>
+          <LockedHint locked={locked && step < 4} className="mr-auto" />
           {step > 1 && step < 4 && <Button onClick={() => setStep(step - 1)}>{t("back")}</Button>}
           <Button variant="primary" onClick={next} disabled={disabled}>
             {label}

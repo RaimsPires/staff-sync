@@ -8,6 +8,7 @@ import { notFound, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PointsMap, type MapPoint } from "@/components/map/points-map";
 import { Avatar } from "@/components/ui/misc";
+import { LockedHint, NotLoaded, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Switch } from "@/components/ui/switch";
@@ -15,7 +16,10 @@ import { useToast } from "@/components/ui/toast";
 import { DEMO_MONTH, DEMO_YEAR } from "@/data/live";
 import { geofenceMetrics, offsetMeters } from "@/lib/geo";
 import { formatTime, parseTime } from "@/lib/time";
+import { canLoadUsers } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/store/auth";
+import { useLoaded } from "@/store/load-errors";
 import { useAccess } from "@/store/use-access";
 import { useSites } from "@/store/sites";
 import type { ManagedSite } from "@/types/site";
@@ -39,7 +43,12 @@ export function SiteDetailScreen({ id }: { id: string }) {
   useHeadcounts();
   const site = useSites((s) => s.sites.find((x) => x.id === id));
   const { role, siteIds } = useAccess();
-  if (!site) notFound();
+  const orgLoaded = useLoaded("org");
+  if (!site) {
+    // "Not found" only once the sites have loaded; before that the site may simply not be here yet.
+    if (!orgLoaded) return <NotLoaded area="org" />;
+    notFound();
+  }
   const visible = role === "admin" || siteIds.includes(site.id);
   if (!visible) return <div className="p-8 text-center text-text-3">—</div>;
   return <Detail key={site.id} site={site} />;
@@ -66,6 +75,7 @@ function Detail({ site }: { site: ManagedSite }) {
   const arrivals = month.filter((r) => r.in).map((r) => r.in);
   const meanArrival = arrivals.length ? Math.round(arrivals.reduce((a, b) => a + parseTime(b), 0) / arrivals.length) : null;
   const canManage = perms.admin || perms.org;
+  const locked = useLocked("org");
   const fence = site.geofence.kind === "circle" ? tc("fence.circle", { radius: site.geofence.radius }) : tc("fence.polygon", { area: site.geofence.hectares });
 
   const stats = [
@@ -85,10 +95,11 @@ function Detail({ site }: { site: ManagedSite }) {
             <Chip tone={site.active ? "ok" : "neutral"} dot={false}>{tc(site.active ? "status.active" : "status.inactive")}</Chip>
           </div>
           <div className="mt-1.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[13.5px] text-text-2"><span>{branch?.name}</span><span>{site.address}</span><span>{fence}</span></div>
+          {canManage && <LockedHint locked={locked} className="mt-1.5" />}
         </div>
         <div className="flex gap-2">
           <Button onClick={() => setQr(true)}><QrCode size={15} /> {t("qr")}</Button>
-          {canManage && <Button variant="primary" onClick={() => router.push(`/sites/${site.id}/edit`)}>{t("edit")}</Button>}
+          {canManage && <Button variant="primary" disabled={locked} onClick={() => router.push(`/sites/${site.id}/edit`)}>{t("edit")}</Button>}
         </div>
       </div>
 
@@ -115,7 +126,7 @@ function Detail({ site }: { site: ManagedSite }) {
       {tab === "schedule" && <ScheduleTab site={site} />}
       {tab === "history" && <HistoryTab site={site} />}
       {tab === "managers" && <ManagersTab site={site} />}
-      {tab === "settings" && <SettingsTab site={site} />}
+      {tab === "settings" && <SettingsTab key={String(locked)} site={site} />}
       <SiteQrDialog site={qr ? site : null} onClose={() => setQr(false)} />
     </div>
   );
@@ -216,7 +227,9 @@ function EmployeesTab({ site }: { site: ManagedSite }) {
   const available = employees.filter((e) => !e.siteIds.includes(site.id) && e.status !== "deactivated");
   const [pick, setPick] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
+  const locked = useLocked("org");
   const save = async (nos: string[], done: string) => {
+    if (locked) return;
     try {
       await setSiteEmployees(site.id, nos);
     } catch (e) {
@@ -228,11 +241,11 @@ function EmployeesTab({ site }: { site: ManagedSite }) {
     <section className={cn(card, "px-[18px] py-4")}>
       <div className="mb-3 flex flex-wrap items-center gap-2.5">
         <h2 className="m-0 mr-auto text-[14.5px] font-semibold">{t("assigned", { count: team.length })}</h2>
-        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={t("add")} className="h-9 rounded-[9px] border border-solid border-border-strong bg-surface px-2.5 text-[13px] text-text">
+        <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={locked} aria-label={t("add")} className="h-9 rounded-[9px] border border-solid border-border-strong bg-surface px-2.5 text-[13px] text-text">
           <option value="">{t("add")}</option>
           {available.map((e) => <option key={e.id} value={e.id}>{e.name} · {tj(e.title)}</option>)}
         </select>
-        <Button size="sm" variant="primary" disabled={!pick} onClick={() => { const who = available.find((e) => e.id === pick); if (!who) return; void save([...team.map((m) => m.id), who.id], t("added", { name: who.name, site: site.name })); setPick(""); }}><Plus size={14} /> {t("addButton")}</Button>
+        <Button size="sm" variant="primary" disabled={locked || !pick} onClick={() => { const who = available.find((e) => e.id === pick); if (!who) return; void save([...team.map((m) => m.id), who.id], t("added", { name: who.name, site: site.name })); setPick(""); }}><Plus size={14} /> {t("addButton")}</Button>
       </div>
       {team.length === 0 && <div className="py-8 text-center text-[13px] text-text-3">{t("none")}</div>}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2.5">
@@ -241,9 +254,9 @@ function EmployeesTab({ site }: { site: ManagedSite }) {
             <Avatar name={m.name} size={34} />
             <div className="min-w-0 flex-1"><div className="truncate text-[13.5px] font-medium">{m.name}</div><div className="text-[12px] text-text-3">{tj(m.title)}</div></div>
             {removing === m.id ? (
-              <span className="flex gap-1.5"><Button size="sm" variant="danger" onClick={() => { void save(team.filter((x) => x.id !== m.id).map((x) => x.id), t("removed", { name: m.name })); setRemoving(null); }}>{t("confirmRemove")}</Button><Button size="sm" onClick={() => setRemoving(null)}>{t("cancel")}</Button></span>
+              <span className="flex gap-1.5"><Button size="sm" variant="danger" disabled={locked} onClick={() => { void save(team.filter((x) => x.id !== m.id).map((x) => x.id), t("removed", { name: m.name })); setRemoving(null); }}>{t("confirmRemove")}</Button><Button size="sm" onClick={() => setRemoving(null)}>{t("cancel")}</Button></span>
             ) : (
-              <button onClick={() => setRemoving(m.id)} aria-label={t("remove", { name: m.name })} className="grid size-8 place-items-center rounded-lg border border-solid border-border bg-transparent text-text-3 hover:text-bad"><X size={14} /></button>
+              <button onClick={() => setRemoving(m.id)} disabled={locked} aria-label={t("remove", { name: m.name })} className="grid size-8 place-items-center rounded-lg border border-solid border-border bg-transparent text-text-3 hover:text-bad disabled:cursor-not-allowed disabled:opacity-50"><X size={14} /></button>
             )}
           </div>
         ))}
@@ -328,9 +341,17 @@ function ManagersTab({ site }: { site: ManagedSite }) {
   const toast = useToast();
   const users = useUsers((st) => st.users);
   const [pick, setPick] = useState("");
+  const orgLocked = useLocked("org");
+  const usersLoaded = useLoaded("users");
+  const permissions = useAuth((st) => st.me?.permissions);
+  // Managers are site data picked from the users list: both must have loaded. Users count only when this user may
+  // load them (`loadMe` skips the loader otherwise, so it would never arrive).
+  const usersLocked = !!permissions && canLoadUsers(permissions) && !usersLoaded;
+  const locked = orgLocked || usersLocked;
   const list = site.managers.map((n) => ({ name: n, id: users.find((u) => u.name === n)?.id, phone: n === site.managers[0] ? site.phone || "—" : "—" }));
   const pool = users.filter((u) => u.status === "active" && !site.managers.includes(u.name));
   const change = async (userId: string | undefined, add: boolean, done: string) => {
+    if (locked) return;
     if (!userId) return toast(t("notAUser"), "bad");
     try {
       await setSiteManager(site.id, userId, add);
@@ -343,18 +364,20 @@ function ManagersTab({ site }: { site: ManagedSite }) {
     <section className={cn(card, "px-[18px] py-4")}>
       <div className="mb-3 flex flex-wrap items-center gap-2.5">
         <h2 className="m-0 mr-auto text-[14.5px] font-semibold">{t("title")}</h2>
-        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={t("add")} className="h-9 rounded-[9px] border border-solid border-border-strong bg-surface px-2.5 text-[13px] text-text">
+        {/* The page header already explains an org lock; say it here when only the users are missing. */}
+        <LockedHint locked={!orgLocked && usersLocked} className="basis-full" />
+        <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={locked} aria-label={t("add")} className="h-9 rounded-[9px] border border-solid border-border-strong bg-surface px-2.5 text-[13px] text-text">
           <option value="">{t("add")}</option>
           {pool.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
         </select>
-        <Button size="sm" variant="primary" disabled={!pick} onClick={() => { const who = pool.find((u) => u.id === pick); void change(pick, true, t("added", { name: who?.name ?? "" })); setPick(""); }}><Plus size={14} /> {t("addButton")}</Button>
+        <Button size="sm" variant="primary" disabled={locked || !pick} onClick={() => { const who = pool.find((u) => u.id === pick); void change(pick, true, t("added", { name: who?.name ?? "" })); setPick(""); }}><Plus size={14} /> {t("addButton")}</Button>
       </div>
       {list.length === 0 && <div className="py-8 text-center text-[13px] text-text-3">{t("none")}</div>}
       {list.map((m, i) => (
         <div key={m.name} className={cn("flex items-center gap-3 py-3", i > 0 && "border-t border-border")}>
           <Avatar name={m.name} size={38} />
           <div className="min-w-0 flex-1"><div className="text-[13.5px] font-medium">{m.name}</div><div className="text-[12px] text-text-3">{m.phone}</div></div>
-          <button onClick={() => void change(m.id, false, t("removed", { name: m.name }))} aria-label={t("remove", { name: m.name })} className="grid size-8 place-items-center rounded-lg border border-solid border-border bg-transparent text-text-3 hover:text-bad"><X size={14} /></button>
+          <button onClick={() => void change(m.id, false, t("removed", { name: m.name }))} disabled={locked} aria-label={t("remove", { name: m.name })} className="grid size-8 place-items-center rounded-lg border border-solid border-border bg-transparent text-text-3 hover:text-bad disabled:cursor-not-allowed disabled:opacity-50"><X size={14} /></button>
         </div>
       ))}
     </section>
@@ -370,17 +393,18 @@ function SettingsTab({ site }: { site: ManagedSite }) {
   const accuracy = Number(draft.minAccuracy);
   const valid = accuracy >= 5 && accuracy <= 500;
   const dirty = draft.requireSelfie !== site.requireSelfie || draft.requireQr !== site.requireQr || draft.registeredDeviceOnly !== site.registeredDeviceOnly || draft.allowOffline !== site.allowOffline || accuracy !== site.minAccuracy;
-  const readOnly = !(perms.admin || perms.org);
+  const locked = useLocked("org");
+  const readOnly = !(perms.admin || perms.org) || locked;
   return (
     <section className={cn(card, "flex max-w-[640px] flex-col gap-4 px-[18px] py-4")}>
       {(["requireSelfie", "requireQr", "registeredDeviceOnly", "allowOffline"] as const).map((k) => (
         <div key={k} className="flex items-center justify-between gap-3">
           <div><div className="text-[13.5px] font-medium">{t(`${k}.title`)}</div><div className="text-[12.5px] text-text-3">{t(`${k}.hint`)}</div></div>
-          <Switch checked={draft[k]} onChange={(v) => !readOnly && setDraft({ ...draft, [k]: v })} label={t(`${k}.title`)} />
+          <Switch checked={draft[k]} onChange={(v) => !readOnly && setDraft({ ...draft, [k]: v })} label={t(`${k}.title`)} disabled={locked} />
         </div>
       ))}
       <label className="flex flex-col gap-1.5 text-[13px] font-medium">{t("accuracy")}
-        <input type="number" value={draft.minAccuracy} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, minAccuracy: e.target.value })} aria-invalid={!valid} className={cn("h-10 w-32 rounded-[9px] border border-solid bg-surface px-3 text-[14px] text-text outline-none focus:border-accent", valid ? "border-border-strong" : "border-bad-dot")} />
+        <input type="number" value={draft.minAccuracy} readOnly={readOnly} disabled={locked} onChange={(e) => setDraft({ ...draft, minAccuracy: e.target.value })} aria-invalid={!valid} className={cn("h-10 w-32 rounded-[9px] border border-solid bg-surface px-3 text-[14px] text-text outline-none focus:border-accent", valid ? "border-border-strong" : "border-bad-dot")} />
         {!valid && <span className="text-[12.5px] font-normal text-bad">{t("accuracyError")}</span>}
       </label>
       <div className="flex items-center gap-3">

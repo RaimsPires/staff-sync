@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { LEAVE_REQUESTS } from "@/data/leave";
 import { useSyncError } from "@/store/sync-error";
 import type { LeaveLogEntry, LeaveRequest, LeaveStatus } from "@/types/leave";
 
@@ -29,6 +28,8 @@ interface LeaveState {
   balances: Record<string, BalanceRow>;
   /** Public holidays by `YYYY-MM-DD` with their names. */
   holidays: Record<string, string>;
+  /** The company's holiday calendars, which branches pick from. */
+  calendars: { id: string; name: string }[];
   /** Applies a decision to one or more requests and records it in each approval trail. */
   decide: (ids: string[], decision: Decision, actor: string, comment?: string) => void;
 }
@@ -41,9 +42,10 @@ const RESULT: Record<Decision, { status?: LeaveStatus; stage: LeaveRequest["stag
 };
 
 export const useLeave = create<LeaveState>((set) => ({
-  requests: LEAVE_REQUESTS,
+  requests: [],
   balances: {},
   holidays: {},
+  calendars: [],
   decide: (ids, decision, actor, comment = "") => {
     const remote = leaveRemote.current;
     remote?.decide(ids, decision, comment).catch((e: unknown) => {

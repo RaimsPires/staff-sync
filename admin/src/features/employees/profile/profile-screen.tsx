@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Mail, MessageSquare, MoreHorizontal, Phone } from "lucide-react";
+import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,6 +9,7 @@ import { Avatar, EmptyState } from "@/components/ui/misc";
 import { Chip } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Popover } from "@/components/ui/popover";
+import { LockedHint, NotLoaded, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useOrg } from "@/lib/org";
@@ -30,7 +31,12 @@ type Tab = (typeof TABS)[number];
 export function EmployeeProfileScreen({ id }: { id: string }) {
   const employee = useEmployees((s) => s.employees.find((e) => e.id === id));
   const { siteIds } = useAccess();
-  if (!employee) notFound();
+  const orgLocked = useLocked("org");
+  if (!employee) {
+    // "Not found" only once the employees have loaded; before that the employee may simply not be here yet.
+    if (orgLocked) return <NotLoaded area="org" />;
+    notFound();
+  }
   // Employees outside the current scope are not reachable, even by URL.
   if (!employee.siteIds.some((s) => siteIds.includes(s))) return <OutOfScope />;
   return <Profile key={employee.id} id={employee.id} />;
@@ -60,10 +66,7 @@ function Profile({ id }: { id: string }) {
   const records = month.value;
   const [badge, setBadge] = useState<{ pin: string; qrSvg: string } | null>(null);
   const canManage = perms.admin || perms.edit;
-
-  const noPhone = emp.phone === "—";
-  const contact = (kind: "call" | "message" | "email") =>
-    toast(kind === "email" ? t("toasts.email", { name: emp.name }) : noPhone ? t("toasts.noPhone") : t(kind === "call" ? "toasts.calling" : "toasts.messaging", { name: emp.name }));
+  const locked = useLocked("org");
 
   const reactivate = () => {
     setStatus(emp.id, emp.app === "invited" ? "invited" : "active");
@@ -104,13 +107,11 @@ function Profile({ id }: { id: string }) {
             <span>{org.branches.find((b) => b.id === emp.branchId)?.name}</span>
             <span>{t("role", { role: te(`form.accessRoles.${emp.access}`) })}</span>
           </div>
+          {canManage && <LockedHint locked={locked} className="mt-1.5" />}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => contact("call")}><Phone size={14} /> {t("call")}</Button>
-          <Button onClick={() => contact("message")}><MessageSquare size={14} /> {t("message")}</Button>
-          <Button onClick={() => contact("email")}><Mail size={14} /> {t("email")}</Button>
-          {canManage && <Button variant="primary" onClick={() => setEditing(true)}>{t("edit")}</Button>}
-          {canManage && (
+        {canManage && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="primary" onClick={() => setEditing(true)} disabled={locked}>{t("edit")}</Button>
             <Popover
               align="right"
               panelClassName="w-[230px] p-1.5"
@@ -122,20 +123,20 @@ function Profile({ id }: { id: string }) {
                 const item = "block h-[34px] w-full rounded-lg border-0 bg-transparent px-2.5 text-left text-[13px] hover:bg-hover";
                 return (
                   <>
-                    <button onClick={() => { close(); setEditing(true); }} className={cn(item, "text-text")}>{t("menu.edit")}</button>
+                    <button disabled={locked} onClick={() => { close(); setEditing(true); }} className={cn(item, "text-text disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.edit")}</button>
                     {emp.app === "installed" && <button onClick={() => { close(); setTab("device"); }} className={cn(item, "text-text")}>{t("menu.resetDevice")}</button>}
                     {emp.app === "none" && <button onClick={() => { close(); void newBadge(); }} className={cn(item, "text-text")}>{t("menu.badge")}</button>}
                     {emp.app === "invited" && <button onClick={() => { close(); void resendInvite(); }} className={cn(item, "text-text")}>{t("menu.resendInvite")}</button>}
                     {emp.status === "deactivated"
-                      ? <button onClick={() => { close(); reactivate(); }} className={cn(item, "text-ok")}>{t("menu.reactivate")}</button>
-                      : <button onClick={() => { close(); setDeactivating(true); }} className={cn(item, "text-bad")}>{t("menu.deactivate")}</button>}
-                    {perms.admin && <button onClick={() => { close(); setErasing(true); }} className={cn(item, "text-bad")}>{t("menu.erase")}</button>}
+                      ? <button disabled={locked} onClick={() => { close(); reactivate(); }} className={cn(item, "text-ok disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.reactivate")}</button>
+                      : <button disabled={locked} onClick={() => { close(); setDeactivating(true); }} className={cn(item, "text-bad disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.deactivate")}</button>}
+                    {perms.admin && <button disabled={locked} onClick={() => { close(); setErasing(true); }} className={cn(item, "text-bad disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.erase")}</button>}
                   </>
                 );
               }}
             </Popover>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <div role="tablist" className="flex gap-0.5 overflow-x-auto border-b border-border">
@@ -181,7 +182,7 @@ function Profile({ id }: { id: string }) {
         cancelLabel={te("deactivate.cancel")}
         okLabel={te("deactivate.confirm")}
         onCancel={() => setDeactivating(false)}
-        onOk={() => { setStatus(emp.id, "deactivated"); toast(te("deactivated", { name: emp.name })); setDeactivating(false); }}
+        onOk={() => { if (locked) return; setStatus(emp.id, "deactivated"); toast(te("deactivated", { name: emp.name })); setDeactivating(false); }}
       />
     </div>
   );

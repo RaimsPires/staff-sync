@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { bootstrap } from "@/services/auth";
 import { useAuth } from "@/store/auth";
 import { SyncErrorToaster } from "./sync-error-toaster";
+import { LoadErrorBanner } from "./load-error-banner";
 import { LiveFeed } from "./live-feed";
 import { ChatLive } from "@/features/chat/chat-live";
 
@@ -29,6 +30,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     };
   }, [signedIn, router]);
 
-  if (signedIn) return <><SyncErrorToaster /><LiveFeed /><ChatLive />{children}</>;
+  if (signedIn) return <><SyncErrorToaster /><LoadErrorBanner /><LiveFeed /><ChatLive />{children}</>;
   return <div role="status" aria-busy={!failed} className="grid min-h-screen place-items-center bg-bg"><span className="box-border size-6 animate-spin-fast rounded-full border-2 border-solid border-border-strong border-t-accent" /></div>;
 }

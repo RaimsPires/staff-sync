@@ -8,6 +8,7 @@ import { useEmployees } from "@/store/employees";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { GeofenceEditor } from "@/components/map/geofence-editor";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
@@ -56,10 +57,10 @@ interface Form {
 }
 
 /** A new site starts from the company-wide rules in Settings; existing sites keep their own values. */
-function initial(site: ManagedSite | null, defaults: SettingsValues, assigned: string[]): Form {
+function initial(site: ManagedSite | null, defaults: SettingsValues, assigned: string[], firstBranch: string): Form {
   const poly = site?.geofence.kind === "polygon";
   return {
-    name: site?.name ?? "", code: site?.code ?? "", codeTouched: !!site, branchId: site?.branchId ?? "lyon", timezone: site?.timezone ?? defaults.tz,
+    name: site?.name ?? "", code: site?.code ?? "", codeTouched: !!site, branchId: site?.branchId ?? firstBranch, timezone: site?.timezone ?? defaults.tz,
     address: site?.address ?? "", managers: site ? [...site.managers] : [], assigned, hoursStart: site?.hours.start ?? "08:00", hoursEnd: site?.hours.end ?? "16:00",
     breakMinutes: String(site?.hours.breakMinutes ?? 30), requireSelfie: site?.requireSelfie ?? defaults.selfie, requireQr: site?.requireQr ?? defaults.qr,
     registeredDeviceOnly: site?.registeredDeviceOnly ?? false, allowOffline: site?.allowOffline ?? defaults.offline, minAccuracy: String(site?.minAccuracy ?? defaults.gps), active: site?.active ?? true,
@@ -71,8 +72,9 @@ function initial(site: ManagedSite | null, defaults: SettingsValues, assigned: s
 export function SiteEditor({ siteId }: { siteId: string | null }) {
   const sites = useSites((s) => s.sites);
   const existing = siteId ? (sites.find((s) => s.id === siteId) ?? null) : null;
-  // A fresh form per site so edits never leak between sites.
-  return <Editor key={existing?.id ?? "new"} site={existing} />;
+  const locked = useLocked("org");
+  // A fresh form per site so edits never leak between sites. // Keyed on the lock too: the form re-fills from the store when its data arrives, so it never unlocks holding values captured before the load.
+  return <Editor key={`${existing?.id ?? "new"}-${locked}`} site={existing} />;
 }
 
 function Editor({ site }: { site: ManagedSite | null }) {
@@ -88,8 +90,9 @@ function Editor({ site }: { site: ManagedSite | null }) {
   const branches = useSites((s) => s.branches);
   const saveSite = useSites((s) => s.saveSite);
   const defaults = useSettings((s) => s.values);
+  const locked = useLocked("org");
 
-  const [f, setF] = useState<Form>(() => initial(site, defaults, site ? employees.filter((e) => e.siteIds.includes(site.id)).map((e) => e.name) : []));
+  const [f, setF] = useState<Form>(() => initial(site, defaults, site ? employees.filter((e) => e.siteIds.includes(site.id)).map((e) => e.name) : [], branches.find((b) => !b.archived)?.id ?? ""));
   const [tried, setTried] = useState(false);
   const [satellite, setSatellite] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -173,6 +176,7 @@ function Editor({ site }: { site: ManagedSite | null }) {
   };
 
   const save = async () => {
+    if (locked) return;
     setTried(true);
     if (Object.keys(errors()).length > 0 || !geofence || !position || !metrics) return;
     const geo: Geofence = geofence.kind === "polygon" ? { ...geofence, hectares: Math.round((metrics.area / 10_000) * 10) / 10 } : geofence;
@@ -219,8 +223,9 @@ function Editor({ site }: { site: ManagedSite | null }) {
         <h1 className="m-0 text-[20px] font-semibold tracking-tight">{isNew ? t("addTitle") : t("editTitle", { name: f.name })}</h1>
         <div className="flex-1" />
         <Button onClick={() => router.push(site ? `/sites/${site.id}` : "/sites")}>{t("cancel")}</Button>
-        <Button variant="primary" onClick={save}>{isNew ? t("create") : t("saveChanges")}</Button>
+        <Button variant="primary" onClick={save} disabled={locked}>{isNew ? t("create") : t("saveChanges")}</Button>
       </div>
+      <LockedHint locked={locked} />
 
       {tried && errCount > 0 && <div role="alert" className="rounded-[10px] bg-bad-bg px-3.5 py-[11px] text-[13px] font-medium text-bad">{t("summary", { count: errCount })}</div>}
       {overlaps.length > 0 && (
@@ -231,7 +236,7 @@ function Editor({ site }: { site: ManagedSite | null }) {
       )}
 
       <div className="flex flex-wrap items-start gap-4">
-        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4">
+        <fieldset disabled={locked} className="m-0 flex min-w-0 flex-[1_1_380px] flex-col gap-4 border-0 p-0">
           <section className={cn(card, "flex flex-col gap-3.5 p-[18px]")}>
             <h2 className="m-0 text-[14.5px] font-semibold">{t("basics")}</h2>
             <div className="grid grid-cols-[1fr_120px] gap-3">
@@ -327,14 +332,14 @@ function Editor({ site }: { site: ManagedSite | null }) {
               {([true, false] as const).map((v) => <button key={String(v)} type="button" aria-pressed={f.active === v} onClick={() => set("active", v)} className={cn("h-8 rounded-md border-0 px-3.5 text-[12.5px] font-medium", f.active === v ? "bg-accent text-white" : "bg-transparent text-text-2")}>{t(v ? "active" : "inactive")}</button>)}
             </div>
           </section>
-        </div>
+        </fieldset>
 
         <div className="flex min-w-0 flex-[1.4_1_460px] flex-col gap-4">
           <section className={cn(card, "overflow-hidden", err("geo") && "border-bad-dot")}>
             <div className="flex flex-wrap items-center gap-2.5 border-b border-border px-3.5 py-2.5">
               <h2 className="m-0 mr-auto text-[14.5px] font-semibold">{t("geofence")}</h2>
               <div role="group" aria-label={t("shape")} className="flex gap-0.5 rounded-[9px] border border-border p-[3px]">
-                {(["circle", "polygon"] as const).map((k) => <button key={k} type="button" aria-pressed={f.shape === k} onClick={() => switchShape(k)} className={cn("h-7 rounded-md border-0 px-3 text-[12.5px] font-medium", f.shape === k ? "bg-accent text-white" : "bg-transparent text-text-2")}>{t(`shapes.${k}`)}</button>)}
+                {(["circle", "polygon"] as const).map((k) => <button key={k} type="button" aria-pressed={f.shape === k} disabled={locked} onClick={() => switchShape(k)} className={cn("h-7 rounded-md border-0 px-3 text-[12.5px] font-medium", f.shape === k ? "bg-accent text-white" : "bg-transparent text-text-2")}>{t(`shapes.${k}`)}</button>)}
               </div>
               <div role="group" aria-label={t("mapType")} className="flex gap-0.5 rounded-[9px] border border-border p-[3px]">
                 {([false, true] as const).map((sat) => <button key={String(sat)} type="button" aria-pressed={satellite === sat} onClick={() => setSatellite(sat)} className={cn("h-7 rounded-md border-0 px-3 text-[12.5px] font-medium", satellite === sat ? "bg-accent text-white" : "bg-transparent text-text-2")}>{t(sat ? "satellite" : "street")}</button>)}
@@ -361,8 +366,8 @@ function Editor({ site }: { site: ManagedSite | null }) {
               {f.shape === "circle" ? (
                 <label className={label}>{t("radius")}
                   <div className="flex items-center gap-3">
-                    <input type="range" min={30} max={1000} step={10} value={Math.min(f.radius, 1000)} onChange={(e) => set("radius", Number(e.target.value))} className="flex-1" aria-label={t("radius")} />
-                    <input type="number" min={30} value={f.radius} onChange={(e) => set("radius", Math.max(0, Number(e.target.value) || 0))} className={cn(input, "h-9 w-24 font-mono")} aria-label={t("radiusMeters")} />
+                    <input type="range" min={30} max={1000} step={10} disabled={locked} value={Math.min(f.radius, 1000)} onChange={(e) => set("radius", Number(e.target.value))} className="flex-1" aria-label={t("radius")} />
+                    <input type="number" min={30} disabled={locked} value={f.radius} onChange={(e) => set("radius", Math.max(0, Number(e.target.value) || 0))} className={cn(input, "h-9 w-24 font-mono")} aria-label={t("radiusMeters")} />
                     <span className="text-[13px] text-text-3">m</span>
                   </div>
                 </label>
@@ -370,8 +375,8 @@ function Editor({ site }: { site: ManagedSite | null }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[13px] text-text-2">{t("vertices", { count: f.points.length })}</span>
                   <div className="flex-1" />
-                  {f.drawing && <Button size="sm" variant="primary" disabled={f.points.length < 3} onClick={() => set("drawing", false)}>{t("finishShape")}</Button>}
-                  <Button size="sm" onClick={() => setF((x) => ({ ...x, points: [], drawing: true }))}>{t("redraw")}</Button>
+                  {f.drawing && <Button size="sm" variant="primary" disabled={locked || f.points.length < 3} onClick={() => set("drawing", false)}>{t("finishShape")}</Button>}
+                  <Button size="sm" disabled={locked} onClick={() => setF((x) => ({ ...x, points: [], drawing: true }))}>{t("redraw")}</Button>
                 </div>
               )}
               {err("geo") && <span className="text-[12.5px] text-bad">{err("geo")}</span>}

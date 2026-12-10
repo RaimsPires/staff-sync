@@ -10,7 +10,7 @@ import { useStepErrors } from "../use-step-errors";
 
 const ROLES: TeamRole[] = ["employee", "site", "branch", "admin"];
 const CSV_TEMPLATE =
-  "name,phone_or_email,role,site\nCamille Durand,+33612345678,employee,Part-Dieu Tower\nYanis Benali,yanis@batiplus.fr,site_manager,Part-Dieu Tower\n";
+  "name,phone_or_email,role,site\nJane Doe,+33612345678,employee,Main site\nJohn Smith,john.smith@example.com,site_manager,Main site\n";
 const GRID = "grid grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_160px_36px] gap-2.5";
 const cell =
   "h-[38px] min-w-0 rounded-[9px] border border-solid bg-surface px-2.5 text-[13.5px] text-text outline-none focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]";

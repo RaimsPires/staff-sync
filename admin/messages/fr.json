@@ -35,29 +35,23 @@
     "openFailed": "Impossible d’ouvrir cet espace."
   },
   "Invite": {
-    "companyMeta": "Construction · 198 employés · 5 sites",
     "invitedYou": "vous invite à rejoindre l’espace",
-    "sent": "Responsable d’agence · envoyée le 13 oct.",
     "yourRole": "Votre rôle",
     "roleName": "Chef de site",
-    "p1": "Voir les présences de Part-Dieu Tower",
+    "p1": "Voir les présences de vos sites",
     "p2": "Pointer pour les employés sans smartphone",
     "p3": "Voir les demandes de congé de votre site",
     "p4": "Approuver les congés ou traiter les fraudes",
-    "expires": "Cette invitation expire le 20 oct. 2026.",
     "title": "Accepter l’invitation",
     "subtitle": "Créez vos identifiants pour gérer votre site.",
-    "orPassword": "ou choisissez un mot de passe",
     "email": "E-mail",
     "name": "Nom complet",
     "password": "Mot de passe",
     "passwordPlaceholder": "8 caractères minimum",
-    "accept": "Accepter et rejoindre Batiplus Group",
+    "accept": "Accepter et rejoindre {company}",
     "joining": "Connexion…",
     "legal": "En acceptant, vous acceptez les",
     "terms": "Conditions d’utilisation",
-    "notYou": "Vous n’êtes pas Nadia ?",
-    "decline": "Refuser l’invitation",
     "show": "Afficher",
     "hide": "Masquer",
     "errors": {
@@ -73,39 +67,28 @@
     },
     "expired": {
       "title": "Cette invitation a expiré",
-      "description": "Les invitations sont valables 7 jours. Marc Olivier l’a envoyée le 3 oct. Demandez un nouveau lien.",
-      "primary": "Demander une nouvelle invitation",
-      "secondary": "Aller à la connexion"
+      "description": "Les invitations sont valables 7 jours. Demandez un nouveau lien.",
+      "signIn": "Aller à la connexion"
     },
     "used": {
       "title": "Cette invitation a déjà été utilisée",
-      "description": "Elle a été acceptée le 14 oct. à 09:21. Si c’était vous, connectez-vous avec le même e-mail.",
-      "primary": "Se connecter (nadia.kone@batiplus.fr)",
-      "secondary": "Ce n’était pas moi"
+      "description": "Cette invitation a déjà été acceptée. Si c’était vous, connectez-vous avec le même e-mail.",
+      "signIn": "Se connecter"
     },
     "toasts": {
-      "declined": "Invitation refusée",
-      "reported": "Signalé à la sécurité StaffSync",
-      "requested": "Demande envoyée à Marc Olivier",
       "expiredLink": "Cette invitation a expiré. Demandez-en une nouvelle.",
       "invalidLink": "Cette invitation n’est plus valide.",
-      "failed": "Impossible d’accepter l’invitation. Réessayez.",
-      "ssoUnavailable": "La connexion unique n’est pas encore disponible."
+      "failed": "Impossible d’accepter l’invitation. Réessayez."
     },
     "allowedScope": "Accès défini par votre administrateur"
   },
   "Onboarding": {
     "metaTitle": "Configurez votre espace",
     "rail": {
-      "title": "Configurez votre espace",
-      "help": "Besoin d’aide ?",
-      "book": "Réserver un appel de 15 min"
+      "title": "Configurez votre espace"
     },
     "progress": "Étape {step} sur {total} · {label}",
     "complete": "Configuration terminée",
-    "saveLater": "Enregistrer et continuer plus tard",
-    "savedLater": "Progression enregistrée. Nous avons envoyé un lien de reprise à {email}.",
-    "you": "vous",
     "eyebrow": "ÉTAPE {step} / {total}",
     "summary": "{count, plural, one {Corrigez # champ pour continuer.} other {Corrigez # champs pour continuer.}}",
     "nav": {
@@ -169,9 +152,6 @@
       }
     },
     "account": {
-      "google": "S’inscrire avec Google",
-      "microsoft": "S’inscrire avec Microsoft",
-      "orEmail": "ou avec votre e-mail professionnel",
       "fullName": "Nom complet",
       "workEmail": "E-mail professionnel",
       "password": "Mot de passe",
@@ -201,8 +181,7 @@
       "agreeTail": ", y compris le traitement des données de localisation des employés.",
       "haveAccount": "Vous avez déjà un compte ?",
       "signIn": "Se connecter",
-      "ssoSignedIn": "Connecté via SSO — e-mail déjà vérifié",
-      "ssoUnavailable": "La connexion unique n’est pas encore disponible."
+      "ssoSignedIn": "Connecté via SSO — e-mail déjà vérifié"
     },
     "verify": {
       "sentTo": "Nous avons envoyé un code à 6 chiffres à",
@@ -217,9 +196,6 @@
       "resendFailed": "Impossible d’envoyer un nouveau code."
     },
     "company": {
-      "logoLabel": "Logo de l’entreprise",
-      "optional": "(facultatif)",
-      "logoHint": "Affiché dans l’application mobile",
       "name": "Nom de l’entreprise",
       "industry": "Secteur",
       "industryPlaceholder": "Choisir un secteur",
@@ -342,21 +318,15 @@
       "checklist": {
         "app": {
           "title": "Télécharger l’application mobile",
-          "description": "Envoyez aux employés les liens iOS et Android par SMS",
-          "action": "Envoyer les liens",
-          "toast": "Liens de téléchargement envoyés"
+          "description": "Envoyez aux employés les liens iOS et Android par SMS"
         },
         "managers": {
           "title": "Inviter les chefs de site",
-          "description": "Ils peuvent pointer pour les employés sans smartphone",
-          "action": "Inviter",
-          "toast": "Invitation envoyée"
+          "description": "Ils peuvent pointer pour les employés sans smartphone"
         },
         "schedules": {
           "title": "Créer des plannings",
-          "description": "Affectez des employés à {site} avec des horaires récurrents ou des interventions ponctuelles",
-          "action": "Ouvrir le planning",
-          "toast": "Le planning s’ouvre dans le tableau de bord"
+          "description": "Affectez des employés à {site} avec des horaires récurrents ou des interventions ponctuelles"
         }
       },
       "goDashboard": "Aller au tableau de bord"
@@ -462,7 +432,6 @@
     "hide": "Masquer le mot de passe",
     "theme": "Changer le thème",
     "language": "Langue",
-    "demo": "Prototype : mot de passe « staffsync » · e-mails commençant par « former » désactivés · 5 échecs verrouillent le compte",
     "footer": {
       "copyright": "© 2026 StaffSync",
       "privacy": "Confidentialité",
@@ -487,18 +456,14 @@
     },
     "deactivated": {
       "title": "Ce compte a été désactivé",
-      "description": "L’accès de {email} à Batiplus Group a été retiré par un administrateur.",
+      "description": "L’accès de {email} a été retiré par un administrateur.",
       "fallbackEmail": "ce compte",
-      "contact": "Contacter votre administrateur",
       "other": "Utiliser un autre compte"
     },
     "offline": {
       "title": "Vous êtes hors ligne",
       "description": "Vérifiez votre connexion. Vous pourrez vous connecter une fois en ligne.",
-      "retry": "Réessayer",
-      "button": "En attente de connexion",
-      "back": "Connexion rétablie",
-      "still": "Toujours hors ligne"
+      "button": "En attente de connexion"
     },
     "toasts": {
       "signedIn": "Connexion réussie — redirection…",
@@ -506,7 +471,6 @@
       "redirecting": "Redirection vers {provider}…",
       "resetSent": "Lien de réinitialisation envoyé à {email}",
       "yourEmail": "votre e-mail",
-      "adminNotified": "Demande envoyée à l’administrateur",
       "failed": "Impossible d’envoyer l’e-mail. Réessayez.",
       "offline": "Serveur injoignable. Vérifiez votre connexion.",
       "unverified": "Vérifiez d’abord votre e-mail — consultez votre boîte de réception.",
@@ -721,13 +685,6 @@
       "afternoonOff": "Après-midi libre",
       "withAttachment": "avec pièce jointe",
       "reasonFrom": "Motif de {name}",
-      "reasons": {
-        "annual": "Vacances prévues en famille.",
-        "rtt": "Prise d’une journée de RTT.",
-        "sick": "Souffrant, arrêt de travail joint.",
-        "family": "Événement familial.",
-        "unpaid": "Raison personnelle, congé sans solde demandé."
-      },
       "download": "Télécharger",
       "attachmentFile": "Pièce jointe {n}",
       "balanceOf": "Solde {type}",
@@ -764,8 +721,7 @@
         "hrTeam": "Équipe RH",
         "awaitingRecommendation": "En attente de recommandation",
         "recommended": "Recommandée",
-        "okComment": "Aucune objection.",
-        "sickComment": "Certificat vérifié.",
+        "notRecommended": "Avis défavorable",
         "awaitingDecision": "En attente de décision",
         "approved": "Approuvée",
         "rejected": "Refusée",
@@ -837,7 +793,9 @@
           "reject": "Avis envoyé"
         },
         "failed": "Impossible d’envoyer votre recommandation"
-      }
+      },
+      "noHistory": "Aucun autre congé enregistré.",
+      "noReason": "Aucun motif indiqué."
     },
     "calendar": {
       "scale": "Échelle de temps",
@@ -954,11 +912,6 @@
       "rigger": "Élingueur",
       "siteTechnician": "Technicien de site",
       "dockAgent": "Agent de quai"
-    },
-    "interventions": {
-      "nightSecurity": "Gardiennage de nuit, ce soir 22:00–06:00 · personne d’affecté",
-      "inventory": "Inventaire, sam. 17 oct. 07:00–12:00 · 2 postes sur 4 libres",
-      "liftInspection": "Contrôle ascenseur, lun. 19 oct. 08:00–10:00 · intervenant en congé"
     }
   },
   "Dashboard": {
@@ -1115,7 +1068,7 @@
       "steps": {
         "company": {
           "title": "Créer l’entreprise",
-          "description": "Batiplus Group · Construction · Europe/Paris"
+          "description": "Nom, secteur et fuseau horaire"
         },
         "site": {
           "title": "Ajouter votre premier site",
@@ -1138,20 +1091,8 @@
           "description": "Envoyez les liens iOS et Android par SMS"
         }
       },
-      "cta": {
-        "addSite": "Ajouter un site",
-        "setHours": "Définir",
-        "invite": "Inviter",
-        "create": "Planifier",
-        "sendLinks": "Envoyer"
-      },
-      "stepDone": "{step} — terminé",
       "previewTitle": "Votre tableau de bord apparaîtra ici",
-      "previewHint": "Présences, alertes et tendances s’affichent dès les premiers pointages.",
-      "helpTitle": "Besoin d’aide ?",
-      "helpHint": "Un spécialiste peut le configurer avec vous.",
-      "book": "Prendre RDV",
-      "bookingSent": "Lien de réservation envoyé"
+      "previewHint": "Présences, alertes et tendances s’affichent dès les premiers pointages."
     }
   },
   "Methods": {
@@ -1206,8 +1147,6 @@
     "checkIn": "Pointer l’arrivée",
     "checkOut": "Pointer le départ",
     "viewRecord": "Voir le pointage",
-    "call": "Appeler l’employé",
-    "calling": "Appel de {name} · {phone}",
     "selectAll": "Sélectionner tout le monde à {site}",
     "fence": {
       "flags": "Géorepérage actif · alertes",
@@ -1265,8 +1204,7 @@
       "methodAdmin": "Correction administrateur",
       "methodProxy": "Pour un tiers"
     },
-    "failed": "Action impossible. Réessayez.",
-    "noPhone": "Aucun numéro de téléphone pour {name}"
+    "failed": "Action impossible. Réessayez."
   },
   "Attendance": {
     "title": "Registre des présences",
@@ -1275,7 +1213,6 @@
     "approvedBy": "Approuvé · {name}",
     "offlineTip": "Enregistré hors ligne, synchronisé ensuite",
     "selectPage": "Sélectionner toutes les lignes de la page",
-    "cancel": "Annuler",
     "scope": {
       "company": "toute l’entreprise"
     },
@@ -1285,15 +1222,6 @@
       "7d": "7 derniers jours",
       "month": "Ce mois-ci",
       "custom": "Période personnalisée"
-    },
-    "views": {
-      "title": "Vues",
-      "all": "Tous les pointages",
-      "flagged": "Signalés cette semaine",
-      "missing": "Sorties manquantes",
-      "delete": "Supprimer la vue",
-      "deleted": "Vue supprimée",
-      "saved": "Vue « {name} » enregistrée"
     },
     "columns": {
       "date": "Date",
@@ -1330,10 +1258,6 @@
       "clear": "Effacer",
       "done": "Terminé",
       "clearAll": "Tout effacer ({count})",
-      "saveView": "Enregistrer la vue",
-      "saveTitle": "Enregistrer cette vue",
-      "viewPlaceholder": "Nom de la vue",
-      "save": "Enregistrer",
       "showColumns": "Afficher les colonnes",
       "columns": "Colonnes"
     },
@@ -1412,19 +1336,13 @@
       "scheduledHint": "Prévu {sched}",
       "willBe": "statut calculé : {status}",
       "overlapTitle": "Chevauche un pointage existant",
-      "overlapDescription": "Pointage existant {range} à {site} le {day} oct. Modifiez-le plutôt que d’en créer un second.",
+      "overlapDescription": "Pointage existant {range} à {site} le {date}. Modifiez-le plutôt que d’en créer un second.",
       "openExisting": "Ouvrir le pointage existant",
       "reason": "Motif",
       "reasonPlaceholder": "ex. L’employé n’avait pas de téléphone, confirmé par le chef de site",
       "reasonError": "Un motif est obligatoire.",
-      "evidence": "Justificatif",
-      "optional": "facultatif",
-      "attach": "Joindre des fichiers",
-      "attachHint": "Photo de feuille de temps, formulaire signé, PDF · 10 Mo max.",
-      "remove": "Retirer le fichier",
       "audit": "Enregistré comme saisie admin par {actor}, visible dans le journal d’audit et l’historique du pointage.",
       "added": "Pointage ajouté pour {name}",
-      "filesAttached": "{count, plural, one {# justificatif joint} other {# justificatifs joints}}",
       "failed": "Action impossible. Réessayez."
     }
   },
@@ -1439,9 +1357,10 @@
       "app": "Autonome",
       "proxy": "Par {name}",
       "qr": "QR",
-      "admin": "Admin"
+      "admin": "Admin",
+      "proxyUnknown": "Pour un tiers"
     },
-    "offline": "Hors ligne · synchronisé à {time}",
+    "offline": "Synchronisé depuis le mode hors ligne",
     "approvedBy": "Approuvé · {name}",
     "diff": {
       "late": "+{span} de retard",
@@ -1453,30 +1372,21 @@
     },
     "inside": "dans le périmètre",
     "outside": "hors périmètre",
-    "na": "n/a",
     "accuracy": {
-      "suspicious": "±1 m · trop précis, suspect",
+      "suspicious": "Suspecte · position simulée",
       "kiosk": "Borne fixe"
-    },
-    "devices": {
-      "tablet": "Tablette du site · Galaxy Tab A8",
-      "kiosk": "Borne QR · entrée A",
-      "web": "Console web"
     },
     "methodLong": {
       "app": "Autonome · appli mobile",
       "proxy": "Pour un tiers par {name}",
       "qr": "QR code · borne du site",
-      "admin": "Saisie admin par {name}"
+      "admin": "Saisie admin par {name}",
+      "proxyUnknown": "Pointage pour un tiers"
     },
-    "outdated": "obsolète",
     "facts": {
       "method": "Méthode",
       "accuracy": "Précision GPS",
-      "distanceIn": "Distance à l’arrivée",
-      "distanceOut": "Distance au départ",
-      "device": "Appareil",
-      "appVersion": "Version appli"
+      "distanceIn": "Distance à l’arrivée"
     },
     "flag": {
       "title": "Pointage signalé",
@@ -1496,13 +1406,8 @@
       "scheduledStart": "Début prévu",
       "checkedIn": "Arrivée · {method}",
       "flagged": "Signalé automatiquement",
-      "synced": "Synchronisé depuis le mode hors ligne",
-      "syncedDetail": "Horodatage d’origine conservé",
       "checkedOut": "Départ",
       "noCheckOut": "Fin prévue — aucun départ",
-      "reminderSent": "Relance envoyée",
-      "markedAbsent": "Marqué absent",
-      "markedAbsentDetail": "Aucun pointage 15 min après le début",
       "editedBy": "Modifié par {name}",
       "flagApproved": "Alerte approuvée",
       "fraudConfirmed": "Fraude confirmée",
@@ -1528,17 +1433,19 @@
       "save": "Enregistrer"
     },
     "location": {
-      "title": "Localisation et appareil",
-      "noGps": "Pas de GPS — saisie manuelle",
+      "title": "Localisation",
+      "noGps": "Aucune donnée GPS pour ce pointage",
       "center": "Centre du site"
     },
     "selfies": {
-      "title": "Selfies",
-      "open": "Aperçu plein écran du selfie",
-      "checkIn": "Selfie d’arrivée",
-      "checkOut": "Selfie de départ"
+      "title": "Selfies"
     },
     "timeline": "Chronologie",
+    "detail": {
+      "failed": "Impossible de charger les notes, l’historique des modifications et la localisation de ce pointage.",
+      "refreshFailed": "Impossible d’actualiser les notes et l’historique de ce pointage. L’affichage n’est peut-être plus à jour.",
+      "unavailable": "Indisponible — chargement impossible"
+    },
     "history": {
       "title": "Historique des modifications",
       "none": "Aucune modification — pointage tel que capturé."
@@ -1551,7 +1458,7 @@
     "delete": {
       "action": "Supprimer",
       "title": "Supprimer ce pointage ?",
-      "description": "Le pointage de {name} du {day} oct. sera retiré des rapports et de la paie. L’action reste visible dans le journal d’audit.",
+      "description": "Le pointage de {name} du {date} sera retiré des rapports et de la paie. L’action reste visible dans le journal d’audit.",
       "placeholder": "ex. Doublon",
       "confirm": "Supprimer"
     },
@@ -1569,16 +1476,7 @@
     "fields": {
       "checkIn": "Arrivée",
       "checkOut": "Départ",
-      "status": "Statut",
-      "record": "Pointage",
-      "createdManually": "Créé manuellement"
-    },
-    "seed": {
-      "absentReason": "Aucun appel ni justificatif reçu",
-      "forgotReason": "Oubli de pointage, confirmé par le chef de site",
-      "noteDistance": "J’ai appelé l’employé : il dit s’être garé au dépôt en face. À vérifier avec la caméra du portail.",
-      "noteMock": "Deuxième alerte de localisation simulée ce mois-ci pour cet appareil.",
-      "noteMissing": "Relancé par SMS, pas de réponse."
+      "status": "Statut"
     }
   },
   "Alerts": {
@@ -1679,89 +1577,9 @@
       "rejectedInvalid": "Refusée · pointage invalidé",
       "noteSaved": "Note enregistrée",
       "escalated": "Escaladé à {to}",
-      "calling": "Appel de {name}…",
-      "messageSent": "Message envoyé à {name}",
       "bulkApproved": "{count} alertes validées",
       "bulkRejected": "{count} alertes refusées",
       "failed": "Action impossible. Réessayez."
-    },
-    "items": {
-      "a1": {
-        "description": "A pointé à 420 m au-delà du périmètre, 8 min avant le début du poste."
-      },
-      "a2": {
-        "description": "Le fournisseur de localisation signale une appli de simulation. Une précision de 2 m est improbable en intérieur."
-      },
-      "a3": {
-        "description": "Précision GPS de 180 m, au-delà de la limite de 50 m. Position non confirmée."
-      },
-      "a4": {
-        "description": "L’horloge de l’appareil avait 41 min de retard sur le serveur. L’heure enregistrée a été remplacée."
-      },
-      "a5": {
-        "description": "Affecté à Part-Dieu Tower mais a pointé à Port Vieux Yard."
-      },
-      "a6": {
-        "description": "Premier pointage depuis un appareil non enregistré pour cet employé."
-      },
-      "a7": {
-        "description": "A pointé à 260 m au-delà du périmètre."
-      },
-      "a8": {
-        "description": "A pointé à 310 m au-delà du périmètre."
-      },
-      "a9": {
-        "description": "Précision GPS de 95 m, au-delà de la limite de 50 m."
-      },
-      "m1": {
-        "description": "Aucun départ 3 h après la fin prévue (16:00)."
-      },
-      "m2": {
-        "description": "Aucun départ enregistré. Appli fermée sur site."
-      },
-      "m3": {
-        "description": "Aucun départ. Dernière position GPS à 14:20, à 600 m du site."
-      },
-      "u1": {
-        "description": "A pointé sans poste prévu sur ce site aujourd’hui."
-      },
-      "u2": {
-        "description": "A pointé hors de tout poste prévu. Le planning indique un jour de repos."
-      },
-      "u3": {
-        "description": "Échange de poste non enregistré. L’employé prévu était Pierre Dumas."
-      },
-      "i1": {
-        "title": "Panne de chaudière · prévu : Lucas Fabre",
-        "slot": "Intervention 14:00–18:00",
-        "description": "Personne n’a pointé. Lucas Fabre est en congé et aucun remplaçant n’est affecté."
-      },
-      "i2": {
-        "title": "Ronde de nuit · prévu : Rémi Colin",
-        "slot": "Intervention 22:00–06:00",
-        "description": "Ronde de nuit non couverte sur tout le créneau. L’employé prévu n’a jamais pointé."
-      },
-      "i3": {
-        "title": "Inspection de quai · prévu : Maya Perrin",
-        "slot": "Intervention 09:00–11:00",
-        "description": "Créneau d’inspection non couvert. Pointage tardif à 11:40, après la fin du créneau."
-      },
-      "r1": {
-        "description": "A pointé à 160 m au-delà du périmètre.",
-        "resolution": "L’employé était à un arrêt carburant autorisé sur site."
-      },
-      "r2": {
-        "description": "Le fournisseur de localisation signale une appli de simulation.",
-        "resolution": "Localisation simulée confirmée par l’audit de l’appareil."
-      },
-      "r3": {
-        "description": "Aucun départ enregistré.",
-        "resolution": "Oubli de pointage, confirmé par le chef de site."
-      },
-      "r4": {
-        "description": "A pointé sans poste prévu sur ce site.",
-        "resolution": "Employé non planifié ; pas d’accord du responsable."
-      }
     },
     "detail": {
       "meta": "{when} · gravité {severity}",
@@ -1813,13 +1631,8 @@
       "actions": {
         "approve": "Valider",
         "reject": "Refuser",
-        "contact": "Contacter",
         "note": "Ajouter une note",
         "escalate": "Escalader"
-      },
-      "contact": {
-        "call": "Appeler",
-        "message": "Message"
       },
       "form": {
         "approve": "Valider comme pointage valide",
@@ -2117,9 +1930,6 @@
         "title": "Cet employé est hors de votre périmètre",
         "hint": "Demandez l’accès à un administrateur."
       },
-      "call": "Appeler",
-      "message": "Message",
-      "email": "E-mail",
       "edit": "Modifier",
       "more": "Autres actions",
       "justNow": "à l’instant",
@@ -2127,10 +1937,6 @@
       "newPin": "Nouveau PIN émis",
       "role": "Rôle : {role}",
       "toasts": {
-        "email": "E-mail à {name} ouvert",
-        "noPhone": "Aucun numéro enregistré",
-        "calling": "Appel de {name}…",
-        "messaging": "Message à {name} ouvert",
         "badge": "Nouveau badge et PIN générés",
         "failed": "La demande a échoué.",
         "invited": "Invitation envoyée à {name}"
@@ -2677,8 +2483,6 @@
         "activeSites": "Sites actifs",
         "roster": "Dans l’effectif"
       },
-      "admins": "Administrateurs de l’agence",
-      "noAdmins": "Aucun administrateur.",
       "headcount": "Effectif par site",
       "noSites": "Aucun site actif.",
       "sitesTitle": "Sites",
@@ -2689,40 +2493,18 @@
         "employees": "Employés",
         "site": "Site"
       },
-      "holidays": {
-        "fr": {
-          "name": "France (national)",
-          "count": "11 jours fériés"
-        },
-        "alsace": {
-          "name": "France – Alsace-Moselle",
-          "count": "13 jours fériés"
-        },
-        "be": {
-          "name": "Belgique (national)",
-          "count": "10 jours fériés"
-        },
-        "custom": {
-          "name": "Calendrier personnalisé",
-          "count": "Dates gérées dans Paramètres"
-        }
-      },
       "workflows": {
         "default": {
           "name": "Par défaut de l’entreprise",
           "hint": "Utilise les règles de validation de l’entreprise."
         },
         "single": {
-          "name": "Administrateur d’agence seul",
-          "hint": "Une validation par un administrateur d’agence."
+          "name": "Un niveau",
+          "hint": "Une validation par un responsable de site ou d’agence."
         },
         "two": {
-          "name": "Administrateur d’agence, puis RH",
-          "hint": "Deux étapes : administrateur d’agence, puis RH."
-        },
-        "auto": {
-          "name": "Validation auto jusqu’à 2 jours",
-          "hint": "Les demandes plus longues vont à un administrateur d’agence."
+          "name": "Deux niveaux",
+          "hint": "Deux étapes : responsable, puis RH."
         }
       },
       "form": {
@@ -2737,8 +2519,8 @@
         "code": "Code",
         "address": "Adresse",
         "timezone": "Fuseau horaire",
-        "admins": "Administrateurs de l’agence",
         "holidays": "Calendrier des jours fériés",
+        "noCalendar": "Aucun calendrier",
         "workflow": "Circuit de validation des congés",
         "errors": {
           "nameRequired": "Le nom est obligatoire",
@@ -2796,7 +2578,7 @@
       "admin": "Administration"
     },
     "today": "Aujourd’hui",
-    "timezone": "Fuseau de l’entreprise : Europe/Paris (UTC+2, CEST)",
+    "timezone": "Fuseau de l’entreprise : {tz}",
     "scope": {
       "title": "Choisir un périmètre",
       "all": "Toutes les agences et sites",
@@ -2849,18 +2631,6 @@
         "leaveTitle": "Demande de congé",
         "missingTitle": "Sortie manquante",
         "uncovTitle": "Intervention non couverte"
-      }
-    },
-    "help": {
-      "title": "Aide",
-      "new": "Nouveau",
-      "status": "Tous les services fonctionnent",
-      "items": {
-        "helpCenter": "Centre d’aide",
-        "shortcuts": "Raccourcis clavier",
-        "whatsNew": "Nouveautés",
-        "contact": "Contacter le support",
-        "mobileApp": "Télécharger l’appli mobile"
       }
     },
     "account": {
@@ -2999,7 +2769,8 @@
       "end": "Fin",
       "errors": {
         "employee": "Choisissez un employé pour un poste récurrent",
-        "time": "L’heure de fin doit être après l’heure de début"
+        "time": "L’heure de fin doit être après l’heure de début",
+        "site": "Choisissez un site."
       }
     },
     "publish": {
@@ -3047,7 +2818,7 @@
       "employees": "{count, plural, one {# employé} other {# employés}}",
       "priorityLabel": "Priorité : {priority}",
       "name": "Nom du planning",
-      "namePlaceholder": "ex. Équipe de jour Saint-Denis",
+      "namePlaceholder": "ex. Équipe de jour",
       "who": "Qui",
       "modes": {
         "emp": "Employés",
@@ -3506,8 +3277,6 @@
     "save": "Enregistrer",
     "saved": "Enregistré",
     "edit": "Modifier",
-    "uploadLogo": "Téléverser un logo",
-    "logoUploaded": "Logo téléversé",
     "nav": {
       "company": {
         "label": "Profil de l’entreprise",
@@ -3519,7 +3288,7 @@
       },
       "leave": {
         "label": "Politique de congés",
-        "desc": "Types de congés, circuit de validation et jours fériés."
+        "desc": "Types de congés et circuit de validation."
       },
       "notif": {
         "label": "Notifications",
@@ -3527,7 +3296,7 @@
       },
       "integ": {
         "label": "Intégrations",
-        "desc": "Export de paie, accès API, webhooks et authentification unique."
+        "desc": "Accès API et webhooks."
       },
       "billing": {
         "label": "Facturation",
@@ -3548,33 +3317,18 @@
         "sub": "Valeurs par défaut des nouveaux sites. Chaque site peut les modifier."
       },
       "checkout": {
-        "title": "Départ et heures supplémentaires"
+        "title": "Départ"
       },
       "verification": {
         "title": "Vérification"
       },
       "workflow": {
         "title": "Circuit de validation"
-      },
-      "holidays": {
-        "title": "Jours fériés par agence",
-        "sub": "Les jours fériés sont exclus de la durée des congés."
-      },
-      "payroll": {
-        "title": "Export de paie"
       }
     },
     "fields": {
-      "logo": {
-        "label": "Logo",
-        "hint": "Image carrée, au moins 200 px."
-      },
       "name": {
         "label": "Nom de l’entreprise"
-      },
-      "addr": {
-        "label": "Adresse",
-        "hint": "Adresse du siège."
       },
       "tz": {
         "label": "Fuseau horaire par défaut",
@@ -3583,16 +3337,6 @@
       "lang": {
         "label": "Langue",
         "hint": "Langue du tableau de bord et des e-mails."
-      },
-      "dfmt": {
-        "label": "Format de date"
-      },
-      "tfmt": {
-        "label": "Format de l’heure"
-      },
-      "wk": {
-        "label": "La semaine commence le",
-        "hint": "Influe sur les plannings et les calendriers."
       },
       "grace": {
         "label": "Délai de grâce avant retard",
@@ -3608,13 +3352,6 @@
       },
       "miss": {
         "label": "Gestion des départs manquants"
-      },
-      "ot": {
-        "label": "Règle des heures supplémentaires"
-      },
-      "otApp": {
-        "label": "Validation des heures supplémentaires",
-        "hint": "Elles restent en attente jusqu’à validation d’un responsable."
       },
       "gps": {
         "label": "Précision GPS minimale",
@@ -3640,92 +3377,16 @@
       },
       "wf": {
         "label": "Niveaux de validation"
-      },
-      "hLyon": {
-        "label": "Lyon"
-      },
-      "hParis": {
-        "label": "Paris Nord"
-      },
-      "hMrs": {
-        "label": "Marseille"
-      },
-      "pay": {
-        "label": "Format d’export",
-        "hint": "Utilisé par les exports de feuilles de temps et d’heures supplémentaires."
-      },
-      "paySplit": {
-        "label": "Isoler les heures supplémentaires dans une colonne"
-      },
-      "sso": {
-        "label": "Fournisseur"
-      },
-      "ssoDom": {
-        "label": "Domaine e-mail",
-        "hint": "Les personnes de ce domaine utilisent l’authentification unique."
-      },
-      "ssoUrl": {
-        "label": "URL des métadonnées"
-      },
-      "ssoForce": {
-        "label": "Imposer l’authentification unique",
-        "hint": "Désactive la connexion par mot de passe pour ce domaine."
       }
     },
     "options": {
-      "tfmt": {
-        "24h": "24 heures (14:30)",
-        "12h": "12 heures (2:30 PM)"
-      },
-      "wk": {
-        "monday": "Lundi",
-        "sunday": "Dimanche",
-        "saturday": "Samedi"
-      },
       "miss": {
         "flag": "Signaler pour examen",
-        "auto": "Départ automatique en fin de service",
-        "ignore": "Ignorer"
-      },
-      "ot": {
-        "daily8": "Par jour, au-delà de 8 heures",
-        "weekly40": "Par semaine, au-delà de 40 heures",
-        "approval": "Uniquement si validées"
+        "auto": "Départ automatique en fin de service"
       },
       "wf": {
         "one": "Un niveau — responsable de site ou d’agence",
         "two": "Deux niveaux — responsable, puis RH"
-      },
-      "hLyon": {
-        "fr": "France (national)",
-        "alsace": "France – Alsace-Moselle",
-        "be": "Belgique (national)",
-        "custom": "Calendrier personnalisé"
-      },
-      "hParis": {
-        "fr": "France (national)",
-        "alsace": "France – Alsace-Moselle",
-        "be": "Belgique (national)",
-        "custom": "Calendrier personnalisé"
-      },
-      "hMrs": {
-        "fr": "France (national)",
-        "alsace": "France – Alsace-Moselle",
-        "be": "Belgique (national)",
-        "custom": "Calendrier personnalisé"
-      },
-      "pay": {
-        "silae": "Silae",
-        "payfit": "PayFit",
-        "adp": "ADP",
-        "csv": "CSV générique",
-        "xlsx": "Excel"
-      },
-      "sso": {
-        "none": "Non configuré",
-        "google": "Google Workspace",
-        "entra": "Microsoft Entra ID",
-        "saml": "SAML 2.0 générique"
       }
     },
     "units": {
@@ -3735,8 +3396,6 @@
     },
     "errors": {
       "required": "Obligatoire",
-      "email": "Saisissez un e-mail valide",
-      "url": "Saisissez une URL valide",
       "range": "Saisissez un nombre de {min} à {max}"
     },
     "colors": {
@@ -3849,7 +3508,7 @@
       "revoke": "Révoquer",
       "empty": "Aucune clé d’API pour l’instant.",
       "createdNow": "Créée à l’instant · jamais utilisée",
-      "createdSeed": "Créée le 12 août · utilisée aujourd’hui",
+      "createdSeed": "Active",
       "revokeTitle": "Révoquer « {name} » ?",
       "revokeMessage": "Tout ce qui utilise cette clé cessera de fonctionner immédiatement.",
       "revokeConfirm": "Révoquer la clé",
@@ -3881,17 +3540,9 @@
         "checkinCreated": "Pointage créé",
         "leaveRequested": "Congé demandé",
         "leaveApproved": "Congé approuvé",
-        "employeeDeactivated": "Employé désactivé",
-        "schedulePublished": "Planning publié"
+        "employeeDeactivated": "Employé désactivé"
       },
       "failed": "Enregistrement impossible. Réessayez."
-    },
-    "sso": {
-      "title": "Authentification unique",
-      "sub": "Permettez à vos équipes de se connecter avec votre fournisseur d’identité.",
-      "edit": "Modifier",
-      "test": "Tester la connexion",
-      "connected": "Connexion à {provider} réussie"
     },
     "billing": {
       "title": "Offre et consommation",
@@ -3953,8 +3604,6 @@
     "saved": "Profil enregistré",
     "cancel": "Annuler",
     "save": "Enregistrer",
-    "photoUpdated": "Photo mise à jour",
-    "changePhoto": "Changer de photo",
     "tabs": {
       "profile": "Profil",
       "security": "Sécurité",
@@ -3966,8 +3615,7 @@
       "name": "Nom complet",
       "email": "E-mail",
       "phone": "Téléphone",
-      "language": "Langue",
-      "timezone": "Fuseau horaire"
+      "language": "Langue"
     },
     "access": {
       "title": "Votre rôle et vos accès",
@@ -3983,12 +3631,8 @@
     "edit": {
       "title": "Modifier les informations personnelles",
       "name": "Nom complet",
-      "email": "E-mail",
-      "phone": "Téléphone",
       "language": "Langue",
-      "timezone": "Fuseau horaire",
-      "required": "Obligatoire",
-      "emailInvalid": "Saisissez un e-mail valide"
+      "required": "Obligatoire"
     },
     "password": {
       "title": "Mot de passe",
@@ -4062,7 +3706,6 @@
     "search": "Rechercher une cible, un motif ou un utilisateur",
     "count": "{count, plural, one {# entrée} other {# entrées}}",
     "badRange": "La date de fin précède la date de début",
-    "opening": "Ouverture de {target}",
     "nothingToExport": "Rien à exporter",
     "exported": "{count, plural, one {# entrée exportée} other {# entrées exportées}}",
     "reasonGiven": "Motif indiqué",
@@ -4298,24 +3941,19 @@
     },
     "ranges": {
       "7": {
-        "label": "7 derniers jours",
-        "short": "9 – 15 oct."
+        "label": "7 derniers jours"
       },
       "month": {
-        "label": "Ce mois-ci",
-        "short": "1 – 15 oct."
+        "label": "Ce mois-ci"
       },
       "last": {
-        "label": "Mois dernier",
-        "short": "septembre"
+        "label": "Mois dernier"
       },
       "q": {
-        "label": "Trimestre dernier",
-        "short": "juil. – sept."
+        "label": "Trimestre dernier"
       },
       "custom": {
-        "label": "Période personnalisée",
-        "short": "Personnalisée"
+        "label": "Période personnalisée"
       }
     },
     "groups": {
@@ -4392,7 +4030,7 @@
       "colError": "Sélectionnez au moins une colonne",
       "table": "Tableau",
       "chart": "Graphique",
-      "summary": "{count} {noun} · {range} 2026",
+      "summary": "{count} {noun} · {range}",
       "metric": "Indicateur",
       "total": "Total · {count} {noun}",
       "noColumns": "Sélectionnez au moins une colonne pour voir le rapport.",
@@ -4499,8 +4137,6 @@
     "notIncluded": "Non inclus",
     "yourPlan": "Votre offre",
     "switchBilling": "Passer en facturation {cycle}",
-    "contactSales": "Contacter les ventes",
-    "salesToast": "Notre équipe commerciale vous contactera",
     "tooMany": "Trop d’employés",
     "upgrade": "Passer à cette offre",
     "downgrade": "Rétrograder",
@@ -4559,5 +4195,24 @@
     "deleteTitle": "Supprimer ce message ?",
     "deleteBody": "Il disparaît pour tous les participants de la conversation.",
     "actionFailed": "Impossible de modifier le message. Réessayez."
+  },
+  "loadErrors": {
+    "title": "Impossible de charger {areas}.",
+    "retry": "Réessayer",
+    "locked": "Modification impossible tant que ces données ne sont pas chargées.",
+    "loading": "Chargement…",
+    "areas": {
+      "org": "l’organisation",
+      "schedule": "le planning",
+      "leaveTypes": "les types de congé",
+      "leave": "les demandes de congé",
+      "settings": "les paramètres",
+      "billing": "la facturation",
+      "sessions": "vos sessions",
+      "reports": "les rapports enregistrés",
+      "users": "les utilisateurs et rôles",
+      "today": "les présences du jour",
+      "history": "l’historique des présences"
+    }
   }
 }

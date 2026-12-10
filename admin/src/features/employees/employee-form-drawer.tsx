@@ -3,20 +3,22 @@
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/overlay";
 import { PhoneField } from "@/components/ui/phone-field";
 import { Switch } from "@/components/ui/switch";
 import { SelectField, TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
-import { JOB_TITLES, PLAN_LIMIT } from "@/data/employees";
+import { JOB_TITLES } from "@/data/employees";
 import { commonCountry, isValidPhone } from "@/lib/countries";
 import { useOrg } from "@/lib/org";
 import { cn } from "@/lib/utils";
 import { useEmployees } from "@/store/employees";
+import { useSeatLimit } from "@/store/plans";
 import type { AccessRole, Contract, Employee, EmployeeDraft, JobTitle, LeavePolicy } from "@/types/employee";
 import { useLeaveTypes } from "@/features/leave/use-leave-types";
-import { policyBalances } from "./model";
+import { nextEmployeeId, policyBalances } from "./model";
 
 const ACCESS: AccessRole[] = ["employee", "teamLead", "siteManager", "branchManager", "admin"];
 const CONTRACTS: Contract[] = ["cdi", "cdd", "interim", "intern", "part"];
@@ -58,8 +60,11 @@ function initialForm(emp: Employee | null, balances: Record<string, number>): Fo
 }
 
 export function EmployeeFormDrawer({ open, employee, onClose }: { open: boolean; employee: Employee | null; onClose: () => void }) {
-  // Remount per employee so a previous draft never leaks into the next one.
-  return open ? <FormBody key={employee?.id ?? "new"} employee={employee} onClose={onClose} /> : null;
+  const locked = useLocked("org");
+  // Read the employee from the store, not the copy the caller captured, so a re-fill uses loaded data.
+  const live = useEmployees((s) => (employee ? (s.employees.find((e) => e.id === employee.id) ?? employee) : null));
+  // Remount per employee so a previous draft never leaks into the next one. // Keyed on the lock too: the form re-fills from the store when its data arrives, so it never unlocks holding values captured before the load.
+  return open ? <FormBody key={`${employee?.id ?? "new"}-${locked}`} employee={live} onClose={onClose} /> : null;
 }
 
 function FormBody({ employee, onClose }: { employee: Employee | null; onClose: () => void }) {
@@ -74,14 +79,18 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
   const upsert = useEmployees((s) => s.upsert);
   const [f, setF] = useState<Form>(() => initialForm(employee, policyBalances("std", leaveTypes.types)));
   const [tried, setTried] = useState(false);
+  const locked = useLocked("org");
+  // The server's seat limit; unknown (billing not loaded or not permitted) means no limit banner.
+  const seatLimit = useSeatLimit();
 
   const isAdd = !employee;
   const count = employees.length;
-  const atLimit = isAdd && count >= PLAN_LIMIT;
-  const left = PLAN_LIMIT - count;
+  const atLimit = isAdd && seatLimit !== null && count >= seatLimit;
+  const left = seatLimit === null ? Infinity : seatLimit - count;
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setF((x) => ({ ...x, [key]: value }));
   const taken = employees.filter((e) => e.id !== employee?.id).map((e) => e.id);
-  const autoId = `E-${1061 + count}`;
+  // The app numbers new employees (the server stores the number it is sent), continuing from the real ones.
+  const autoId = nextEmployeeId(employees.map((e) => e.id));
   const finalId = f.idMode === "auto" ? (employee?.id ?? autoId) : f.id.trim();
 
   const errors = (): Record<string, string> => {
@@ -107,6 +116,7 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
   const errCount = Object.keys(errs).length;
 
   const save = async (another: boolean) => {
+    if (locked) return;
     setTried(true);
     if (Object.keys(errors()).length > 0 || atLimit || f.title === "") return;
     const draft: EmployeeDraft = {
@@ -148,21 +158,22 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
         <>
           <Button onClick={onClose}>{t("cancel")}</Button>
           {isAdd && (
-            <Button onClick={() => save(true)} disabled={atLimit}>
+            <Button onClick={() => save(true)} disabled={locked || atLimit}>
               {t("saveAnother")}
             </Button>
           )}
-          <Button variant="primary" onClick={() => save(false)} disabled={atLimit}>
+          <Button variant="primary" onClick={() => save(false)} disabled={locked || atLimit}>
             {isAdd ? t("save") : t("saveChanges")}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col">
-        {isAdd && (atLimit || left <= 2) && (
+      <fieldset disabled={locked} className="m-0 flex min-w-0 flex-col border-0 p-0">
+        <LockedHint locked={locked} className="mb-5" />
+        {isAdd && seatLimit !== null && (atLimit || left <= 2) && (
           <div role="alert" className={cn("mb-5 flex items-start gap-2.5 rounded-[10px] px-3.5 py-3 text-[13px]", atLimit ? "bg-bad-bg text-bad" : "bg-warn-bg text-warn")}>
             <TriangleAlert size={16} className="mt-0.5 flex-none" />
-            {atLimit ? t("planFull", { limit: PLAN_LIMIT }) : t("planNear", { count: left, used: count, limit: PLAN_LIMIT })}
+            {atLimit ? t("planFull", { limit: seatLimit }) : t("planNear", { count: left, used: count, limit: seatLimit })}
           </div>
         )}
         {tried && errCount > 0 && (
@@ -328,7 +339,7 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
             </div>
           </section>
         )}
-      </div>
+      </fieldset>
     </Drawer>
   );
 }

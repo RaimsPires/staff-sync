@@ -19,9 +19,8 @@ import { ShiftDialog, draftOf, newDraft, type ShiftDraft } from "./shift-dialog"
 import { ShiftBlock, type DragHandlers, type ViewMode } from "./shift-block";
 import { usePlanned } from "./use-planned";
 import { copyWeek, ensureScheduleWindow, loadSchedule } from "@/services/schedule";
-import { useSettings } from "@/store/settings";
 import {
-  dateOf, DAY_END, DAY_START, DEFAULT_FILTERS, findConflicts, HOLIDAYS, LEAVE_DAYS, syncPlannerCalendar, weekStartOf, WEEK_START_OFFSET, PX_PER_HOUR, TODAY_INDEX, TRACK_WIDTH,
+  dateOf, DAY_END, DAY_START, DEFAULT_FILTERS, findConflicts, HOLIDAYS, LEAVE_DAYS, syncPlannerCalendar, weekStartOf, PX_PER_HOUR, TODAY_INDEX, TRACK_WIDTH,
   type Filters, type Shift,
 } from "./model";
 
@@ -77,8 +76,7 @@ export function SchedulesScreen() {
   const conflicts = useMemo(() => findConflicts(shifts), [shifts, calendarVersion]);
   const conflictCount = Object.keys(conflicts).filter((id) => { const x = shifts.find((y) => y.id === id); return x && visible(x); }).length;
   const dirtyCount = Object.keys(dirty).filter((id) => shifts.some((x) => x.id === id)).length + deleted;
-  const weekOffset = WEEK_START_OFFSET[useSettings((s) => s.values.wk)];
-  const monday = weekStartOf(anchor, weekOffset);
+  const monday = weekStartOf(anchor);
 
   // Browsing beyond the loaded weeks fetches the ones around the new date.
   useEffect(() => { void ensureScheduleWindow(anchor).catch(() => undefined); }, [anchor]);
@@ -154,7 +152,8 @@ export function SchedulesScreen() {
       scheduleIntervention(it.id, { d, emp, site: rowKey !== null && group === "site" ? rowKey : it.site, s: s0, e: Math.min(1439, s0 + (it.e - it.s)), type: "int", title: it.title });
       toast(emp ? t("toasts.assignedTo", { title: it.title, name: emp.split(" ")[0] }) : t("toasts.scheduledOpen", { title: it.title }));
     } else {
-      const site = rowKey !== null && group === "site" ? rowKey : filters.site !== "all" ? filters.site : (planned.find((x) => x.name === p.name)?.site ?? org.sites[0].id);
+      const site = rowKey !== null && group === "site" ? rowKey : filters.site !== "all" ? filters.site : (planned.find((x) => x.name === p.name)?.site ?? org.sites[0]?.id);
+      if (!site) return;
       const s0 = minute !== null ? Math.round(minute / 15) * 15 : 480;
       addShift({ d, emp: p.name, site, s: s0, e: Math.min(1439, s0 + 480), type: "rec", title: "" });
       toast(t("toasts.added", { name: p.name.split(" ")[0] }));
@@ -198,7 +197,7 @@ export function SchedulesScreen() {
     ? { changed: Object.keys(dirty).filter((id) => shifts.some((x) => x.id === id)).length, deleted, employees: new Set(Object.keys(dirty).map((id) => shifts.find((x) => x.id === id)?.emp).filter(Boolean)).size, conflicts: conflictCount }
     : null;
 
-  const weekdayNames = Array.from({ length: 7 }, (_, i) => format.dateTime(dateOf(weekOffset + i), { weekday: "short", timeZone: "UTC" }));
+  const weekdayNames = Array.from({ length: 7 }, (_, i) => format.dateTime(dateOf(i), { weekday: "short", timeZone: "UTC" }));
   const holidayName = (d: number) => HOLIDAYS[d] ?? "";
 
   // ------------------------------------------------------------------ grids
@@ -290,7 +289,7 @@ export function SchedulesScreen() {
     const first = Math.round((Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), 1) - dateOf(0).getTime()) / 864e5);
     const last = Math.round((Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, 0) - dateOf(0).getTime()) / 864e5);
     const weeks: number[] = [];
-    for (let w = weekStartOf(first, weekOffset); w <= last; w += 7) weeks.push(w);
+    for (let w = weekStartOf(first); w <= last; w += 7) weeks.push(w);
     return (
       <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-card">
         <div className="min-w-[760px]">

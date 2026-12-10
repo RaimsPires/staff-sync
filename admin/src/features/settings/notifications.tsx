@@ -2,6 +2,7 @@
 
 import { Check, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Popover } from "@/components/ui/popover";
 import { NOTIF_CHANNELS, NOTIF_EVENTS, NOTIF_ROLES } from "@/data/settings";
 import { cn } from "@/lib/utils";
@@ -10,10 +11,10 @@ import type { NotifEvent, NotifRule } from "@/types/settings";
 
 const GRID = "grid grid-cols-[minmax(210px,1.6fr)_repeat(4,64px)_190px] items-center gap-1.5";
 
-function Box({ on, label, onClick, size = 18 }: { on: boolean; label: string; onClick: () => void; size?: number }) {
+function Box({ on, label, onClick, disabled, size = 18 }: { on: boolean; label: string; onClick: () => void; disabled?: boolean; size?: number }) {
   return (
-    <button type="button" role="checkbox" aria-checked={on} aria-label={label} onClick={onClick} style={{ width: size, height: size }}
-      className={cn("grid place-items-center rounded-[5px] border-[1.5px] border-solid p-0 text-white", on ? "border-accent bg-accent" : "border-border-strong bg-transparent text-transparent")}>
+    <button type="button" role="checkbox" aria-checked={on} aria-label={label} disabled={disabled} onClick={onClick} style={{ width: size, height: size }}
+      className={cn("grid place-items-center rounded-[5px] border-[1.5px] border-solid p-0 text-white disabled:cursor-not-allowed disabled:opacity-50", on ? "border-accent bg-accent" : "border-border-strong bg-transparent text-transparent")}>
       <Check size={size - 6} strokeWidth={3.4} />
     </button>
   );
@@ -25,13 +26,14 @@ export function NotificationMatrix() {
   const tChannel = useTranslations("Settings.notifications.channels");
   const tRole = useTranslations("Settings.notifications.roles");
   const { values, patch } = useSettings();
+  const locked = useLocked("settings");
 
-  const update = (id: NotifEvent, rule: NotifRule) => patch({ notif: { ...values.notif, [id]: rule } });
+  const update = (id: NotifEvent, rule: NotifRule) => !locked && patch({ notif: { ...values.notif, [id]: rule } });
   const flip = <T extends boolean[]>(arr: T, i: number) => arr.map((x, j) => (j === i ? !x : x)) as T;
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
-      <div className="border-b border-border px-[18px] py-3.5"><h2 className="m-0 text-[14.5px] font-semibold">{t("title")}</h2><p className="mt-0.5 text-[12.5px] text-text-3">{t("sub")}</p></div>
+      <div className="border-b border-border px-[18px] py-3.5"><h2 className="m-0 text-[14.5px] font-semibold">{t("title")}</h2><p className="mt-0.5 text-[12.5px] text-text-3">{t("sub")}</p><LockedHint locked={locked} className="mt-1" /></div>
       <div className="overflow-x-auto">
         <div className="min-w-[700px]">
           <div className={cn(GRID, "h-9 bg-surface-2 px-[18px] text-[11.5px] font-semibold uppercase tracking-[.04em] text-text-3")}>
@@ -43,13 +45,13 @@ export function NotificationMatrix() {
             return (
               <div key={id} className={cn(GRID, "border-t border-border px-[18px] py-2.5")}>
                 <div><div className="text-[13.5px] font-medium">{tEvent(`${id}.name`)}</div><div className="text-[12px] text-text-3">{tEvent(`${id}.desc`)}</div></div>
-                {NOTIF_CHANNELS.map((c, i) => <div key={c} className="grid place-items-center"><Box on={rule.channels[i]} label={`${tEvent(`${id}.name`)} · ${tChannel(c)}`} onClick={() => update(id, { ...rule, channels: flip(rule.channels, i) })} /></div>)}
+                {NOTIF_CHANNELS.map((c, i) => <div key={c} className="grid place-items-center"><Box on={rule.channels[i]} disabled={locked} label={`${tEvent(`${id}.name`)} · ${tChannel(c)}`} onClick={() => update(id, { ...rule, channels: flip(rule.channels, i) })} /></div>)}
                 <Popover
                   align="right"
                   panelClassName="w-[200px] p-1.5"
                   className="min-w-0"
                   trigger={({ toggle, open }) => (
-                    <button onClick={toggle} aria-expanded={open} className={cn("flex h-8 w-full items-center justify-between gap-1 overflow-hidden whitespace-nowrap rounded-lg border border-solid bg-surface px-2.5 text-left text-[12.5px] text-text", names.length ? "border-border-strong" : "border-warn-dot")}>
+                    <button onClick={toggle} aria-expanded={open} disabled={locked} className={cn("flex h-8 disabled:cursor-not-allowed disabled:opacity-50 w-full items-center justify-between gap-1 overflow-hidden whitespace-nowrap rounded-lg border border-solid bg-surface px-2.5 text-left text-[12.5px] text-text", names.length ? "border-border-strong" : "border-warn-dot")}>
                       <span className="truncate">{names.length ? names.map((n) => n.split(" ")[0]).join(", ") : t("nobody")}</span><ChevronDown size={13} className="flex-none" />
                     </button>
                   )}

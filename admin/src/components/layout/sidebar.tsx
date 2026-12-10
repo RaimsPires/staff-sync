@@ -39,11 +39,13 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
     alerts: today.filter((r) => siteIds.includes(r.site) && ((r.flag && !r.cleared && !r.fraud) || r.status === "missing")).length,
     leave: pendingIn(leaveRequests, siteIds).length,
   };
+  // Shown only once billing has loaded: there is nothing true to say before that.
   const plan = useCurrentPlan();
-  const used = usePlans((s) => s.subscription.seatsUsed);
-  const usage = plan.employeeCap ? `${used}/${plan.employeeCap}` : String(used);
-  const planName = t("planName", { plan: localized(plan.name, locale) });
-  const pct = plan.employeeCap ? Math.round((used / plan.employeeCap) * 100) : 0;
+  const used = usePlans((s) => s.subscription?.seatsUsed ?? 0);
+  const cap = usePlans((s) => s.subscription?.seatLimit ?? null) ?? plan?.employeeCap ?? null;
+  const usage = cap ? `${used}/${cap}` : String(used);
+  const planName = plan ? t("planName", { plan: localized(plan.name, locale) }) : "";
+  const pct = cap ? Math.round((used / cap) * 100) : 0;
   const planColor = pct >= 90 ? "var(--bad-dot)" : pct >= 80 ? "var(--warn-dot)" : "var(--accent)";
   // Labels stay visible on the tablet drawer even when the desktop rail is collapsed.
   const hideOnRail = collapsed ? "lg:hidden" : "";
@@ -116,7 +118,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           })}
         </nav>
 
-        {perms.admin && (
+        {perms.admin && plan && (
           <>
             <div className={cn("mt-3 flex flex-col gap-2 rounded-[10px] border border-border bg-surface-2 p-3", hideOnRail)}>
               <div className="flex items-baseline justify-between gap-2">

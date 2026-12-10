@@ -1,4 +1,4 @@
-import type { FeatureValue, Plan, PlanFeature, Subscription } from "@/types/plans";
+import type { FeatureValue, Plan, PlanFeature } from "@/types/plans";
 
 /** Comparison rows, in display order. The backend owns this list. */
 export const SEED_FEATURES: PlanFeature[] = [
@@ -83,7 +83,3 @@ export const SEED_PLANS: Plan[] = [
 
 /** Length of the free trial every new company gets on the plan it picks. */
 export const TRIAL_DAYS = 30;
-
-export const SEED_SUBSCRIPTION: Subscription = {
-  planId: "business", billing: "monthly", renewsOn: "2026-11-01", trialEndsOn: null, seatsUsed: 84,
-};
