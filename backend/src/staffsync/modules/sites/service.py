@@ -18,6 +18,7 @@ from staffsync.core.security import hmac_sign
 from staffsync.modules.auth.models import User
 from staffsync.modules.branches.models import Branch
 from staffsync.modules.employees.models import Employee, EmployeeSite
+from staffsync.modules.employees.service import EmployeeRepository
 from staffsync.modules.sites import geo_queries as geo
 from staffsync.modules.sites.models import Site, SiteManager
 from staffsync.modules.sites.schemas import CircleIn, SiteCreate, SiteNearby, SiteRead, SiteUpdate
@@ -103,8 +104,10 @@ async def set_employees(ctx: RequestContext, site: Site, employee_ids: list[UUID
     if len(emps) != len(set(employee_ids)):
         raise ValidationFailed("Unknown employee in list")
     current = {e.employee_id: e for e in (await ctx.session.exec(select(EmployeeSite).where(EmployeeSite.site_id == site.id))).all()}
+    # Only links to employees the caller can see may be removed; the rest are kept as they are.
+    visible = set((await ctx.session.exec(EmployeeRepository(ctx).scope(select(Employee.id).where(Employee.id.in_(list(current)))))).all()) if current else set()  # type: ignore[attr-defined]
     for eid, link in current.items():
-        if eid not in employee_ids:
+        if eid not in employee_ids and eid in visible:
             await ctx.session.delete(link)
     for eid in employee_ids:
         if eid not in current:

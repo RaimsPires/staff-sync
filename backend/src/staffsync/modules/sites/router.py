@@ -120,7 +120,7 @@ async def rotate_qr(site_id: UUID, ctx=require(Perm.SITES_MANAGE)):
 
 
 @router.put("/sites/{site_id}/managers", response_model=SiteRead)
-async def put_managers(site_id: UUID, body: IdsIn, ctx=require(Perm.SITES_MANAGE)):
+async def put_managers(site_id: UUID, body: IdsIn, ctx=require(Perm.SITES_MANAGE, Perm.USERS_MANAGE)):
     site = await service.SiteRepository(ctx).get(site_id)
     await service.set_managers(ctx, site, body.ids)
     from staffsync.core.audit import audit
@@ -131,7 +131,7 @@ async def put_managers(site_id: UUID, body: IdsIn, ctx=require(Perm.SITES_MANAGE
 
 
 @router.put("/sites/{site_id}/employees", response_model=SiteRead)
-async def put_employees(site_id: UUID, body: IdsIn, ctx=require(Perm.SITES_MANAGE)):
+async def put_employees(site_id: UUID, body: IdsIn, ctx=require(Perm.SITES_MANAGE, Perm.EMPLOYEES_VIEW)):
     site = await service.SiteRepository(ctx).get(site_id)
     await service.set_employees(ctx, site, body.ids)
     await ctx.session.flush()
