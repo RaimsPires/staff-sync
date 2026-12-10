@@ -4563,6 +4563,7 @@
   "loadErrors": {
     "title": "Impossible de charger {areas}.",
     "retry": "Réessayer",
+    "locked": "Modification impossible tant que ces données ne sont pas chargées.",
     "areas": {
       "org": "l’organisation",
       "schedule": "le planning",

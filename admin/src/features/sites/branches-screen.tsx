@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/misc";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
 import { SelectField, TextField } from "@/components/ui/text-field";
@@ -37,6 +38,7 @@ export function BranchesScreen() {
   const [editing, setEditing] = useState<ManagedBranch | "new" | null>(null);
   const [retiring, setRetiring] = useState<string | null>(null);
   const canManage = perms.admin || perms.org;
+  const locked = useLocked("org");
 
   const activeSites = (b: ManagedBranch) => allSites.filter((s) => s.branchId === b.id && s.active);
   const active = branches.filter((b) => !b.archived);
@@ -58,7 +60,7 @@ export function BranchesScreen() {
               <Search size={15} />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} aria-label={t("search")} className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-text outline-0" />
             </label>
-            {canManage && <Button size="sm" variant="primary" onClick={() => setEditing("new")} aria-label={t("add")}><Plus size={15} /></Button>}
+            {canManage && <Button size="sm" variant="primary" disabled={locked} onClick={() => setEditing("new")} aria-label={t("add")}><Plus size={15} /></Button>}
           </div>
           <ul className="m-0 list-none p-1.5">
             {list.map((b) => {
@@ -93,7 +95,7 @@ export function BranchesScreen() {
         </aside>
 
         {current ? (
-          <BranchDetail branch={current} canManage={canManage} onEdit={() => setEditing(current)} onRetire={() => setRetiring(current.id)} onRestore={() => { restoreBranch(current.id); toast(t("restored", { name: current.name })); }} />
+          <BranchDetail branch={current} canManage={canManage} locked={locked} onEdit={() => setEditing(current)} onRetire={() => setRetiring(current.id)} onRestore={() => { restoreBranch(current.id); toast(t("restored", { name: current.name })); }} />
         ) : (
           <div className={cn(card, "grid min-h-60 flex-[1_1_480px] place-items-center text-[13px] text-text-3")}>{t("selectOne")}</div>
         )}
@@ -105,7 +107,7 @@ export function BranchesScreen() {
   );
 }
 
-function BranchDetail({ branch, canManage, onEdit, onRetire, onRestore }: { branch: ManagedBranch; canManage: boolean; onEdit: () => void; onRetire: () => void; onRestore: () => void }) {
+function BranchDetail({ branch, canManage, locked, onEdit, onRetire, onRestore }: { branch: ManagedBranch; canManage: boolean; locked: boolean; onEdit: () => void; onRetire: () => void; onRestore: () => void }) {
   const t = useTranslations("Sites.branches");
   const allSites = useSites((s) => s.sites);
   const sites = allSites.filter((s) => s.branchId === branch.id && s.active);
@@ -126,9 +128,9 @@ function BranchDetail({ branch, canManage, onEdit, onRetire, onRestore }: { bran
         </div>
         {canManage && (
           <div className="flex gap-2">
-            {branch.archived && <Button onClick={onRestore}>{t("restore")}</Button>}
-            {!branch.archived && <Button onClick={onEdit}><Pencil size={14} /> {t("edit")}</Button>}
-            <Button variant={branch.archived ? "danger" : "secondary"} onClick={onRetire}>{branch.archived ? t("deleteForever") : t("archiveOrDelete")}</Button>
+            {branch.archived && <Button onClick={onRestore} disabled={locked}>{t("restore")}</Button>}
+            {!branch.archived && <Button onClick={onEdit} disabled={locked}><Pencil size={14} /> {t("edit")}</Button>}
+            <Button variant={branch.archived ? "danger" : "secondary"} onClick={onRetire} disabled={locked}>{branch.archived ? t("deleteForever") : t("archiveOrDelete")}</Button>
           </div>
         )}
       </div>
@@ -178,6 +180,7 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
   const isNew = target === "new";
   const [d, setD] = useState<ManagedBranch>(() => (target === "new" ? { id: "", name: "", code: "", address: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, admins: [], holidays: "fr", workflow: "default", rate: 0, archived: false } : { ...target, admins: [...target.admins] }));
   const [tried, setTried] = useState(false);
+  const locked = useLocked("org");
   const others = branches.filter((b) => b.id !== d.id);
   const errors = useMemo(() => {
     const e: Record<string, string> = {};
@@ -189,6 +192,7 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
   const err = (k: string) => (tried && errors[k] ? t(`errors.${errors[k]}`) : undefined);
 
   const save = async () => {
+    if (locked) return;
     setTried(true);
     if (Object.keys(errors).length > 0) return;
     const id = isNew ? `b-${d.code.trim().toLowerCase()}` : d.id;
@@ -202,8 +206,9 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
     }
   };
   return (
-    <Modal open onClose={onClose} title={isNew ? t("addTitle") : t("editTitle")} className="max-w-[560px]" footer={<><Button onClick={onClose}>{tb("cancel")}</Button><Button variant="primary" onClick={save}>{isNew ? t("create") : t("save")}</Button></>}>
-      <div className="flex flex-col gap-3.5">
+    <Modal open onClose={onClose} title={isNew ? t("addTitle") : t("editTitle")} className="max-w-[560px]" footer={<><Button onClick={onClose}>{tb("cancel")}</Button><Button variant="primary" onClick={save} disabled={locked}>{isNew ? t("create") : t("save")}</Button></>}>
+      <fieldset disabled={locked} className="m-0 flex flex-col gap-3.5 border-0 p-0">
+        <LockedHint locked={locked} />
         {tried && Object.keys(errors).length > 0 && <div role="alert" className="rounded-[10px] bg-bad-bg px-3 py-2 text-[13px] font-medium text-bad">{t("summary", { count: Object.keys(errors).length })}</div>}
         <div className="grid grid-cols-[1fr_120px] gap-3">
           <TextField label={t("name")} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} error={err("name")} />
@@ -219,7 +224,7 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
         </div>
         <SelectField label={t("holidays")} value={d.holidays} onChange={(e) => setD({ ...d, holidays: e.target.value as ManagedBranch["holidays"] })} hint={tb(`holidays.${d.holidays}.count`)}>{HOLIDAYS.map((h) => <option key={h} value={h}>{tb(`holidays.${h}.name`)}</option>)}</SelectField>
         <SelectField label={t("workflow")} value={d.workflow} onChange={(e) => setD({ ...d, workflow: e.target.value as ManagedBranch["workflow"] })} hint={tb(`workflows.${d.workflow}.hint`)}>{WORKFLOWS.map((w) => <option key={w} value={w}>{tb(`workflows.${w}.name`)}</option>)}</SelectField>
-      </div>
+      </fieldset>
     </Modal>
   );
 }
@@ -239,6 +244,7 @@ function Retire({ branchId, onClose, onDone }: { branchId: string; onClose: () =
   const [step, setStep] = useState(1);
   const [target, setTarget] = useState("");
   const [typed, setTyped] = useState("");
+  const locked = useLocked("org");
   if (!branch) return null;
 
   const attached = sites.filter((s) => s.branchId === branch.id && s.active);
@@ -251,7 +257,7 @@ function Retire({ branchId, onClose, onDone }: { branchId: string; onClose: () =
 
   const go = () => {
     if (!final) return setStep(2);
-    if (!ready) return;
+    if (!ready || locked) return;
     retireBranch(branch.id, action, needMove ? target : undefined);
     const next = branches.find((b) => !b.archived && b.id !== branch.id)?.id ?? null;
     toast(`${t(del ? "deleted" : "archivedDone", { name: branch.name })}${needMove ? ` · ${t("moved", { count: attached.length, to: others.find((b) => b.id === target)?.name ?? "" })}` : ""}`);
@@ -262,7 +268,7 @@ function Retire({ branchId, onClose, onDone }: { branchId: string; onClose: () =
 
   return (
     <Modal open onClose={onClose} title={t(branch.archived ? "titleDelete" : "title", { name: branch.name })} className="max-w-[520px]"
-      footer={<><Button onClick={() => (step === 2 ? setStep(1) : onClose())}>{step === 2 ? t("back") : t("cancel")}</Button><Button variant={final && del ? "danger" : "primary"} onClick={go} disabled={final && !ready}>{!final ? t("continue") : del ? t("confirmDelete") : t("confirmArchive")}</Button></>}>
+      footer={<><Button onClick={() => (step === 2 ? setStep(1) : onClose())}>{step === 2 ? t("back") : t("cancel")}</Button><Button variant={final && del ? "danger" : "primary"} onClick={go} disabled={final && (!ready || locked)}>{!final ? t("continue") : del ? t("confirmDelete") : t("confirmArchive")}</Button></>}>
       <div className="flex flex-col gap-3.5">
         {step === 1 && (
           <>

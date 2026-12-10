@@ -9,6 +9,7 @@ import { Avatar, EmptyState } from "@/components/ui/misc";
 import { Chip } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Popover } from "@/components/ui/popover";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useOrg } from "@/lib/org";
@@ -60,6 +61,7 @@ function Profile({ id }: { id: string }) {
   const records = month.value;
   const [badge, setBadge] = useState<{ pin: string; qrSvg: string } | null>(null);
   const canManage = perms.admin || perms.edit;
+  const locked = useLocked("org");
 
   const noPhone = emp.phone === "—";
   const contact = (kind: "call" | "message" | "email") =>
@@ -104,12 +106,13 @@ function Profile({ id }: { id: string }) {
             <span>{org.branches.find((b) => b.id === emp.branchId)?.name}</span>
             <span>{t("role", { role: te(`form.accessRoles.${emp.access}`) })}</span>
           </div>
+          {canManage && <LockedHint locked={locked} className="mt-1.5" />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => contact("call")}><Phone size={14} /> {t("call")}</Button>
           <Button onClick={() => contact("message")}><MessageSquare size={14} /> {t("message")}</Button>
           <Button onClick={() => contact("email")}><Mail size={14} /> {t("email")}</Button>
-          {canManage && <Button variant="primary" onClick={() => setEditing(true)}>{t("edit")}</Button>}
+          {canManage && <Button variant="primary" onClick={() => setEditing(true)} disabled={locked}>{t("edit")}</Button>}
           {canManage && (
             <Popover
               align="right"
@@ -122,14 +125,14 @@ function Profile({ id }: { id: string }) {
                 const item = "block h-[34px] w-full rounded-lg border-0 bg-transparent px-2.5 text-left text-[13px] hover:bg-hover";
                 return (
                   <>
-                    <button onClick={() => { close(); setEditing(true); }} className={cn(item, "text-text")}>{t("menu.edit")}</button>
+                    <button disabled={locked} onClick={() => { close(); setEditing(true); }} className={cn(item, "text-text disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.edit")}</button>
                     {emp.app === "installed" && <button onClick={() => { close(); setTab("device"); }} className={cn(item, "text-text")}>{t("menu.resetDevice")}</button>}
                     {emp.app === "none" && <button onClick={() => { close(); void newBadge(); }} className={cn(item, "text-text")}>{t("menu.badge")}</button>}
                     {emp.app === "invited" && <button onClick={() => { close(); void resendInvite(); }} className={cn(item, "text-text")}>{t("menu.resendInvite")}</button>}
                     {emp.status === "deactivated"
-                      ? <button onClick={() => { close(); reactivate(); }} className={cn(item, "text-ok")}>{t("menu.reactivate")}</button>
-                      : <button onClick={() => { close(); setDeactivating(true); }} className={cn(item, "text-bad")}>{t("menu.deactivate")}</button>}
-                    {perms.admin && <button onClick={() => { close(); setErasing(true); }} className={cn(item, "text-bad")}>{t("menu.erase")}</button>}
+                      ? <button disabled={locked} onClick={() => { close(); reactivate(); }} className={cn(item, "text-ok disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.reactivate")}</button>
+                      : <button disabled={locked} onClick={() => { close(); setDeactivating(true); }} className={cn(item, "text-bad disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.deactivate")}</button>}
+                    {perms.admin && <button disabled={locked} onClick={() => { close(); setErasing(true); }} className={cn(item, "text-bad disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.erase")}</button>}
                   </>
                 );
               }}
@@ -181,7 +184,7 @@ function Profile({ id }: { id: string }) {
         cancelLabel={te("deactivate.cancel")}
         okLabel={te("deactivate.confirm")}
         onCancel={() => setDeactivating(false)}
-        onOk={() => { setStatus(emp.id, "deactivated"); toast(te("deactivated", { name: emp.name })); setDeactivating(false); }}
+        onOk={() => { if (locked) return; setStatus(emp.id, "deactivated"); toast(te("deactivated", { name: emp.name })); setDeactivating(false); }}
       />
     </div>
   );

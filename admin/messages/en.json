@@ -4563,6 +4563,7 @@
   "loadErrors": {
     "title": "Couldn’t load {areas}.",
     "retry": "Retry",
+    "locked": "Editing is off until this data loads.",
     "areas": {
       "org": "the organization",
       "schedule": "the schedule",

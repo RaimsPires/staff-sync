@@ -3,6 +3,7 @@
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/overlay";
 import { PhoneField } from "@/components/ui/phone-field";
@@ -74,6 +75,7 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
   const upsert = useEmployees((s) => s.upsert);
   const [f, setF] = useState<Form>(() => initialForm(employee, policyBalances("std", leaveTypes.types)));
   const [tried, setTried] = useState(false);
+  const locked = useLocked("org");
 
   const isAdd = !employee;
   const count = employees.length;
@@ -107,6 +109,7 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
   const errCount = Object.keys(errs).length;
 
   const save = async (another: boolean) => {
+    if (locked) return;
     setTried(true);
     if (Object.keys(errors()).length > 0 || atLimit || f.title === "") return;
     const draft: EmployeeDraft = {
@@ -148,17 +151,18 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
         <>
           <Button onClick={onClose}>{t("cancel")}</Button>
           {isAdd && (
-            <Button onClick={() => save(true)} disabled={atLimit}>
+            <Button onClick={() => save(true)} disabled={locked || atLimit}>
               {t("saveAnother")}
             </Button>
           )}
-          <Button variant="primary" onClick={() => save(false)} disabled={atLimit}>
+          <Button variant="primary" onClick={() => save(false)} disabled={locked || atLimit}>
             {isAdd ? t("save") : t("saveChanges")}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col">
+      <fieldset disabled={locked} className="m-0 flex min-w-0 flex-col border-0 p-0">
+        <LockedHint locked={locked} className="mb-5" />
         {isAdd && (atLimit || left <= 2) && (
           <div role="alert" className={cn("mb-5 flex items-start gap-2.5 rounded-[10px] px-3.5 py-3 text-[13px]", atLimit ? "bg-bad-bg text-bad" : "bg-warn-bg text-warn")}>
             <TriangleAlert size={16} className="mt-0.5 flex-none" />
@@ -328,7 +332,7 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
             </div>
           </section>
         )}
-      </div>
+      </fieldset>
     </Drawer>
   );
 }

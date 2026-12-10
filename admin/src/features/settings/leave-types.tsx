@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal, KeepMounted } from "@/components/ui/overlay";
@@ -29,11 +30,13 @@ function TypeModal({ type, onClose }: { type: ResolvedLeaveType | null; onClose:
   const saveLeaveType = useSettings((s) => s.saveLeaveType);
   const [d, setD] = useState<Draft>(() => toDraft(type));
   const [tried, setTried] = useState(false);
+  const locked = useLocked("leaveTypes");
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const badName = !d.name.trim();
   const badAllow = d.allowance === "" || Number(d.allowance) < 0;
 
   const save = () => {
+    if (locked) return;
     if (badName || badAllow) return setTried(true);
     const name = d.name.trim();
     saveLeaveType({ id: d.id, name: type?.builtIn && name === tDefault(type.id) ? null : name, color: d.color, paid: d.paid, allowance: Number(d.allowance), document: d.document, notice: Number(d.notice) || 0, half: d.half, carry: Number(d.carry) || 0 });
@@ -48,8 +51,9 @@ function TypeModal({ type, onClose }: { type: ResolvedLeaveType | null; onClose:
   );
 
   return (
-    <Modal open onClose={onClose} title={t(type ? "editTitle" : "addTitle")} className="max-w-[460px]" footer={<><Button onClick={onClose}>{tc("cancel")}</Button><Button variant="primary" onClick={save}>{t(type ? "save" : "add")}</Button></>}>
-      <div className="flex flex-col gap-3.5">
+    <Modal open onClose={onClose} title={t(type ? "editTitle" : "addTitle")} className="max-w-[460px]" footer={<><Button onClick={onClose}>{tc("cancel")}</Button><Button variant="primary" onClick={save} disabled={locked}>{t(type ? "save" : "add")}</Button></>}>
+      <fieldset disabled={locked} className="m-0 flex flex-col gap-3.5 border-0 p-0">
+        <LockedHint locked={locked} />
         <label className="flex flex-col gap-1.5 text-[12.5px] font-medium text-text-2">{t("name")}<input value={d.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={tried && badName} autoFocus className={controlClass(tried && badName)} />{tried && badName && <span className="text-[12px] font-normal text-bad">{t("nameError")}</span>}</label>
         <div className="flex flex-col gap-1.5 text-[12.5px] font-medium text-text-2">
           {t("colour")}
@@ -67,7 +71,7 @@ function TypeModal({ type, onClose }: { type: ResolvedLeaveType | null; onClose:
         {num(t("notice"), "notice")}
         {toggle(t("half"), "half")}
         {num(t("carry"), "carry")}
-      </div>
+      </fieldset>
     </Modal>
   );
 }
@@ -79,13 +83,14 @@ export function LeaveTypesCard() {
   const { types: leaveTypes } = useLeaveTypes();
   const [editing, setEditing] = useState<{ type: ResolvedLeaveType | null } | null>(null);
   const [deleting, setDeleting] = useState<ResolvedLeaveType | null>(null);
+  const locked = useLocked("leaveTypes");
   const days = (n: number) => (n ? t("days", { count: n }) : "—");
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-[18px] py-3.5">
-        <div className="min-w-[180px] flex-1"><h2 className="m-0 text-[14.5px] font-semibold">{t("title")}</h2><p className="mt-0.5 text-[12.5px] text-text-3">{t("sub")}</p></div>
-        <Button variant="primary" size="sm" onClick={() => setEditing({ type: null })}>{t("add")}</Button>
+        <div className="min-w-[180px] flex-1"><h2 className="m-0 text-[14.5px] font-semibold">{t("title")}</h2><p className="mt-0.5 text-[12.5px] text-text-3">{t("sub")}</p><LockedHint locked={locked} className="mt-1" /></div>
+        <Button variant="primary" size="sm" onClick={() => setEditing({ type: null })} disabled={locked}>{t("add")}</Button>
       </div>
       <div className="overflow-x-auto">
         <div className="min-w-[760px]">
@@ -101,13 +106,13 @@ export function LeaveTypesCard() {
               <span>{days(x.notice)}</span>
               <span>{t(x.half ? "yes" : "no")}</span>
               <span>{days(x.carry)}</span>
-              <div className="flex justify-end gap-1.5"><Button size="sm" onClick={() => setEditing({ type: x })}>{t("edit")}</Button><Button size="sm" onClick={() => setDeleting(x)} className="text-bad">{t("delete")}</Button></div>
+              <div className="flex justify-end gap-1.5"><Button size="sm" onClick={() => setEditing({ type: x })} disabled={locked}>{t("edit")}</Button><Button size="sm" onClick={() => setDeleting(x)} disabled={locked} className="text-bad">{t("delete")}</Button></div>
             </div>
           ))}
         </div>
       </div>
       <KeepMounted show={!!editing}>{editing && <TypeModal type={editing.type} onClose={() => setEditing(null)} />}</KeepMounted>
-      <ConfirmDialog open={deleting !== null} danger title={t("deleteTitle", { name: deleting?.label ?? "" })} message={t("deleteMessage")} cancelLabel={t("cancel")} okLabel={t("delete")} onCancel={() => setDeleting(null)} onOk={() => { if (deleting) { deleteLeaveType(deleting.id); toast(t("deleted")); } setDeleting(null); }} />
+      <ConfirmDialog open={deleting !== null} danger title={t("deleteTitle", { name: deleting?.label ?? "" })} message={t("deleteMessage")} cancelLabel={t("cancel")} okLabel={t("delete")} onCancel={() => setDeleting(null)} onOk={() => { if (deleting && !locked) { deleteLeaveType(deleting.id); toast(t("deleted")); } setDeleting(null); }} />
     </section>
   );
 }

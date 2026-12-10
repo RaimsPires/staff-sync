@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Modal, KeepMounted } from "@/components/ui/overlay";
 import { Switch } from "@/components/ui/switch";
@@ -42,9 +43,11 @@ export function EditFieldsModal({ title, fields, onClose }: { title: string; fie
   const { values, patch } = useSettings();
   const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.key, String(values[f.key])])));
   const [tried, setTried] = useState(false);
+  const locked = useLocked("settings");
 
   const errors = Object.fromEntries(fields.map((f) => [f.key, validate(f, draft[f.key], tErr)]));
   const save = () => {
+    if (locked) return;
     if (Object.values(errors).some(Boolean)) return setTried(true);
     const next: Partial<Record<ScalarKey, string | number>> = {};
     fields.forEach((f) => { next[f.key] = f.kind === "num" ? Number(draft[f.key]) : draft[f.key]; });
@@ -54,8 +57,9 @@ export function EditFieldsModal({ title, fields, onClose }: { title: string; fie
   };
 
   return (
-    <Modal open onClose={onClose} title={title} className="max-w-[460px]" footer={<><Button onClick={onClose}>{t("cancel")}</Button><Button variant="primary" onClick={save}>{t("save")}</Button></>}>
-      <div className="flex flex-col gap-3.5">
+    <Modal open onClose={onClose} title={title} className="max-w-[460px]" footer={<><Button onClick={onClose}>{t("cancel")}</Button><Button variant="primary" onClick={save} disabled={locked}>{t("save")}</Button></>}>
+      <fieldset disabled={locked} className="m-0 flex flex-col gap-3.5 border-0 p-0">
+        <LockedHint locked={locked} />
         {fields.map((f) => {
           const err = tried ? errors[f.key] : "";
           const set = (v: string) => setDraft((d) => ({ ...d, [f.key]: v }));
@@ -73,7 +77,7 @@ export function EditFieldsModal({ title, fields, onClose }: { title: string; fie
             </label>
           );
         })}
-      </div>
+      </fieldset>
     </Modal>
   );
 }
@@ -88,6 +92,7 @@ export function FormCard({ group }: { group: Group }) {
   const toast = useToast();
   const { values, patch } = useSettings();
   const [editing, setEditing] = useState(false);
+  const locked = useLocked("settings");
   const editable = group.fields.filter(isEditable);
 
   const show = (f: FieldSpec): string => {
@@ -103,8 +108,9 @@ export function FormCard({ group }: { group: Group }) {
         <div className="min-w-[180px] flex-1">
           <h2 className="m-0 text-[14.5px] font-semibold">{tGroup(`${group.id}.title`)}</h2>
           {tGroup.has(`${group.id}.sub`) && <p className="mt-0.5 text-[12.5px] text-text-3">{tGroup(`${group.id}.sub`)}</p>}
+          <LockedHint locked={locked} className="mt-1" />
         </div>
-        {editable.length > 0 && <Button size="sm" onClick={() => setEditing(true)}>{t("edit")}</Button>}
+        {editable.length > 0 && <Button size="sm" onClick={() => setEditing(true)} disabled={locked}>{t("edit")}</Button>}
       </div>
       {group.fields.map((f, i) => (
         <div key={f.key} className={cn("grid grid-cols-[minmax(180px,1fr)_minmax(220px,1.2fr)] items-center gap-x-6 gap-y-2 px-[18px] py-[13px]", i > 0 && "border-t border-border")}>
@@ -114,12 +120,12 @@ export function FormCard({ group }: { group: Group }) {
           </div>
           <div className="flex items-start">
             {f.kind === "tog" ? (
-              <Switch checked={Boolean(values[f.key])} label={tField(`${f.key}.label`)} onChange={(v) => { patch({ [f.key]: v } as Partial<SettingsValues>); toast(t("saved")); }} />
+              <Switch checked={Boolean(values[f.key])} label={tField(`${f.key}.label`)} disabled={locked} onChange={(v) => { patch({ [f.key]: v } as Partial<SettingsValues>); toast(t("saved")); }} />
             ) : f.kind === "logo" ? (
               <div className="flex items-center gap-3">
                 <div className="grid size-14 place-items-center rounded-xl bg-accent-soft text-[18px] font-bold text-accent">{(values.name || "?")[0]}</div>
-                <label className="flex h-8 cursor-pointer items-center rounded-[9px] border border-solid border-border-strong bg-surface px-3 text-[13px] text-text">
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { if (e.target.files?.length) toast(t("logoUploaded")); }} />
+                <label className={cn("flex h-8 items-center rounded-[9px] border border-solid border-border-strong bg-surface px-3 text-[13px] text-text", locked ? "cursor-not-allowed opacity-50" : "cursor-pointer")}>
+                  <input type="file" accept="image/*" disabled={locked} className="hidden" onChange={(e) => { if (e.target.files?.length) toast(t("logoUploaded")); }} />
                   {t("uploadLogo")}
                 </label>
               </div>
