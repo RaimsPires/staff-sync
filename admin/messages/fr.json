@@ -687,6 +687,7 @@
       "reasonFrom": "Motif de {name}",
       "download": "Télécharger",
       "attachmentFile": "Pièce jointe {n}",
+      "attachmentsFailed": "Impossible de charger les pièces jointes. Fermez puis rouvrez pour réessayer.",
       "balanceOf": "Solde {type}",
       "balance": {
         "before": "Avant",
@@ -969,6 +970,7 @@
       "dismiss": "Lever",
       "remind": "Relancer",
       "reminderSent": "Relance envoyée",
+      "nobodyToRemind": "Personne à relancer",
       "reject": "Refuser",
       "approve": "Approuver",
       "emptyTitle": "Rien à traiter",
@@ -996,8 +998,8 @@
       "unsched": {
         "title": "Pointage hors planning · {name}",
         "description": "Aucun horaire prévu aujourd’hui",
-        "add": "Ajouter au planning",
-        "added": "{name} ajouté(e) au planning",
+        "add": "Accepter le pointage",
+        "added": "Pointage de {name} accepté",
         "rejected": "Pointage refusé"
       },
       "leave": {
@@ -1008,7 +1010,8 @@
         "title": "Intervention sans intervenant",
         "assign": "Affecter",
         "notify": "Prévenir l’équipe",
-        "notified": "Équipe prévenue"
+        "notified": "Équipe prévenue",
+        "noManagers": "Aucun responsable sur ce site à prévenir"
       },
       "failed": "Action impossible. Réessayez."
     },

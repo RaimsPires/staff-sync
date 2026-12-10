@@ -112,9 +112,9 @@ export async function escalateAlert(id: string, assignTo: string, note: string):
   await api.post(`/alerts/${id}/escalate`, { assign_to: assignTo, note: note || null });
 }
 
-/** Tell the managers of the alert's site (used for interventions nobody covers). */
-export async function notifyAlertManagers(id: string): Promise<void> {
-  await api.post(`/alerts/${id}/notify`);
+/** Tell the managers of the alert's site (used for interventions nobody covers). Returns how many were notified. */
+export async function notifyAlertManagers(id: string): Promise<number> {
+  return (await api.post<{ sent: number }>(`/alerts/${id}/notify`)).sent;
 }
 
 export interface Assignee {

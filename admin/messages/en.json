@@ -687,6 +687,7 @@
       "reasonFrom": "Reason from {name}",
       "download": "Download",
       "attachmentFile": "Attachment {n}",
+      "attachmentsFailed": "Couldn't load the attachments. Close and reopen to try again.",
       "balanceOf": "{type} balance",
       "balance": {
         "before": "Before",
@@ -969,6 +970,7 @@
       "dismiss": "Dismiss",
       "remind": "Send reminder",
       "reminderSent": "Reminder sent",
+      "nobodyToRemind": "No one to remind",
       "reject": "Reject",
       "approve": "Approve",
       "emptyTitle": "Nothing needs attention",
@@ -996,8 +998,8 @@
       "unsched": {
         "title": "Unscheduled check-in · {name}",
         "description": "No shift planned today",
-        "add": "Add to schedule",
-        "added": "{name} added to today’s schedule",
+        "add": "Accept check-in",
+        "added": "{name}'s check-in accepted",
         "rejected": "Check-in rejected"
       },
       "leave": {
@@ -1008,7 +1010,8 @@
         "title": "Intervention without assignee",
         "assign": "Assign",
         "notify": "Notify team",
-        "notified": "Team notified"
+        "notified": "Team notified",
+        "noManagers": "No managers on this site to notify"
       },
       "failed": "Couldn’t complete the action. Try again."
     },
