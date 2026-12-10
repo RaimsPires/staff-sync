@@ -72,11 +72,13 @@ async def test_scoped_caller_keeps_out_of_scope_site_links(client, mailbox):
     branch_b = b.json()["id"]
     x = await make_employee(admin, mailbox, ids, smartphone=False, no="E-X", name="Xavier X", phone="+237670000011")
     y = await make_employee(admin, mailbox, {"branch_id": branch_b, "site_id": ids["site_id"]}, smartphone=False, no="E-Y", name="Yvonne Y", phone="+237670000012")
+    z = await make_employee(admin, mailbox, ids, smartphone=False, no="E-Z", name="Zoe Z", phone="+237670000013")  # branch A, in scope
     h = await dashboard_user(client, admin, mailbox, "scoped@example.com", ["sites.view", "sites.manage", "employees.view"], scope_type="branches", scope_ids=[ids["branch_id"]])
     r = await client.put(f"/sites/{ids['site_id']}/employees", headers=h, json={"ids": [x.id]})
     assert r.status_code == 200, r.text
     assert await _site_ids_of(admin, x.id) == [ids["site_id"]]
-    assert await _site_ids_of(admin, y.id) == [ids["site_id"]]
+    assert await _site_ids_of(admin, z.id) == []  # in scope and left out of the list: unlinked
+    assert await _site_ids_of(admin, y.id) == [ids["site_id"]]  # other branch: kept
 
 
 async def test_site_scoped_caller_manages_the_full_list_of_their_site(client, mailbox):

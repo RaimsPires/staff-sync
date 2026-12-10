@@ -28,6 +28,8 @@ import { useSettings } from "@/store/settings";
 import type { SettingsValues } from "@/types/settings";
 
 const DEFAULT_VIEW: LatLng = [46.6, 2.5];
+/** Stable fallback so the auth selector doesn't return a fresh array (and re-render) while `me` is null. */
+const NO_PERMS: string[] = [];
 const card = "rounded-xl border border-border bg-surface shadow-card";
 const input = "h-10 w-full min-w-0 rounded-[9px] border border-solid bg-surface px-3 text-[14px] text-text outline-none focus:border-accent";
 const label = "flex flex-col gap-1.5 text-[13px] font-medium";
@@ -94,7 +96,7 @@ function Editor({ site }: { site: ManagedSite | null }) {
   const defaults = useSettings((s) => s.values);
   const locked = useLocked("org");
   // Lists the caller could not load stay untouched: no section, no PUT (an empty list would wipe them).
-  const perms = useAuth((s) => s.me?.permissions ?? []);
+  const perms = useAuth((s) => s.me?.permissions ?? NO_PERMS);
   const canStaff = perms.includes("employees.view");
   const canManagers = perms.includes("users.manage");
 
