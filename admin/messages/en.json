@@ -1833,8 +1833,6 @@
       "employment": "Employment",
       "branch": "Branch",
       "jobTitle": "Job title",
-      "access": "Role (permissions)",
-      "scope": "Scope",
       "startDate": "Start date",
       "contract": "Contract type",
       "accessRoles": {
@@ -1843,18 +1841,6 @@
         "siteManager": "Site manager",
         "branchManager": "Branch manager",
         "admin": "Admin"
-      },
-      "accessHint": {
-        "employee": "Check-in only",
-        "teamLead": "Can review the team’s attendance",
-        "siteManager": "Manages attendance and leave for sites",
-        "branchManager": "Manages all sites in a branch",
-        "admin": "Full company access"
-      },
-      "scopes": {
-        "assigned": "Assigned sites only",
-        "branch": "All sites in branch",
-        "multi": "Several branches"
       },
       "contracts": {
         "cdi": "Permanent (CDI)",
@@ -1890,18 +1876,6 @@
         "off": "Never required for this employee."
       },
       "leave": "Leave",
-      "policy": "Leave policy",
-      "policies": {
-        "std": "Standard full-time",
-        "part": "Part-time (80%)",
-        "fixed": "Fixed-term / seasonal"
-      },
-      "balances": {
-        "annual": "Annual leave",
-        "rtt": "RTT",
-        "sick": "Sick leave",
-        "family": "Family events"
-      },
       "invitation": "Sign-in details",
       "to": "To {value}",
       "errors": {
@@ -1913,7 +1887,6 @@
         "emailInvalid": "Enter a valid email address",
         "branchRequired": "Choose a branch",
         "titleRequired": "Job title is required",
-        "scopeRequired": "Choose a scope",
         "startRequired": "Start date is required",
         "sitesRequired": "Assign at least one site",
         "contactRequired": "Enter an email address or a phone number"
@@ -1922,7 +1895,13 @@
       "sendDetails": "Send sign-in details",
       "detailsByEmail": "A temporary password is sent to {value}. They choose their own at first sign-in.",
       "detailsBySms": "No email: a temporary password is sent by SMS to {value}. They choose their own at first sign-in.",
-      "detailsNeedContact": "Add an email address or a phone number to send them."
+      "detailsNeedContact": "Add an email address or a phone number to send them.",
+      "accessElsewhere": "Dashboard access is managed in <link>Users & roles</link>.",
+      "leaveElsewhere": "Leave balances follow each leave type's allowance. Adjust them on the profile's Leave tab.",
+      "pinShown": "Kiosk PIN: {pin}. It won't be shown again.",
+      "badgeFailed": "{name} was saved, but the badge wasn't issued. Issue it from the profile.",
+      "pinOnSave": "A kiosk PIN is issued when you save and shown once. The badge QR is on the employee's profile.",
+      "done": "Done"
     },
     "profile": {
       "back": "Back to employees",

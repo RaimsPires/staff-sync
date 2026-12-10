@@ -1833,8 +1833,6 @@
       "employment": "Emploi",
       "branch": "Agence",
       "jobTitle": "Poste",
-      "access": "Rôle (permissions)",
-      "scope": "Périmètre",
       "startDate": "Date de début",
       "contract": "Type de contrat",
       "accessRoles": {
@@ -1843,18 +1841,6 @@
         "siteManager": "Chef de site",
         "branchManager": "Responsable d’agence",
         "admin": "Admin"
-      },
-      "accessHint": {
-        "employee": "Pointage uniquement",
-        "teamLead": "Peut consulter les présences de l’équipe",
-        "siteManager": "Gère les présences et congés des sites",
-        "branchManager": "Gère tous les sites d’une agence",
-        "admin": "Accès complet à l’entreprise"
-      },
-      "scopes": {
-        "assigned": "Sites affectés uniquement",
-        "branch": "Tous les sites de l’agence",
-        "multi": "Plusieurs agences"
       },
       "contracts": {
         "cdi": "CDI",
@@ -1890,18 +1876,6 @@
         "off": "Jamais requis pour cet employé."
       },
       "leave": "Congés",
-      "policy": "Politique de congés",
-      "policies": {
-        "std": "Temps plein standard",
-        "part": "Temps partiel (80 %)",
-        "fixed": "CDD / saisonnier"
-      },
-      "balances": {
-        "annual": "Congés payés",
-        "rtt": "RTT",
-        "sick": "Arrêt maladie",
-        "family": "Événements familiaux"
-      },
       "invitation": "Identifiants de connexion",
       "to": "À {value}",
       "errors": {
@@ -1913,7 +1887,6 @@
         "emailInvalid": "Saisissez une adresse e-mail valide",
         "branchRequired": "Choisissez une agence",
         "titleRequired": "Le poste est obligatoire",
-        "scopeRequired": "Choisissez un périmètre",
         "startRequired": "La date de début est obligatoire",
         "sitesRequired": "Affectez au moins un site",
         "contactRequired": "Saisissez une adresse e-mail ou un numéro de téléphone"
@@ -1922,7 +1895,13 @@
       "sendDetails": "Envoyer les identifiants de connexion",
       "detailsByEmail": "Un mot de passe temporaire est envoyé à {value}. La personne choisit le sien à la première connexion.",
       "detailsBySms": "Pas d’e-mail : un mot de passe temporaire est envoyé par SMS au {value}. La personne choisit le sien à la première connexion.",
-      "detailsNeedContact": "Ajoutez une adresse e-mail ou un numéro de téléphone pour les envoyer."
+      "detailsNeedContact": "Ajoutez une adresse e-mail ou un numéro de téléphone pour les envoyer.",
+      "accessElsewhere": "L’accès au tableau de bord se gère dans <link>Utilisateurs et rôles</link>.",
+      "leaveElsewhere": "Les soldes de congés suivent le quota de chaque type de congé. Ajustez-les dans l’onglet Congés du profil.",
+      "pinShown": "Code PIN borne : {pin}. Il ne sera plus affiché.",
+      "badgeFailed": "{name} a été enregistré(e), mais le badge n’a pas été émis. Émettez-le depuis le profil.",
+      "pinOnSave": "Un code PIN borne est émis à l’enregistrement et affiché une seule fois. Le QR du badge est sur le profil de l’employé.",
+      "done": "Terminé"
     },
     "profile": {
       "back": "Retour aux employés",

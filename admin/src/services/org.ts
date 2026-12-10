@@ -102,7 +102,7 @@ export function toEmployee(e: ApiEmployee): Employee {
   return {
     id: e.employee_no, name: e.full_name, branchId: e.branch_id, siteIds: e.site_ids, title: pick<JobTitle>(JOB_TITLES, e.job_title, "technician"),
     phone: e.phone ?? "—", email: e.email ?? undefined, app: e.has_smartphone ? pick(APP, e.app_status, "none") : "none", attendance: 0, status: pick(STATUS, e.status, "active"),
-    access: "employee", contract: pick(CONTRACTS, e.contract_type, "cdi"), startDate: e.start_date ?? "", selfie: e.require_selfie ? "on" : "inherit", pin: e.badge_pin ?? undefined,
+    access: "employee", contract: pick(CONTRACTS, e.contract_type, "cdi"), startDate: e.start_date ?? "", selfie: e.require_selfie ? "on" : "inherit",
   };
 }
 
@@ -318,7 +318,7 @@ export function installOrgRemotes(): void {
     async create(draft) {
       const created = await api.post<ApiEmployee>("/employees", employeeBody(draft, true));
       remember([created]);
-      return toEmployee(created);
+      return { employee: toEmployee(created), badgePin: created.badge_pin ?? undefined };
     },
     async update(no, draft) {
       const uuid = uuidOf(no);

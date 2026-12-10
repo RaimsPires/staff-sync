@@ -4,7 +4,8 @@ import type { Employee, EmployeeDraft, EmployeeStatus } from "@/types/employee";
 
 /** Persistence behind the store; see `SitesRemote`. */
 export interface EmployeesRemote {
-  create: (draft: EmployeeDraft) => Promise<Employee>;
+  /** `badgePin` is the one-time kiosk PIN the server issues for someone without a smartphone. */
+  create: (draft: EmployeeDraft) => Promise<{ employee: Employee; badgePin?: string }>;
   update: (id: string, draft: EmployeeDraft) => Promise<Employee>;
   setStatus: (id: string, status: EmployeeStatus) => Promise<void>;
   reload: () => Promise<void>;
@@ -13,8 +14,8 @@ export const employeesRemote: { current: EmployeesRemote | null } = { current: n
 
 interface EmployeesState {
   employees: Employee[];
-  /** Creates or updates; resolves once saved (rejects with the server's message). */
-  upsert: (draft: EmployeeDraft, originalId?: string) => Promise<void>;
+  /** Creates or updates; resolves once saved (rejects with the server's message), with the one-time kiosk PIN if the server issued one. */
+  upsert: (draft: EmployeeDraft, originalId?: string) => Promise<{ badgePin?: string }>;
   addMany: (list: Employee[]) => void;
   setStatus: (id: string, status: EmployeeStatus) => void;
 }
@@ -30,7 +31,7 @@ const fromDraft = (d: EmployeeDraft, prev?: Employee): Employee => ({
   app: d.smartphone ? (prev?.app === "installed" ? "installed" : d.invite ? "invited" : "installed") : "none",
   attendance: prev?.attendance ?? 0,
   status: prev?.status ?? "invited",
-  access: d.access,
+  access: prev?.access ?? "employee",
   contract: d.contract,
   startDate: d.startDate,
   selfie: d.selfie,
@@ -42,12 +43,18 @@ export const useEmployees = create<EmployeesState>((set, get) => ({
     const remote = employeesRemote.current;
     const prev = originalId ? get().employees.find((e) => e.id === originalId) : undefined;
     if (remote) {
-      const saved = prev ? await remote.update(originalId!, draft) : await remote.create(draft);
-      set((s) => ({ employees: prev ? s.employees.map((e) => (e.id === originalId ? saved : e)) : [...s.employees, saved] }));
-      return;
+      if (prev) {
+        const saved = await remote.update(originalId!, draft);
+        set((s) => ({ employees: s.employees.map((e) => (e.id === originalId ? saved : e)) }));
+        return {};
+      }
+      const { employee, badgePin } = await remote.create(draft);
+      set((s) => ({ employees: [...s.employees, employee] }));
+      return { badgePin };
     }
     const next = fromDraft(draft, prev);
     set((s) => (prev ? { employees: s.employees.map((e) => (e.id === originalId ? next : e)) } : { employees: [...s.employees, { ...next, status: draft.smartphone ? "invited" : "active" }] }));
+    return {};
   },
   addMany: (list) => set((s) => ({ employees: [...s.employees, ...list] })),
   setStatus: (id, status) => {
