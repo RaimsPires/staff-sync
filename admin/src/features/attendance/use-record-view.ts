@@ -2,8 +2,8 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { useOrg } from "@/lib/org";
-import { offsetMeters } from "@/lib/geo";
-import { formatDuration, formatTime, parseTime, wrapDelta } from "@/lib/time";
+import { formatDuration, parseTime, wrapDelta } from "@/lib/time";
+import type { RecordDetail } from "@/services/attendance";
 import type { AttendanceRecord, LatLng } from "@/types/domain";
 import { methodOf, scheduleMinutes, type Method } from "./model";
 
@@ -35,13 +35,11 @@ export const formatSpan = (minutes: number): string => {
   return a >= 60 ? `${Math.floor(a / 60)}h ${String(a % 60).padStart(2, "0")}` : `${a} min`;
 };
 
-const DEVICES = ["iPhone 13 · iOS 18.1", "Pixel 7 · Android 15", "Galaxy A54 · Android 14"];
-
 /**
  * Everything the record drawer shows that is derived from a record: schedule differences,
  * location facts, map points and the event timeline. Pure data plus translated strings.
  */
-export function useRecordView(record: AttendanceRecord | null, actor: string, manager: (siteId: string) => string) {
+export function useRecordView(record: AttendanceRecord | null, actor: string, detail: RecordDetail | null) {
   const org = useOrg();
   const t = useTranslations("Drawer");
   const tEvents = useTranslations("Drawer.events");
@@ -79,59 +77,43 @@ export function useRecordView(record: AttendanceRecord | null, actor: string, ma
       { key: "worked", scheduled: planned, actual: record.out ? record.worked : "—", actualTone: "default", diff: workedDiff[0], diffTone: workedDiff[1] },
     ];
 
-    const proxyBy = record.proxyBy || manager(record.site);
-    const j = (record.emp || record.id) * 7 + day;
-    const insideLabel = (m: number) => `${m} m · ${t("inside")}`;
-    const checkInDistance = !record.in || method === "admin" ? "—" : outside ? `${record.dist} · ${t("outside")}` : insideLabel(6 + (j % 30));
-    const checkOutDistance = !record.out || method === "admin" ? "—" : insideLabel(4 + (j % 22));
-    const accuracy = !record.in
-      ? "—"
-      : method === "admin" ? t("na") : mock ? t("accuracy.suspicious") : method === "proxy" ? "±12 m" : method === "qr" ? t("accuracy.kiosk") : `±${5 + (j % 9)} m`;
-    const device = !record.in
-      ? "—"
-      : method === "proxy" ? t("devices.tablet") : method === "qr" ? t("devices.kiosk") : method === "admin" ? t("devices.web") : DEVICES[j % 3];
-    const methodLabel = method === "app" ? t("methodLong.app") : method === "proxy" ? t("methodLong.proxy", { name: proxyBy }) : method === "qr" ? t("methodLong.qr") : method === "admin" ? t("methodLong.admin", { name: record.edit?.by || actor }) : "—";
+    const proxyBy = record.proxyBy ?? "";
+    const insideLabel = (m: number) => `${Math.round(m)} m · ${t("inside")}`;
+    const checkInDistance = !record.in || method === "admin" ? "" : outside ? `${record.dist} · ${t("outside")}` : detail?.distance != null ? insideLabel(detail.distance) : "";
+    const accuracy = !record.in || method === "admin"
+      ? ""
+      : mock ? t("accuracy.suspicious") : method === "qr" ? t("accuracy.kiosk") : detail?.accuracy != null ? `±${Math.round(detail.accuracy)} m` : "";
+    const methodLabel = method === "app" ? t("methodLong.app") : method === "proxy" ? (proxyBy ? t("methodLong.proxy", { name: proxyBy }) : t("methodLong.proxyUnknown")) : method === "qr" ? t("methodLong.qr") : method === "admin" ? t("methodLong.admin", { name: record.edit?.by || actor }) : "—";
 
-    const facts: Fact[] = [
-      { key: "method", value: method ? methodLabel : "—", tone: "default" },
-      { key: "accuracy", value: accuracy, tone: mock ? "bad" : "default" },
-      { key: "distanceIn", value: checkInDistance, tone: outside ? "bad" : "default" },
-      { key: "distanceOut", value: checkOutDistance, tone: "default" },
-      { key: "device", value: device, tone: "default" },
-      { key: "appVersion", value: method === "app" || method === "proxy" ? (mock ? `v4.1.0 · ${t("outdated")}` : "v4.2.1") : "—", tone: mock ? "warn" : "default" },
-    ];
+    // Only what the record and the server actually hold; a fact with no value is left out.
+    const facts: Fact[] = (
+      [
+        { key: "method", value: method ? methodLabel : "", tone: "default" },
+        { key: "accuracy", value: accuracy, tone: mock ? "bad" : "default" },
+        { key: "distanceIn", value: checkInDistance, tone: outside ? "bad" : "default" },
+      ] as Fact[]
+    ).filter((f) => f.value);
 
-    // Check-in/out positions around the site centre, deterministic per record.
-    const metersPerUnit = (site.geofence.kind === "circle" ? site.geofence.radius : 80) / 20;
-    const fenceReach = site.geofence.kind === "circle" ? site.geofence.radius : 90;
-    const distanceOutside = Number.parseInt(record.dist ?? "0", 10) || 0;
-    const checkInPosition: LatLng | null =
-      !record.in || method === "admin" ? null : outside ? offsetMeters(site.position, fenceReach + distanceOutside, 0) : offsetMeters(site.position, (((j * 13) % 30) - 12) * metersPerUnit, (((j * 7) % 22) - 14) * metersPerUnit);
-    const checkOutPosition: LatLng | null =
-      !record.out || method === "admin" ? null : offsetMeters(site.position, (((j * 5) % 26) - 16) * metersPerUnit, (((j * 11) % 24) - 6) * metersPerUnit);
+    const checkInPosition: LatLng | null = record.in && method !== "admin" ? (detail?.inPoint ?? null) : null;
+    const checkOutPosition: LatLng | null = record.out && method !== "admin" ? (detail?.outPoint ?? null) : null;
     const inColor = outside || mock ? "#E5372A" : inDelta !== null && inDelta > 10 ? "#E59A00" : "#16A34A";
 
     const flagReason = record.flag === "dist" ? t("flag.distance", { distance: record.dist ?? "" }) : record.flag === "mock" ? t("flag.mock") : "";
-    const offlineAt = record.in ? formatTime(parseTime(record.in) + 134) : "";
 
     const events: TimelineEvent[] = [{ time: startS, label: tEvents("scheduledStart"), detail: tKinds(record.kind), color: "var(--neutral-dot)" }];
     if (record.in) {
       events.push({ time: record.in, label: tEvents("checkedIn", { method: method ? methodLabel : "" }), detail: outside || mock ? flagReason : checkInDistance, color: outside || mock ? "var(--bad-dot)" : inDelta !== null && inDelta > 10 ? "var(--warn-dot)" : "var(--ok-dot)" });
     }
     if (record.flag) events.push({ time: record.in, label: tEvents("flagged"), detail: flagReason, color: "var(--bad-dot)" });
-    if (record.offline) events.push({ time: offlineAt, label: tEvents("synced"), detail: tEvents("syncedDetail"), color: "var(--info-dot)" });
-    if (record.out) events.push({ time: record.out, label: tEvents("checkedOut"), detail: checkOutDistance, color: "var(--violet-dot)" });
-    if (record.status === "missing") events.push({ time: endS, label: tEvents("noCheckOut"), detail: tEvents("reminderSent"), color: "var(--orange-dot)" });
-    if (record.status === "absent" && !record.in) {
-      events.push({ time: `${String(Number(startS.slice(0, 2))).padStart(2, "0")}:15`, label: tEvents("markedAbsent"), detail: tEvents("markedAbsentDetail"), color: "var(--bad-dot)" });
-    }
+    if (record.out) events.push({ time: record.out, label: tEvents("checkedOut"), detail: "", color: "var(--violet-dot)" });
+    if (record.status === "missing") events.push({ time: endS, label: tEvents("noCheckOut"), detail: "", color: "var(--orange-dot)" });
 
     const date = new Date(DEMO_YEAR, DEMO_MONTH, day);
     return {
-      site, day, date, outside, mock, method, proxyBy, times, facts, events, flagReason, offlineAt,
-      checkInPosition, checkOutPosition, inColor, checkInDistance, checkOutDistance,
+      site, day, date, outside, mock, method, proxyBy, times, facts, events, flagReason,
+      checkInPosition, checkOutPosition, inColor, checkInDistance,
       statusLabel: tStatus(record.fraud ? "fraud" : record.status),
-      recordCode: `REC-${record.id < 1000 ? `15${String(record.id).padStart(3, "0")}` : record.id}`,
+      recordCode: `REC-${record.id}`,
     };
-  }, [record, actor, manager, t, tEvents, tStatus, tKinds, org]);
+  }, [record, actor, detail, t, tEvents, tStatus, tKinds, org]);
 }

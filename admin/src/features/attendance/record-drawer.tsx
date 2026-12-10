@@ -3,7 +3,7 @@
 import { Check, ChevronsRight, Trash2, TriangleAlert, UserRound, X } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RecordMap } from "@/components/map/record-map";
 import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
@@ -18,13 +18,12 @@ import { cn } from "@/lib/utils";
 import { useAccess } from "@/store/use-access";
 import { useData } from "@/store/data";
 import { useSites } from "@/store/sites";
-import { addRecordNote, approveRecords, clockIn, deleteRecord, editRecord, proxyCheck, reviewFlag } from "@/services/attendance";
-import type { AttendanceRecord, FieldChange, HistoryEntry, RecordNote, RecordStatus } from "@/types/domain";
+import { addRecordNote, approveRecords, clockIn, deleteRecord, editRecord, loadRecordDetail, proxyCheck, reviewFlag, type RecordDetail } from "@/services/attendance";
+import type { AttendanceRecord, FieldChange, RecordStatus } from "@/types/domain";
 import { employeeCode } from "./model";
 import { useRecordView } from "./use-record-view";
 import { useRuledRecords } from "@/lib/attendance-rules";
 
-const NOW_AT = "15 Oct 10:42";
 const EDIT_STATUSES: RecordStatus[] = ["ontime", "late", "early", "absent", "missing", "overtime", "leave", "holiday"];
 const TONE_BG: Record<string, string> = { ok: "bg-ok-bg text-ok", warn: "bg-warn-bg text-warn", bad: "bg-bad-bg text-bad", info: "bg-info-bg text-info", orange: "bg-orange-bg text-orange", violet: "bg-violet-bg text-violet", neutral: "bg-neutral-bg text-neutral" };
 const ACTUAL_TONE = { default: "text-text", warn: "text-warn", bad: "text-bad", violet: "text-violet" } as const;
@@ -59,11 +58,21 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
   const router = useRouter();
   const toast = useToast();
   const { perms, me } = useAccess();
-  const addHistory = useData((s) => s.addHistory);
-  const addNote = useData((s) => s.addNote);
-  const sessionHistory = useData((s) => s.recordHistory[record.id]);
-  const sessionNotes = useData((s) => s.recordNotes[record.id]);
-  const view = useRecordView(record, me.name, org.managerOf);
+  // Notes, edit history and GPS points come from the server; reloaded after each change made here.
+  const [detail, setDetail] = useState<RecordDetail | null>(null);
+  const [detailVersion, setDetailVersion] = useState(0);
+  useEffect(() => {
+    let live = true;
+    loadRecordDetail(record.id).then(
+      (d) => live && setDetail(d),
+      () => live && setDetail(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [record.id, record.in, record.out, record.status, detailVersion]);
+  const reloadDetail = () => setDetailVersion((v) => v + 1);
+  const view = useRecordView(record, me.name, detail);
 
   const [edit, setEdit] = useState<EditState | null>(null);
   const [noteText, setNoteText] = useState("");
@@ -73,33 +82,20 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
 
   if (!view) return null;
   const { site, day } = view;
-  const [startS, endS] = record.sched.split("–");
+  const [startS] = record.sched.split("–");
   const flagged = !!record.flag && !record.cleared;
   const methodKey: MethodKey | "" = view.method;
 
-  // --- edit history & notes (seed + this session) ---
-  const seedHistory: HistoryEntry[] = record.edit
-    ? [{
-        by: record.edit.by, at: record.edit.at, reason: record.manualReason || t(record.status === "absent" ? "seed.absentReason" : "seed.forgotReason"),
-        changes: record.status === "absent" ? [{ field: "status", from: "scheduled", to: "absent" }]
-          : record.method === "admin" && record.id >= 5000 ? [{ field: "record", from: "—", to: "created" }]
-          : [{ field: "checkOut", from: "—", to: record.out || endS }],
-      }]
-    : [];
-  const historyList = [...seedHistory, ...(sessionHistory ?? [])].reverse();
-  const seedNotes: RecordNote[] = record.flag
-    ? [{ by: org.managerOf(record.site), at: `${NOW_AT.slice(0, 6)} 09:05`, text: t(record.flag === "dist" ? "seed.noteDistance" : "seed.noteMock") }]
-    : record.status === "missing"
-      ? [{ by: org.managerOf(record.site), at: `${day} Oct 06:20`, text: t("seed.noteMissing") }]
-      : [];
-  const notes = [...seedNotes, ...(sessionNotes ?? [])];
+  // --- edit history & notes, as the server holds them ---
+  const historyList = [...(detail?.history ?? [])].reverse();
+  const notes = detail?.notes ?? [];
 
   const events = [...view.events];
   [...historyList].reverse().forEach((h) =>
     events.push({ time: h.at.split(" ").pop() ?? "", label: t("events.editedBy", { name: h.by }), detail: h.changes.map((c) => `${fieldLabel(c.field)}: ${changeValue(c, "from")} → ${changeValue(c, "to")}`).join(" · "), color: "var(--accent)" }),
   );
-  if (record.cleared) events.push({ time: "10:42", label: t("events.flagApproved"), detail: me.name, color: "var(--ok-dot)" });
-  if (record.fraud) events.push({ time: "10:42", label: t("events.fraudConfirmed"), detail: me.name, color: "var(--bad-dot)" });
+  if (record.cleared) events.push({ time: "", label: t("events.flagApproved"), detail: "", color: "var(--ok-dot)" });
+  if (record.fraud) events.push({ time: "", label: t("events.fraudConfirmed"), detail: "", color: "var(--bad-dot)" });
   if (record.approved) events.push({ time: (record.approvedAt ?? "").split(" ").pop() ?? "", label: t("events.approvedBy", { name: record.approved }), detail: "", color: "var(--ok-dot)" });
 
   function fieldLabel(f: FieldChange["field"]) {
@@ -134,7 +130,7 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
     const text = noteText.trim();
     if (!text) return;
     return run(() => addRecordNote(record.id, text), () => {
-      addNote(record.id, { by: me.name, at: NOW_AT, text });
+      reloadDetail();
       setNoteText("");
     });
   };
@@ -165,7 +161,7 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
     // The server works out the new status from the times (grace period, early leave, overtime).
     const request = edit.mode === "times" ? { in: edit.in, out: edit.out, reason: edit.reason.trim() } : { status: edit.status, reason: edit.reason.trim() };
     return run(() => editRecord(record.id, request), () => {
-      addHistory(record.id, { by: me.name, at: NOW_AT, changes, reason: edit.reason.trim() });
+      reloadDetail();
       setEdit(null);
       toast(t("toasts.updated"));
     });
@@ -221,9 +217,9 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
             <StatusChip status={record.fraud ? "fraud" : record.status} className="h-[26px] px-2.5 text-[12.5px]" />
             <span className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 text-[12.5px] text-text-2">
               <MethodIcon method={methodKey} className="size-4 border-0 bg-transparent" />
-              {methodKey ? t(`methodShort.${methodKey}`, { name: view.proxyBy.split(" ")[0] }) : t("noCheckIn")}
+              {methodKey === "proxy" && !view.proxyBy ? t("methodShort.proxyUnknown") : methodKey ? t(`methodShort.${methodKey}`, { name: view.proxyBy.split(" ")[0] }) : t("noCheckIn")}
             </span>
-            {record.offline && <span className="inline-flex h-[26px] items-center rounded-full bg-info-bg px-2.5 text-[12.5px] font-medium text-info">{t("offline", { time: view.offlineAt })}</span>}
+            {record.offline && <span className="inline-flex h-[26px] items-center rounded-full bg-info-bg px-2.5 text-[12.5px] font-medium text-info">{t("offline")}</span>}
             {record.approved && <span className="inline-flex h-[26px] items-center rounded-full bg-ok-bg px-2.5 text-[12.5px] font-medium text-ok">{t("approvedBy", { name: record.approved })}</span>}
           </div>
         </div>
@@ -388,41 +384,36 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
             <div className="mb-3 mt-2 flex flex-wrap gap-3.5 text-[12px] text-text-2">
               <span className="flex items-center gap-1.5">
                 <span className="size-[9px] rounded-full" style={{ background: view.inColor }} />
-                {t("times.checkIn")} · {view.checkInDistance}
+                {t("times.checkIn")}{view.checkInDistance && ` · ${view.checkInDistance}`}
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="size-[9px] rounded-full bg-violet-dot" />
-                {t("times.checkOut")} · {view.checkOutDistance}
+                {t("times.checkOut")}
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="size-2 rotate-45 rounded-[2px] bg-accent" />
                 {t("location.center")}
               </span>
             </div>
-            <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-border">
+            {view.facts.length > 0 && <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-border">
               {view.facts.map((f) => (
                 <div key={f.key} className="-mb-px -mr-px border-b border-r border-border px-3 py-2.5">
                   <div className="text-[11.5px] text-text-3">{t(`facts.${f.key}`)}</div>
                   <div className={cn("text-[13px] font-medium", FACT_TONE[f.tone])}>{f.value}</div>
                 </div>
               ))}
-            </div>
+            </div>}
           </section>
 
-          {methodKey === "app" && record.in && (
+          {detail && detail.selfies.length > 0 && (
             <section>
               <div className={sectionTitle}>{t("selfies.title")}</div>
               <div className="flex gap-2.5">
-                {([["checkIn", record.in], ...(record.out ? [["checkOut", record.out]] : [])] as [string, string][]).map(([k, time]) => (
-                  <button key={k} onClick={() => toast(t("selfies.open"), "info")} className="w-[120px] cursor-zoom-in overflow-hidden rounded-[10px] border border-solid border-border bg-surface p-0 text-left">
-                    <div className="grid aspect-[3/4] place-items-center bg-[repeating-linear-gradient(135deg,var(--surface-2)_0_8px,var(--neutral-bg)_8px_16px)] text-text-3">
-                      <UserRound size={28} />
-                    </div>
-                    <div className="px-2 py-1.5">
-                      <div className="text-[12px] font-medium text-text">{t(`selfies.${k}`)}</div>
-                      <div className="font-mono text-[11px] text-text-3">{time}</div>
-                    </div>
-                  </button>
+                {detail.selfies.map((url, i) => (
+                  <a key={i} href={url} target="_blank" rel="noreferrer" className="w-[120px] cursor-zoom-in overflow-hidden rounded-[10px] border border-solid border-border bg-surface">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, not an optimisable asset */}
+                    <img src={url} alt={t("selfies.title")} className="block aspect-[3/4] w-full object-cover" />
+                  </a>
                 ))}
               </div>
             </section>
@@ -470,7 +461,7 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
                         <span />
                       </div>
                     ))}
-                    <div className="pl-[30px] text-[12.5px] text-text-2">“{h.reason}”</div>
+                    {h.reason && <div className="pl-[30px] text-[12.5px] text-text-2">“{h.reason}”</div>}
                   </div>
                 ))}
               </div>

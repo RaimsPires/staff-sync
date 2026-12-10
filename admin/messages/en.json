@@ -1424,9 +1424,10 @@
       "app": "Self",
       "proxy": "Proxy · {name}",
       "qr": "QR",
-      "admin": "Admin"
+      "admin": "Admin",
+      "proxyUnknown": "Proxy"
     },
-    "offline": "Offline · synced {time}",
+    "offline": "Synced from offline mode",
     "approvedBy": "Approved · {name}",
     "diff": {
       "late": "+{span} late",
@@ -1440,28 +1441,20 @@
     "outside": "outside",
     "na": "n/a",
     "accuracy": {
-      "suspicious": "±1 m · suspiciously precise",
+      "suspicious": "Suspicious · mock location",
       "kiosk": "Fixed kiosk"
-    },
-    "devices": {
-      "tablet": "Site tablet · Galaxy Tab A8",
-      "kiosk": "QR kiosk · Entrance A",
-      "web": "Web console"
     },
     "methodLong": {
       "app": "Self · mobile app",
       "proxy": "Proxy by {name}",
       "qr": "QR code · site kiosk",
-      "admin": "Admin entry by {name}"
+      "admin": "Admin entry by {name}",
+      "proxyUnknown": "Proxy check-in"
     },
-    "outdated": "outdated",
     "facts": {
       "method": "Method",
       "accuracy": "GPS accuracy",
-      "distanceIn": "Distance at check-in",
-      "distanceOut": "Distance at check-out",
-      "device": "Device",
-      "appVersion": "App version"
+      "distanceIn": "Distance at check-in"
     },
     "flag": {
       "title": "Flagged check-in",
@@ -1481,13 +1474,8 @@
       "scheduledStart": "Scheduled start",
       "checkedIn": "Checked in · {method}",
       "flagged": "Flagged automatically",
-      "synced": "Synced from offline mode",
-      "syncedDetail": "Original device timestamps kept",
       "checkedOut": "Checked out",
       "noCheckOut": "Scheduled end — no check-out",
-      "reminderSent": "Reminder sent",
-      "markedAbsent": "Marked absent",
-      "markedAbsentDetail": "No check-in 15 min after start",
       "editedBy": "Edited by {name}",
       "flagApproved": "Flag approved as valid",
       "fraudConfirmed": "Fraud confirmed",
@@ -1514,14 +1502,11 @@
     },
     "location": {
       "title": "Location & device",
-      "noGps": "No GPS data — entered manually",
+      "noGps": "No GPS data for this record",
       "center": "Site center"
     },
     "selfies": {
-      "title": "Selfies",
-      "open": "Selfie opens full size",
-      "checkIn": "Check-in selfie",
-      "checkOut": "Check-out selfie"
+      "title": "Selfies"
     },
     "timeline": "Timeline",
     "history": {
@@ -1557,13 +1542,6 @@
       "status": "Status",
       "record": "Record",
       "createdManually": "Created manually"
-    },
-    "seed": {
-      "absentReason": "No call or notice received",
-      "forgotReason": "Forgot to check out — confirmed by site manager",
-      "noteDistance": "Called the employee — says they parked at the depot across the road. Worth checking the gate camera.",
-      "noteMock": "Second mock-location alert this month from this device.",
-      "noteMissing": "Sent an SMS reminder, no reply yet."
     }
   },
   "Alerts": {

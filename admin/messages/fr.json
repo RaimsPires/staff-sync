@@ -1424,9 +1424,10 @@
       "app": "Autonome",
       "proxy": "Par {name}",
       "qr": "QR",
-      "admin": "Admin"
+      "admin": "Admin",
+      "proxyUnknown": "Pour un tiers"
     },
-    "offline": "Hors ligne · synchronisé à {time}",
+    "offline": "Synchronisé depuis le mode hors ligne",
     "approvedBy": "Approuvé · {name}",
     "diff": {
       "late": "+{span} de retard",
@@ -1440,28 +1441,20 @@
     "outside": "hors périmètre",
     "na": "n/a",
     "accuracy": {
-      "suspicious": "±1 m · trop précis, suspect",
+      "suspicious": "Suspecte · position simulée",
       "kiosk": "Borne fixe"
-    },
-    "devices": {
-      "tablet": "Tablette du site · Galaxy Tab A8",
-      "kiosk": "Borne QR · entrée A",
-      "web": "Console web"
     },
     "methodLong": {
       "app": "Autonome · appli mobile",
       "proxy": "Pour un tiers par {name}",
       "qr": "QR code · borne du site",
-      "admin": "Saisie admin par {name}"
+      "admin": "Saisie admin par {name}",
+      "proxyUnknown": "Pointage pour un tiers"
     },
-    "outdated": "obsolète",
     "facts": {
       "method": "Méthode",
       "accuracy": "Précision GPS",
-      "distanceIn": "Distance à l’arrivée",
-      "distanceOut": "Distance au départ",
-      "device": "Appareil",
-      "appVersion": "Version appli"
+      "distanceIn": "Distance à l’arrivée"
     },
     "flag": {
       "title": "Pointage signalé",
@@ -1481,13 +1474,8 @@
       "scheduledStart": "Début prévu",
       "checkedIn": "Arrivée · {method}",
       "flagged": "Signalé automatiquement",
-      "synced": "Synchronisé depuis le mode hors ligne",
-      "syncedDetail": "Horodatage d’origine conservé",
       "checkedOut": "Départ",
       "noCheckOut": "Fin prévue — aucun départ",
-      "reminderSent": "Relance envoyée",
-      "markedAbsent": "Marqué absent",
-      "markedAbsentDetail": "Aucun pointage 15 min après le début",
       "editedBy": "Modifié par {name}",
       "flagApproved": "Alerte approuvée",
       "fraudConfirmed": "Fraude confirmée",
@@ -1514,14 +1502,11 @@
     },
     "location": {
       "title": "Localisation et appareil",
-      "noGps": "Pas de GPS — saisie manuelle",
+      "noGps": "Aucune donnée GPS pour ce pointage",
       "center": "Centre du site"
     },
     "selfies": {
-      "title": "Selfies",
-      "open": "Aperçu plein écran du selfie",
-      "checkIn": "Selfie d’arrivée",
-      "checkOut": "Selfie de départ"
+      "title": "Selfies"
     },
     "timeline": "Chronologie",
     "history": {
@@ -1557,13 +1542,6 @@
       "status": "Statut",
       "record": "Pointage",
       "createdManually": "Créé manuellement"
-    },
-    "seed": {
-      "absentReason": "Aucun appel ni justificatif reçu",
-      "forgotReason": "Oubli de pointage, confirmé par le chef de site",
-      "noteDistance": "J’ai appelé l’employé : il dit s’être garé au dépôt en face. À vérifier avec la caméra du portail.",
-      "noteMock": "Deuxième alerte de localisation simulée ce mois-ci pour cet appareil.",
-      "noteMissing": "Relancé par SMS, pas de réponse."
     }
   },
   "Alerts": {

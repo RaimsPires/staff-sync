@@ -72,7 +72,7 @@ export function RecordsTable({ rows, hidden, columns, sort, onSort, selected, on
             const site = org.siteById(r.site);
             const flagged = isFlagged(r) || r.fraud;
             const method = methodOf({ ...r, date: day });
-            const edit = r.approved ? { by: t("approvedBy", { name: r.approved }), at: r.approvedAt ?? "" } : (r.edit ?? (r.proxyBy ? { by: r.proxyBy, at: "15 Oct" } : null));
+            const edit = r.approved ? { by: t("approvedBy", { name: r.approved }), at: r.approvedAt ?? "" } : (r.edit ?? (r.proxyBy ? { by: r.proxyBy, at: "" } : null));
             const isSelected = selected.has(r.id);
             return (
               <tr

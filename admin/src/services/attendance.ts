@@ -8,7 +8,7 @@ import { useData } from "@/store/data";
 import { useEmployees } from "@/store/employees";
 import { useLiveFeed } from "@/store/live-feed";
 import { useSites } from "@/store/sites";
-import type { AttendanceRecord, CheckMethod, JobKey, RecordStatus } from "@/types/domain";
+import type { AttendanceRecord, CheckMethod, FieldChange, HistoryEntry, JobKey, LatLng, RecordNote, RecordStatus } from "@/types/domain";
 import type { JobTitle } from "@/types/employee";
 
 interface ApiLiveRow {
@@ -91,7 +91,7 @@ export function instantFor(time: string, timeZone: string, at = new Date()): str
 }
 
 /** "23 Oct 10:42": the form the record drawer shows for when something was signed off. */
-function approvalLabel(iso: string | null | undefined, timeZone: string): string {
+export function approvalLabel(iso: string | null | undefined, timeZone: string): string {
   if (!iso) return "";
   const d = new Date(iso);
   const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone }).format(d);
@@ -332,6 +332,72 @@ export async function addRecordNote(id: number, body: string): Promise<void> {
   const ref = need(id);
   if (!ref.recordId) throw new Error("This row has no record to annotate");
   await api.post(`/attendance/${ref.recordId}/notes`, { body });
+}
+
+interface ApiEdit {
+  at: string;
+  by_name?: string | null;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  reason?: string | null;
+  approval?: boolean;
+}
+interface ApiRecordDetail {
+  record: ApiRecord & { in_accuracy_m?: number | null };
+  in_point: { lat: number; lng: number } | null;
+  out_point: { lat: number; lng: number } | null;
+  history: ApiEdit[];
+  notes: { id: string; author: string; body: string; created_at: string }[];
+  selfie_urls: string[];
+}
+
+/** What the server keeps about one record beyond its row: notes, edit history, the check-in and check-out points. */
+export interface RecordDetail {
+  notes: RecordNote[];
+  history: HistoryEntry[];
+  inPoint: LatLng | null;
+  outPoint: LatLng | null;
+  /** Signed links to the check-in and check-out selfies. */
+  selfies: string[];
+  /** GPS accuracy at check-in, in metres. */
+  accuracy: number | null;
+  /** Distance from the site at check-in, in metres. */
+  distance: number | null;
+}
+
+const EDIT_FIELDS: Record<string, FieldChange["field"]> = { check_in_at: "checkIn", check_out_at: "checkOut", status: "status" };
+
+/** The record's detail from the server; null for a row that has no record yet (nobody checked in). */
+export async function loadRecordDetail(id: number): Promise<RecordDetail | null> {
+  const ref = refs.get(id);
+  if (!ref?.recordId) return null;
+  const data = await api.get<ApiRecordDetail>(`/attendance/${ref.recordId}`);
+  const tz = useSites.getState().sites.find((s) => s.id === ref.siteId)?.timezone ?? "UTC";
+  const value = (field: FieldChange["field"], v: unknown): string => {
+    if (v === null || v === undefined || v === "") return "—";
+    if (field === "status") return STATUS[String(v)] ?? String(v);
+    return clockIn(String(v), tz);
+  };
+  const history = data.history
+    .filter((h) => !h.approval)
+    .map((h): HistoryEntry => ({
+      by: h.by_name ?? "—",
+      at: approvalLabel(h.at, tz),
+      reason: h.reason ?? "",
+      changes: Object.keys(h.after ?? {})
+        .filter((k) => EDIT_FIELDS[k])
+        .map((k) => ({ field: EDIT_FIELDS[k], from: value(EDIT_FIELDS[k], h.before?.[k]), to: value(EDIT_FIELDS[k], h.after?.[k]) }))
+        .filter((c) => c.from !== c.to),
+    }));
+  return {
+    notes: data.notes.map((n) => ({ by: n.author, at: approvalLabel(n.created_at, tz), text: n.body })),
+    history,
+    inPoint: data.in_point ? [data.in_point.lat, data.in_point.lng] : null,
+    outPoint: data.out_point ? [data.out_point.lat, data.out_point.lng] : null,
+    selfies: data.selfie_urls ?? [],
+    accuracy: data.record.in_accuracy_m ?? null,
+    distance: data.record.distance_m,
+  };
 }
 
 export async function deleteRecord(id: number, reason: string): Promise<void> {
