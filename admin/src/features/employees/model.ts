@@ -104,7 +104,7 @@ export function rowToEmployee(p: PreviewRow, org: Org): Employee {
   const branchId = org.branches.find((b) => b.name === p.branch)?.id ?? site?.branchId ?? org.branches[0]?.id ?? "";
   return {
     id: p.id, name: p.name, branchId, siteIds: site ? [site.id] : [], title: (p.title as JobTitle) || "cleaner", phone: p.phone || "—",
-    app: p.phone ? "invited" : "none", attendance: 0, status: "invited", access: "employee", contract: "cdi", startDate: new Date().toISOString().slice(0, 10), selfie: "inherit",
+    app: p.phone ? "invited" : "none", attendance: 0, status: "invited", contract: "cdi", startDate: new Date().toISOString().slice(0, 10), selfie: "inherit",
   };
 }
 

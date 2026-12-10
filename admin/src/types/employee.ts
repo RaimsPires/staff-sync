@@ -4,7 +4,6 @@ export type JobTitle =
 
 export type AppStatus = "installed" | "invited" | "none";
 export type EmployeeStatus = "active" | "invited" | "deactivated";
-export type AccessRole = "employee" | "teamLead" | "siteManager" | "branchManager" | "admin";
 export type Contract = "cdi" | "cdd" | "interim" | "intern" | "part";
 
 export interface Employee {
@@ -22,7 +21,6 @@ export interface Employee {
   /** Attendance rate this month, 0–100. */
   attendance: number;
   status: EmployeeStatus;
-  access: AccessRole;
   contract: Contract;
   startDate: string;
   selfie: "inherit" | "on" | "off";

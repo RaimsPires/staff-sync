@@ -14,8 +14,10 @@ import { useToast } from "@/components/ui/toast";
 import { JOB_TITLES } from "@/data/employees";
 import { commonCountry, isValidPhone } from "@/lib/countries";
 import { useOrg } from "@/lib/org";
+import { canAccess } from "@/lib/permissions";
 import { issueBadge } from "@/services/employee-profile";
 import { cn } from "@/lib/utils";
+import { useAccess } from "@/store/use-access";
 import { useEmployees } from "@/store/employees";
 import { useSeatLimit } from "@/store/plans";
 import type { Contract, Employee, EmployeeDraft, JobTitle } from "@/types/employee";
@@ -65,6 +67,7 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
   const org = useOrg();
   const t = useTranslations("Employees.form");
   const tTitles = useTranslations("Employees.titles");
+  const canSeeUsers = canAccess(useAccess().perms, "users");
   const toast = useToast();
   const employees = useEmployees((s) => s.employees);
   // New numbers start on the country most of the company's numbers belong to.
@@ -263,11 +266,15 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
             </div>
             <p className="m-0 text-[12.5px] text-text-3">
               {t.rich("accessElsewhere", {
-                link: (chunks) => (
-                  <Link href="/users" className="text-accent">
-                    {chunks}
-                  </Link>
-                ),
+                link: (chunks) =>
+                  canSeeUsers ? (
+                    // New tab, so unsaved edits in this form are kept.
+                    <Link href="/users" target="_blank" rel="noopener noreferrer" className="text-accent">
+                      {chunks}
+                    </Link>
+                  ) : (
+                    chunks
+                  ),
               })}
             </p>
           </section>

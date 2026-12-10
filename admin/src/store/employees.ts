@@ -31,7 +31,6 @@ const fromDraft = (d: EmployeeDraft, prev?: Employee): Employee => ({
   app: d.smartphone ? (prev?.app === "installed" ? "installed" : d.invite ? "invited" : "installed") : "none",
   attendance: prev?.attendance ?? 0,
   status: prev?.status ?? "invited",
-  access: prev?.access ?? "employee",
   contract: d.contract,
   startDate: d.startDate,
   selfie: d.selfie,

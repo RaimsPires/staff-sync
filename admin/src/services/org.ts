@@ -102,7 +102,7 @@ export function toEmployee(e: ApiEmployee): Employee {
   return {
     id: e.employee_no, name: e.full_name, branchId: e.branch_id, siteIds: e.site_ids, title: pick<JobTitle>(JOB_TITLES, e.job_title, "technician"),
     phone: e.phone ?? "—", email: e.email ?? undefined, app: e.has_smartphone ? pick(APP, e.app_status, "none") : "none", attendance: 0, status: pick(STATUS, e.status, "active"),
-    access: "employee", contract: pick(CONTRACTS, e.contract_type, "cdi"), startDate: e.start_date ?? "", selfie: e.require_selfie ? "on" : "inherit",
+    contract: pick(CONTRACTS, e.contract_type, "cdi"), startDate: e.start_date ?? "", selfie: e.require_selfie ? "on" : "inherit",
   };
 }
 

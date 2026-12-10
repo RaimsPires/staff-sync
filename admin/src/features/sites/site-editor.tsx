@@ -136,6 +136,8 @@ function Editor({ site }: { site: ManagedSite | null }) {
     if (!geofence) e.geo = f.shape === "circle" ? (f.center ? "radiusMin" : "placePin") : "finishShape";
     const acc = Number(f.minAccuracy);
     if (!(acc >= 5 && acc <= 500)) e.accuracy = "accuracyRange";
+    const br = f.breakMinutes.trim() === "" ? 0 : Number(f.breakMinutes);
+    if (!(Number.isInteger(br) && br >= 0 && br <= 480)) e.break = "breakRange";
     if (f.hoursEnd <= f.hoursStart) e.hours = "hoursOrder";
     return e;
   };
@@ -337,7 +339,10 @@ function Editor({ site }: { site: ManagedSite | null }) {
             <div className="grid grid-cols-3 gap-3">
               <label className={label}>{t("start")}<input type="time" value={f.hoursStart} onChange={(e) => set("hoursStart", e.target.value)} className={cn(input, "font-mono", err("hours") ? "border-bad-dot" : "border-border-strong")} /></label>
               <label className={label}>{t("end")}<input type="time" value={f.hoursEnd} onChange={(e) => set("hoursEnd", e.target.value)} className={cn(input, "font-mono", err("hours") ? "border-bad-dot" : "border-border-strong")} /></label>
-              <label className={label}>{t("break")}<input type="number" min={0} max={480} value={f.breakMinutes} onChange={(e) => set("breakMinutes", e.target.value)} className={cn(input, "border-border-strong")} /></label>
+              <label className={label}>{t("break")}
+                <input type="number" min={0} max={480} step={1} value={f.breakMinutes} onChange={(e) => set("breakMinutes", e.target.value)} aria-invalid={!!err("break")} className={cn(input, err("break") ? "border-bad-dot" : "border-border-strong")} />
+                {err("break") && <span className="text-[12.5px] font-normal text-bad">{err("break")}</span>}
+              </label>
             </div>
             {err("hours") && <span className="text-[12.5px] text-bad">{err("hours")}</span>}
             <h2 className="m-0 mt-1 text-[14.5px] font-semibold">{t("verification")}</h2>

@@ -161,6 +161,8 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Planner loads one fixed window; no live updates for schedules
 - [ ] Planner identifies people by name (two employees with the same name get confused)
 - [ ] Schedule form break pre-fill is computed when the form opens; if sites load later it stays at 30 (minor)
+- [ ] One-off (intervention) schedules send the site's default break with no break field on screen; pay deducts it
+- [ ] Clearing a break field saves 0 rather than 'no default'
 
 ### Dashboard, live board and attendance
 

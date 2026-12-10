@@ -1835,13 +1835,6 @@
       "jobTitle": "Poste",
       "startDate": "Date de début",
       "contract": "Type de contrat",
-      "accessRoles": {
-        "employee": "Employé",
-        "teamLead": "Chef d’équipe",
-        "siteManager": "Chef de site",
-        "branchManager": "Responsable d’agence",
-        "admin": "Admin"
-      },
       "contracts": {
         "cdi": "CDI",
         "cdd": "CDD",
@@ -1913,7 +1906,6 @@
       "justNow": "à l’instant",
       "by": "Par {name}",
       "newPin": "Nouveau PIN émis",
-      "role": "Rôle : {role}",
       "toasts": {
         "badge": "Nouveau badge et PIN générés",
         "failed": "La demande a échoué.",
@@ -2305,6 +2297,7 @@
         "placePin": "Placez l’épingle sur la carte pour définir le périmètre",
         "finishShape": "Dessinez au moins 3 points et terminez la forme",
         "accuracyRange": "Saisissez une valeur entre 5 et 500 m",
+        "breakRange": "Saisissez un nombre entier entre 0 et 480 minutes",
         "hoursOrder": "L’heure de fin doit être après l’heure de début"
       }
     },

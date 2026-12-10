@@ -1835,13 +1835,6 @@
       "jobTitle": "Job title",
       "startDate": "Start date",
       "contract": "Contract type",
-      "accessRoles": {
-        "employee": "Employee",
-        "teamLead": "Team lead",
-        "siteManager": "Site manager",
-        "branchManager": "Branch manager",
-        "admin": "Admin"
-      },
       "contracts": {
         "cdi": "Permanent (CDI)",
         "cdd": "Fixed-term (CDD)",
@@ -1913,7 +1906,6 @@
       "justNow": "just now",
       "by": "By {name}",
       "newPin": "New PIN issued",
-      "role": "Role: {role}",
       "toasts": {
         "badge": "New badge and PIN generated",
         "failed": "Couldn’t complete the request.",
@@ -2305,6 +2297,7 @@
         "placePin": "Place the pin on the map to define the geofence",
         "finishShape": "Draw at least 3 points and finish the shape",
         "accuracyRange": "Enter between 5 and 500 m",
+        "breakRange": "Enter a whole number between 0 and 480 minutes",
         "hoursOrder": "End time must be after start time"
       }
     },
