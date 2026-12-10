@@ -10,11 +10,12 @@ import { PhoneField } from "@/components/ui/phone-field";
 import { Switch } from "@/components/ui/switch";
 import { SelectField, TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
-import { JOB_TITLES, PLAN_LIMIT } from "@/data/employees";
+import { JOB_TITLES } from "@/data/employees";
 import { commonCountry, isValidPhone } from "@/lib/countries";
 import { useOrg } from "@/lib/org";
 import { cn } from "@/lib/utils";
 import { useEmployees } from "@/store/employees";
+import { useSeatLimit } from "@/store/plans";
 import type { AccessRole, Contract, Employee, EmployeeDraft, JobTitle, LeavePolicy } from "@/types/employee";
 import { useLeaveTypes } from "@/features/leave/use-leave-types";
 import { policyBalances } from "./model";
@@ -79,11 +80,13 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
   const [f, setF] = useState<Form>(() => initialForm(employee, policyBalances("std", leaveTypes.types)));
   const [tried, setTried] = useState(false);
   const locked = useLocked("org");
+  // The server's seat limit; unknown (billing not loaded or not permitted) means no limit banner.
+  const seatLimit = useSeatLimit();
 
   const isAdd = !employee;
   const count = employees.length;
-  const atLimit = isAdd && count >= PLAN_LIMIT;
-  const left = PLAN_LIMIT - count;
+  const atLimit = isAdd && seatLimit !== null && count >= seatLimit;
+  const left = seatLimit === null ? Infinity : seatLimit - count;
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setF((x) => ({ ...x, [key]: value }));
   const taken = employees.filter((e) => e.id !== employee?.id).map((e) => e.id);
   const autoId = `E-${1061 + count}`;
@@ -166,10 +169,10 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
     >
       <fieldset disabled={locked} className="m-0 flex min-w-0 flex-col border-0 p-0">
         <LockedHint locked={locked} className="mb-5" />
-        {isAdd && (atLimit || left <= 2) && (
+        {isAdd && seatLimit !== null && (atLimit || left <= 2) && (
           <div role="alert" className={cn("mb-5 flex items-start gap-2.5 rounded-[10px] px-3.5 py-3 text-[13px]", atLimit ? "bg-bad-bg text-bad" : "bg-warn-bg text-warn")}>
             <TriangleAlert size={16} className="mt-0.5 flex-none" />
-            {atLimit ? t("planFull", { limit: PLAN_LIMIT }) : t("planNear", { count: left, used: count, limit: PLAN_LIMIT })}
+            {atLimit ? t("planFull", { limit: seatLimit }) : t("planNear", { count: left, used: count, limit: seatLimit })}
           </div>
         )}
         {tried && errCount > 0 && (

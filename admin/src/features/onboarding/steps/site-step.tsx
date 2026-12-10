@@ -50,7 +50,7 @@ export function SiteStep() {
   return (
     <div className="flex flex-wrap overflow-hidden rounded-[14px] border border-border bg-surface shadow-card">
       <div className="box-border flex flex-[1_1_300px] flex-col gap-[18px] p-6">
-        <TextField label={t("name")} value={form.siteName} onChange={(e) => set("siteName", e.target.value)} placeholder="Part-Dieu Tower" error={error("siteName")} />
+        <TextField label={t("name")} value={form.siteName} onChange={(e) => set("siteName", e.target.value)} error={error("siteName")} />
 
         <div className="relative flex flex-col gap-1.5">
           <label htmlFor="site-address" className="text-[13px] font-medium">

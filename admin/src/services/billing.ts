@@ -36,7 +36,8 @@ export async function loadBilling(): Promise<{ hasBillingAccount: boolean }> {
   const limits = new Map(plans.map((p) => [p.key, p.seat_limit]));
   usePlans.setState((s) => ({
     plans: s.plans.map((p) => (limits.has(SERVER_PLAN[p.id]) ? { ...p, employeeCap: limits.get(SERVER_PLAN[p.id]) ?? p.employeeCap } : p)),
-    subscription: { ...s.subscription, planId: UI_PLAN[b.plan] ?? "starter", renewsOn: isoDay(b.current_period_end), trialEndsOn: b.plan === "trial" ? isoDay(b.trial_ends_at) : null, seatsUsed: b.seats_used },
+    // The server does not say which cycle is billed: keep the one chosen on screen, monthly by default.
+    subscription: { billing: s.subscription?.billing ?? "monthly", planId: UI_PLAN[b.plan] ?? "starter", renewsOn: isoDay(b.current_period_end), trialEndsOn: b.plan === "trial" ? isoDay(b.trial_ends_at) : null, seatsUsed: b.seats_used, seatLimit: b.seat_limit },
   }));
   return { hasBillingAccount: b.has_billing_account };
 }
@@ -46,7 +47,7 @@ export const isBillingUnavailable = (e: unknown): boolean => e instanceof ApiErr
 
 /** Start a checkout for a plan and send the browser to it. */
 export async function startCheckout(planId: PlanId, billing: BillingCycle): Promise<void> {
-  const seats = Math.max(usePlans.getState().subscription.seatsUsed, 1);
+  const seats = Math.max(usePlans.getState().subscription?.seatsUsed ?? 0, 1);
   const { url } = await api.post<{ url: string }>("/billing/checkout", { plan: SERVER_PLAN[planId], interval: billing === "yearly" ? "year" : "month", seats });
   window.location.assign(url);
 }

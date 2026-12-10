@@ -54,8 +54,8 @@ export function AccountStep() {
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <TextField label={t("fullName")} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Claire Vasseur" autoComplete="name" error={error("name")} />
-      <TextField label={t("workEmail")} type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="claire@batiplus.fr" autoComplete="email" error={error("email")} />
+      <TextField label={t("fullName")} value={form.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" error={error("name")} />
+      <TextField label={t("workEmail")} type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="name@company.com" autoComplete="email" error={error("email")} />
 
       <FieldShell label={t("password")} error={error("password")}>
         {({ id, invalid, describedBy }) => (

@@ -35,12 +35,10 @@
     "openFailed": "Couldn’t open this workspace."
   },
   "Invite": {
-    "companyMeta": "Construction · 198 employees · 5 sites",
     "invitedYou": "invited you to join the workspace",
-    "sent": "Branch manager · sent 13 Oct",
     "yourRole": "Your role",
     "roleName": "Site manager",
-    "p1": "View attendance for Part-Dieu Tower",
+    "p1": "View attendance for your sites",
     "p2": "Check in employees without a smartphone",
     "p3": "View leave requests for your site",
     "p4": "Approve leave or resolve fraud flags",
@@ -52,11 +50,11 @@
     "name": "Full name",
     "password": "Password",
     "passwordPlaceholder": "At least 8 characters",
-    "accept": "Accept and join Batiplus Group",
+    "accept": "Accept and join {company}",
     "joining": "Joining…",
     "legal": "By accepting, you agree to the",
     "terms": "Terms of Service",
-    "notYou": "Not Nadia?",
+    "notYou": "Not you?",
     "decline": "Decline invitation",
     "show": "Show password",
     "hide": "Hide password",
@@ -73,7 +71,7 @@
     },
     "expired": {
       "title": "This invitation has expired",
-      "description": "Invitations are valid for 7 days. Marc Olivier sent this one on 3 Oct. Ask for a new link to join.",
+      "description": "Invitations are valid for 7 days. Ask for a new link to join.",
       "primary": "Request a new invitation",
       "secondary": "Go to sign in"
     },
@@ -86,7 +84,7 @@
     "toasts": {
       "declined": "Invitation declined",
       "reported": "Reported to StaffSync security",
-      "requested": "Request sent to Marc Olivier",
+      "requested": "Request sent",
       "expiredLink": "This invitation has expired. Ask for a new one.",
       "invalidLink": "This invitation is no longer valid.",
       "failed": "Couldn’t accept the invitation. Try again.",
@@ -462,7 +460,6 @@
     "hide": "Hide password",
     "theme": "Toggle theme",
     "language": "Language",
-    "demo": "Prototype: password “staffsync” signs in · emails starting with “former” are deactivated · 5 wrong tries locks the account",
     "footer": {
       "copyright": "© 2026 StaffSync",
       "privacy": "Privacy",
@@ -487,7 +484,7 @@
     },
     "deactivated": {
       "title": "This account has been deactivated",
-      "description": "Access for {email} to Batiplus Group was removed by an administrator.",
+      "description": "Access for {email} was removed by an administrator.",
       "fallbackEmail": "this account",
       "contact": "Contact your admin",
       "other": "Use another account"
@@ -1115,7 +1112,7 @@
       "steps": {
         "company": {
           "title": "Create your company",
-          "description": "Batiplus Group · Construction · Europe/Paris"
+          "description": "Name, industry and time zone"
         },
         "site": {
           "title": "Add your first site",
@@ -4564,6 +4561,7 @@
     "title": "Couldn’t load {areas}.",
     "retry": "Retry",
     "locked": "Editing is off until this data loads.",
+    "loading": "Loading…",
     "areas": {
       "org": "the organization",
       "schedule": "the schedule",

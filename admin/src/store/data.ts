@@ -1,11 +1,10 @@
 import { create } from "zustand";
-import { HISTORY, RECORDS } from "@/data/records";
 import type { AttendanceRecord, HistoryEntry, RecordNote } from "@/types/domain";
 
 interface DataState {
-  /** Today's records (Thu 15 Oct). */
+  /** Today's records, from the live board. */
   today: AttendanceRecord[];
-  /** 1–14 Oct plus manual records. */
+  /** Past days' records. */
   history: AttendanceRecord[];
   /** "Needs attention" items already handled in this session. */
   handled: Record<string, true>;
@@ -24,12 +23,11 @@ const patchIn = (list: AttendanceRecord[], id: number, patch: Partial<Attendance
   list.map((r) => (r.id === id ? { ...r, ...patch } : r));
 
 /**
- * Session-wide mock data shared by all screens. Mutations stay in memory; the services layer
- * replaces this with API calls and cache invalidation once the backend is wired.
+ * Attendance shared by all screens. Empty until the services layer loads it from the API.
  */
 export const useData = create<DataState>((set) => ({
-  today: RECORDS,
-  history: HISTORY,
+  today: [],
+  history: [],
   handled: {},
   recordHistory: {},
   recordNotes: {},

@@ -8,7 +8,7 @@ import { notFound, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PointsMap, type MapPoint } from "@/components/map/points-map";
 import { Avatar } from "@/components/ui/misc";
-import { LockedHint, useLocked } from "@/components/load-lock";
+import { LockedHint, NotLoaded, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Switch } from "@/components/ui/switch";
@@ -43,7 +43,12 @@ export function SiteDetailScreen({ id }: { id: string }) {
   useHeadcounts();
   const site = useSites((s) => s.sites.find((x) => x.id === id));
   const { role, siteIds } = useAccess();
-  if (!site) notFound();
+  const orgLoaded = useLoaded("org");
+  if (!site) {
+    // "Not found" only once the sites have loaded; before that the site may simply not be here yet.
+    if (!orgLoaded) return <NotLoaded area="org" />;
+    notFound();
+  }
   const visible = role === "admin" || siteIds.includes(site.id);
   if (!visible) return <div className="p-8 text-center text-text-3">—</div>;
   return <Detail key={site.id} site={site} />;

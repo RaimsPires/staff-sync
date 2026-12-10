@@ -35,12 +35,10 @@
     "openFailed": "Impossible d’ouvrir cet espace."
   },
   "Invite": {
-    "companyMeta": "Construction · 198 employés · 5 sites",
     "invitedYou": "vous invite à rejoindre l’espace",
-    "sent": "Responsable d’agence · envoyée le 13 oct.",
     "yourRole": "Votre rôle",
     "roleName": "Chef de site",
-    "p1": "Voir les présences de Part-Dieu Tower",
+    "p1": "Voir les présences de vos sites",
     "p2": "Pointer pour les employés sans smartphone",
     "p3": "Voir les demandes de congé de votre site",
     "p4": "Approuver les congés ou traiter les fraudes",
@@ -52,11 +50,11 @@
     "name": "Nom complet",
     "password": "Mot de passe",
     "passwordPlaceholder": "8 caractères minimum",
-    "accept": "Accepter et rejoindre Batiplus Group",
+    "accept": "Accepter et rejoindre {company}",
     "joining": "Connexion…",
     "legal": "En acceptant, vous acceptez les",
     "terms": "Conditions d’utilisation",
-    "notYou": "Vous n’êtes pas Nadia ?",
+    "notYou": "Ce n’est pas vous ?",
     "decline": "Refuser l’invitation",
     "show": "Afficher",
     "hide": "Masquer",
@@ -73,7 +71,7 @@
     },
     "expired": {
       "title": "Cette invitation a expiré",
-      "description": "Les invitations sont valables 7 jours. Marc Olivier l’a envoyée le 3 oct. Demandez un nouveau lien.",
+      "description": "Les invitations sont valables 7 jours. Demandez un nouveau lien.",
       "primary": "Demander une nouvelle invitation",
       "secondary": "Aller à la connexion"
     },
@@ -86,7 +84,7 @@
     "toasts": {
       "declined": "Invitation refusée",
       "reported": "Signalé à la sécurité StaffSync",
-      "requested": "Demande envoyée à Marc Olivier",
+      "requested": "Demande envoyée",
       "expiredLink": "Cette invitation a expiré. Demandez-en une nouvelle.",
       "invalidLink": "Cette invitation n’est plus valide.",
       "failed": "Impossible d’accepter l’invitation. Réessayez.",
@@ -462,7 +460,6 @@
     "hide": "Masquer le mot de passe",
     "theme": "Changer le thème",
     "language": "Langue",
-    "demo": "Prototype : mot de passe « staffsync » · e-mails commençant par « former » désactivés · 5 échecs verrouillent le compte",
     "footer": {
       "copyright": "© 2026 StaffSync",
       "privacy": "Confidentialité",
@@ -487,7 +484,7 @@
     },
     "deactivated": {
       "title": "Ce compte a été désactivé",
-      "description": "L’accès de {email} à Batiplus Group a été retiré par un administrateur.",
+      "description": "L’accès de {email} a été retiré par un administrateur.",
       "fallbackEmail": "ce compte",
       "contact": "Contacter votre administrateur",
       "other": "Utiliser un autre compte"
@@ -1115,7 +1112,7 @@
       "steps": {
         "company": {
           "title": "Créer l’entreprise",
-          "description": "Batiplus Group · Construction · Europe/Paris"
+          "description": "Nom, secteur et fuseau horaire"
         },
         "site": {
           "title": "Ajouter votre premier site",
@@ -4564,6 +4561,7 @@
     "title": "Impossible de charger {areas}.",
     "retry": "Réessayer",
     "locked": "Modification impossible tant que ces données ne sont pas chargées.",
+    "loading": "Chargement…",
     "areas": {
       "org": "l’organisation",
       "schedule": "le planning",

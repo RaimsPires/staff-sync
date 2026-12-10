@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { EMPLOYEES } from "@/data/employees";
 import { useSyncError } from "@/store/sync-error";
 import type { Employee, EmployeeDraft, EmployeeStatus } from "@/types/employee";
 
@@ -38,7 +37,7 @@ const fromDraft = (d: EmployeeDraft, prev?: Employee): Employee => ({
 });
 
 export const useEmployees = create<EmployeesState>((set, get) => ({
-  employees: EMPLOYEES,
+  employees: [],
   upsert: async (draft, originalId) => {
     const remote = employeesRemote.current;
     const prev = originalId ? get().employees.find((e) => e.id === originalId) : undefined;

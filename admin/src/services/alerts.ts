@@ -1,4 +1,4 @@
-import { ESCALATION_ADMINS, type AlertItem, type AlertReason, type AlertRole, type AlertStatus, type AlertTab, type Severity } from "@/data/alerts";
+import type { AlertItem, AlertReason, AlertRole, AlertStatus, AlertTab, Severity } from "@/data/alerts";
 import { api } from "@/lib/api";
 import { clockIn, onFlagged } from "@/services/attendance";
 import { employeeNoOf } from "@/services/org";
@@ -135,4 +135,3 @@ export async function loadAssignees(): Promise<Assignee[]> {
 /** Run `fn` whenever a new flag is raised (live pushes). */
 export const onNewFlag = (fn: () => void) => onFlagged(fn);
 
-export { ESCALATION_ADMINS };

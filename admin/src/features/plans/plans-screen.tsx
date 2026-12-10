@@ -30,10 +30,13 @@ export function PlansScreen() {
   };
   const { plans, features, subscription } = usePlans();
   const current = useCurrentPlan();
-  const [billing, setBilling] = useState<BillingCycle>(subscription.billing);
+  const [billing, setBilling] = useState<BillingCycle>(subscription?.billing ?? "monthly");
+  const seatsUsed = subscription?.seatsUsed ?? 0;
+  // Until billing has loaded there is no current plan: every plan reads as a step up.
+  const dir = (p: Plan) => (current ? direction(current, p) : "up");
   const [target, setTarget] = useState<Plan | null>(null);
 
-  const visible = plans.filter((p) => p.active || p.id === current.id);
+  const visible = plans.filter((p) => p.active || p.id === current?.id);
   const name = (p: Plan) => localized(p.name, locale);
   const money = (n: number) => format.number(n, { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
   const capacity = (p: Plan) => (p.employeeCap === null ? t("unlimitedEmployees") : t("upTo", { count: p.employeeCap }));
@@ -45,14 +48,15 @@ export function PlansScreen() {
   const featureLabel = (id: string) => { const f = features.find((x) => x.id === id); return f ? localized(f.label, locale) : id; };
 
   const action = (p: Plan) => {
-    if (p.id === current.id && billing === subscription.billing) return { label: t("yourPlan"), disabled: true, onClick: () => {} };
-    if (p.id === current.id) return { label: t("switchBilling", { cycle: t(`cycles.${billing}`) }), disabled: false, onClick: () => setTarget(p) };
+    if (p.id === current?.id && billing === subscription?.billing) return { label: t("yourPlan"), disabled: true, onClick: () => {} };
+    if (p.id === current?.id) return { label: t("switchBilling", { cycle: t(`cycles.${billing}`) }), disabled: false, onClick: () => setTarget(p) };
     if (p.price === null) return { label: t("contactSales"), disabled: false, onClick: () => toast(t("salesToast")) };
-    if (tooSmall(p, subscription.seatsUsed)) return { label: t("tooMany"), disabled: true, onClick: () => {} };
-    return { label: t(direction(current, p) === "up" ? "upgrade" : "downgrade"), disabled: false, onClick: () => setTarget(p) };
+    if (tooSmall(p, seatsUsed)) return { label: t("tooMany"), disabled: true, onClick: () => {} };
+    return { label: t(dir(p) === "up" ? "upgrade" : "downgrade"), disabled: false, onClick: () => setTarget(p) };
   };
 
-  const pct = current.employeeCap ? Math.round((subscription.seatsUsed / current.employeeCap) * 100) : 0;
+  const cap = subscription?.seatLimit ?? current?.employeeCap ?? null;
+  const pct = cap ? Math.round((seatsUsed / cap) * 100) : 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -74,27 +78,27 @@ export function PlansScreen() {
         </div>
       </div>
 
-      <section className={cn(card, "flex flex-wrap items-center gap-x-6 gap-y-2 px-[18px] py-3.5")}>
+      {current && subscription && <section className={cn(card, "flex flex-wrap items-center gap-x-6 gap-y-2 px-[18px] py-3.5")}>
         <div>
           <div className="text-[12px] text-text-3">{t("currentPlan")}</div>
           <div className="text-[15px] font-semibold">{name(current)} · {t(subscription.billing)}</div>
         </div>
         <div className="min-w-[220px] flex-1">
-          <div className="mb-1 flex justify-between text-[12.5px]"><span className="font-medium">{current.employeeCap === null ? t("usageUnlimited", { used: subscription.seatsUsed }) : t("usage", { used: subscription.seatsUsed, cap: current.employeeCap })}</span></div>
-          {current.employeeCap !== null && (
-            <div className="h-2 overflow-hidden rounded bg-neutral-bg" role="progressbar" aria-valuenow={subscription.seatsUsed} aria-valuemax={current.employeeCap}>
+          <div className="mb-1 flex justify-between text-[12.5px]"><span className="font-medium">{cap === null ? t("usageUnlimited", { used: seatsUsed }) : t("usage", { used: seatsUsed, cap })}</span></div>
+          {cap !== null && (
+            <div className="h-2 overflow-hidden rounded bg-neutral-bg" role="progressbar" aria-valuenow={seatsUsed} aria-valuemax={cap}>
               <div className={cn("h-full", pct > 90 ? "bg-warn-dot" : "bg-accent")} style={{ width: `${Math.min(100, pct)}%` }} />
             </div>
           )}
         </div>
         {subscription.trialEndsOn && <div className="rounded-full bg-info-bg px-2.5 py-1 text-[12.5px] font-medium text-info">{t("trialEnds", { date: format.dateTime(new Date(subscription.trialEndsOn), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) })}</div>}
         {subscription.renewsOn && <div className="text-[12.5px] text-text-2">{t("renews", { date: format.dateTime(new Date(subscription.renewsOn), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) })}</div>}
-      </section>
+      </section>}
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3.5">
         {visible.map((p) => {
           const price = planPrice(p, billing);
-          const cur = p.id === current.id;
+          const cur = p.id === current?.id;
           const a = action(p);
           return (
             <div key={p.id} className={cn("relative flex flex-col gap-3 rounded-[14px] bg-surface px-[18px] py-5 shadow-card", cur ? "border-2 border-solid border-accent" : "border border-solid border-border")}>
@@ -132,13 +136,13 @@ export function PlansScreen() {
               <tr className="border-b border-border">
                 <th scope="col" className="w-[34%] px-[18px] py-3 text-[12px] font-semibold uppercase tracking-wide text-text-3">{t("feature")}</th>
                 {visible.map((p) => (
-                  <th key={p.id} scope="col" className={cn("px-3 py-3 text-center text-[13.5px] font-semibold", p.id === current.id && "bg-accent-soft text-accent")}>{name(p)}</th>
+                  <th key={p.id} scope="col" className={cn("px-3 py-3 text-center text-[13.5px] font-semibold", p.id === current?.id && "bg-accent-soft text-accent")}>{name(p)}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {GROUPS.map((g) => (
-                <GroupRows key={g} group={g} features={features.filter((f) => f.group === g)} plans={visible} currentId={current.id} cell={cell} locale={locale} title={t(`groups.${g}`)} />
+                <GroupRows key={g} group={g} features={features.filter((f) => f.group === g)} plans={visible} currentId={current?.id ?? ""} cell={cell} locale={locale} title={t(`groups.${g}`)} />
               ))}
             </tbody>
           </table>
@@ -147,7 +151,7 @@ export function PlansScreen() {
 
       <ConfirmDialog
         open={target !== null}
-        title={target ? (target.id === current.id ? t("confirm.billingTitle", { cycle: t(`cycles.${billing}`) }) : t(direction(current, target) === "up" ? "confirm.upgradeTitle" : "confirm.downgradeTitle", { plan: name(target) })) : ""}
+        title={target ? (target.id === current?.id ? t("confirm.billingTitle", { cycle: t(`cycles.${billing}`) }) : t(dir(target) === "up" ? "confirm.upgradeTitle" : "confirm.downgradeTitle", { plan: name(target) })) : ""}
         message={target ? (planPrice(target, billing) === null ? "" : t("confirm.message", { price: money(planPrice(target, billing) ?? 0), cycle: t(`cycles.${billing}`) })) : ""}
         cancelLabel={t("confirm.cancel")}
         okLabel={t("confirm.ok")}

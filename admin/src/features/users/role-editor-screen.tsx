@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLocked } from "@/components/load-lock";
+import { NotLoaded, useLocked } from "@/components/load-lock";
 import { EmptyState } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { useUsers } from "@/store/users";
@@ -21,6 +21,8 @@ export function RoleEditorScreen({ id, duplicate }: { id: string | null; duplica
   const locked = useLocked("users");
   const role = id ? roles.find((r) => r.id === id) ?? null : null;
   if (id && !role) {
+    // "Not found" only once the roles have loaded; before that the role may simply not be here yet.
+    if (locked) return <NotLoaded area="users" />;
     return <EmptyState title={t("editor.notFound")} action={<Link href={BACK}>{t("editor.back")}</Link>} />;
   }
   const mode: EditorMode = !role ? "create" : duplicate ? "duplicate" : role.builtIn ? "view" : "edit";

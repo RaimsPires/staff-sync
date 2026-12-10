@@ -57,10 +57,10 @@ interface Form {
 }
 
 /** A new site starts from the company-wide rules in Settings; existing sites keep their own values. */
-function initial(site: ManagedSite | null, defaults: SettingsValues, assigned: string[]): Form {
+function initial(site: ManagedSite | null, defaults: SettingsValues, assigned: string[], firstBranch: string): Form {
   const poly = site?.geofence.kind === "polygon";
   return {
-    name: site?.name ?? "", code: site?.code ?? "", codeTouched: !!site, branchId: site?.branchId ?? "lyon", timezone: site?.timezone ?? defaults.tz,
+    name: site?.name ?? "", code: site?.code ?? "", codeTouched: !!site, branchId: site?.branchId ?? firstBranch, timezone: site?.timezone ?? defaults.tz,
     address: site?.address ?? "", managers: site ? [...site.managers] : [], assigned, hoursStart: site?.hours.start ?? "08:00", hoursEnd: site?.hours.end ?? "16:00",
     breakMinutes: String(site?.hours.breakMinutes ?? 30), requireSelfie: site?.requireSelfie ?? defaults.selfie, requireQr: site?.requireQr ?? defaults.qr,
     registeredDeviceOnly: site?.registeredDeviceOnly ?? false, allowOffline: site?.allowOffline ?? defaults.offline, minAccuracy: String(site?.minAccuracy ?? defaults.gps), active: site?.active ?? true,
@@ -92,7 +92,7 @@ function Editor({ site }: { site: ManagedSite | null }) {
   const defaults = useSettings((s) => s.values);
   const locked = useLocked("org");
 
-  const [f, setF] = useState<Form>(() => initial(site, defaults, site ? employees.filter((e) => e.siteIds.includes(site.id)).map((e) => e.name) : []));
+  const [f, setF] = useState<Form>(() => initial(site, defaults, site ? employees.filter((e) => e.siteIds.includes(site.id)).map((e) => e.name) : [], branches.find((b) => !b.archived)?.id ?? ""));
   const [tried, setTried] = useState(false);
   const [satellite, setSatellite] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);

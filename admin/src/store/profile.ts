@@ -20,13 +20,9 @@ interface ProfileState {
 const row = (a: number, b: number, c: number): [boolean, boolean, boolean] => [!!a, !!b, !!c];
 
 export const useProfile = create<ProfileState>((set) => ({
-  details: { phone: "06 12 45 78 99", lang: "en", tz: "Europe/Paris" },
+  details: { phone: "", lang: "en", tz: "Europe/Paris" },
   notif: { fraud: row(1, 1, 1), noshow: row(1, 1, 0), miss: row(1, 0, 1), lvnew: row(1, 1, 1), lvdec: row(1, 0, 1), unc: row(1, 1, 1) },
-  sessions: [
-    { id: "s1", device: "Chrome · macOS", place: "Lyon", when: "now", current: true },
-    { id: "s2", device: "Safari · iPhone", place: "Lyon", when: "hours" },
-    { id: "s3", device: "Edge · Windows", place: "Paris", when: "days" },
-  ],
+  sessions: [],
   twoFactor: false,
   setDetails: (p) => set((s) => ({ details: { ...s.details, ...p } })),
   setNotif: (event, channel) => set((s) => ({ notif: { ...s.notif, [event]: s.notif[event].map((x, i) => (i === channel ? !x : x)) as [boolean, boolean, boolean] } })),

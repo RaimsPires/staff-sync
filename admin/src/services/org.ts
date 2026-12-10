@@ -2,11 +2,7 @@ import { JOB_TITLES } from "@/data/employees";
 import { api } from "@/lib/api";
 import { polygonAreaM2 } from "@/lib/geo";
 import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
-import { useData } from "@/store/data";
 import { employeesRemote, useEmployees } from "@/store/employees";
-import { useLeave } from "@/store/leave";
-import { useSchedule } from "@/store/schedule";
-import { useUsers } from "@/store/users";
 import { sitesRemote, useSites } from "@/store/sites";
 import type { Geofence, LatLng } from "@/types/domain";
 import type { AppStatus, Contract, Employee, EmployeeDraft, EmployeeStatus, JobTitle } from "@/types/employee";
@@ -319,15 +315,4 @@ export function installOrgRemotes(): void {
     },
     reload: loadOrg,
   };
-}
-
-/**
- * Empty the demo data of modules that are not on the API yet. It points at the demo company's site ids, which
- * no longer exist once the real org is loaded.
- */
-export function clearDemoData(): void {
-  useData.setState({ today: [], history: [] });
-  useLeave.setState({ requests: [] });
-  useSchedule.setState({ shifts: [], interventions: [], dirty: {} });
-  useUsers.setState({ users: [], roles: [] });
 }

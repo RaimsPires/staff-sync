@@ -21,7 +21,7 @@ export type PreviewState = "default" | "loading" | "wrong" | "locked" | "deactiv
 type Outcome = "wrong" | "deactivated" | "locked" | null;
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
-const PREVIEW_EMAIL = "claire@batiplus.fr";
+const PREVIEW_EMAIL = "name@example.com";
 
 const inputClass = (bad: boolean) =>
   cn(
@@ -44,7 +44,7 @@ export function SignInForm({ previewState = "default" }: { previewState?: Previe
   );
 
   const [email, setEmail] = useState(
-    previewState === "deactivated" ? "former.lucas@batiplus.fr" : previewState === "default" || previewState === "offline" ? "" : PREVIEW_EMAIL,
+    previewState === "deactivated" ? "former.employee@example.com" : previewState === "default" || previewState === "offline" ? "" : PREVIEW_EMAIL,
   );
   const [password, setPassword] = useState(previewState === "loading" ? "staffsync" : "");
   const [remember, setRemember] = useState(true);
@@ -350,8 +350,6 @@ export function SignInForm({ previewState = "default" }: { previewState?: Previe
           {t("create")}
         </a>
       </p>
-
-      <p className="m-0 rounded-lg bg-surface-2 px-3 py-2 text-center text-[12px] text-text-3">{t("demo")}</p>
     </div>
   );
 }

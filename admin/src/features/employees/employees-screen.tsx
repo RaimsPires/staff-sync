@@ -11,12 +11,13 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Chip } from "@/components/ui/chip";
 import { Popover } from "@/components/ui/popover";
 import { useToast } from "@/components/ui/toast";
-import { JOB_TITLES, PLAN_LIMIT } from "@/data/employees";
+import { JOB_TITLES } from "@/data/employees";
 import { useOrg } from "@/lib/org";
 import { exportCsv } from "@/lib/export";
 import { cn } from "@/lib/utils";
 import { useAccess } from "@/store/use-access";
 import { useEmployees } from "@/store/employees";
+import { useSeatLimit } from "@/store/plans";
 import { inviteEmployee, resetDevice } from "@/services/employee-profile";
 import type { Employee } from "@/types/employee";
 import { EmployeeFormDrawer } from "./employee-form-drawer";
@@ -42,6 +43,7 @@ export function EmployeesScreen() {
 
   const canManage = perms.admin || perms.edit;
   const locked = useLocked("org");
+  const seatLimit = useSeatLimit();
   const visible = useMemo(() => filterEmployees(employees, filters, siteIds), [employees, filters, siteIds]);
   const scoped = employees.filter((e) => e.siteIds.some((s) => siteIds.includes(s)));
   const sitesAvailable = siteIds.filter((id) => filters.branch === "all" || org.branches.find((b) => b.id === filters.branch)?.siteIds.includes(id));
@@ -67,7 +69,7 @@ export function EmployeesScreen() {
           <h1 className="m-0 text-2xl font-semibold tracking-tight">{t("title")}</h1>
           <div className="mt-1 text-[13.5px] text-text-2">
             {t("subtitle", { total: scoped.length, active: scoped.filter((e) => e.status === "active").length, invited: scoped.filter((e) => e.status === "invited").length })}
-            {perms.admin && <span className="text-text-3"> · {t("planUsage", { used: employees.length, limit: PLAN_LIMIT })}</span>}
+            {perms.admin && seatLimit !== null && <span className="text-text-3"> · {t("planUsage", { used: employees.length, limit: seatLimit })}</span>}
           </div>
           {canManage && <LockedHint locked={locked} className="mt-1.5" />}
         </div>

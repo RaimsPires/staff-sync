@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { RecordMap } from "@/components/map/record-map";
 import { Avatar } from "@/components/ui/misc";
-import { FENCE_RADIUS, type AlertItem, type RejectOutcome } from "@/data/alerts";
+import type { AlertItem, RejectOutcome } from "@/data/alerts";
 import type { Assignee } from "@/services/alerts";
 import { useOrg } from "@/lib/org";
-import { offsetMeters } from "@/lib/geo";
+import { geofenceMetrics, offsetMeters } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 import { REASON_TONE, STATUS_STYLE, useAlertWhen } from "./shared";
 
@@ -40,7 +40,8 @@ function DetailBody({ item, assignees, onResolve, onNote, onEscalate, onContact 
   const [escTo, setEscTo] = useState(assignees[0]?.id ?? "");
 
   const site = org.siteById(item.site);
-  const fence = site.geofence.kind === "circle" ? site.geofence.radius : (FENCE_RADIUS[item.site] ?? 0);
+  // A polygon fence counts as the circle of the same area.
+  const fence = Math.round(geofenceMetrics(site.geofence, site.position).radius);
   const hasPosition = item.tab !== "unc";
   const isIntervention = item.tab === "unc";
   const title = item.title ?? (isIntervention ? tItems(`${item.id}.title`) : item.name);

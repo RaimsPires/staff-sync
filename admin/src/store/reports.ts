@@ -1,16 +1,6 @@
 import { create } from "zustand";
-import { defaultConfig } from "@/features/reports/model";
 import { useSyncError } from "@/store/sync-error";
 import type { ReportConfig, ReportSchedule, SavedReport } from "@/types/reports";
-
-const seed = (id: string, name: string, cfg: Partial<ReportConfig> & Pick<ReportConfig, "type">, schedule: ReportSchedule | null, delivery: SavedReport["delivery"]): SavedReport => ({
-  ...defaultConfig(cfg.type), ...cfg, id, name, schedule, delivery,
-});
-
-const SEED: SavedReport[] = [
-  seed("r1", "Weekly lateness", { type: "lateness", range: "7" }, { freq: "weekly", day: "monday", time: "08:00", recipients: ["manager@example.com"], format: "pdf", on: true }, { kind: "never" }),
-  seed("r2", "Monthly timesheets – all sites", { type: "timesheet", range: "last" }, null, { kind: "never" }),
-];
 
 /** Persistence behind the store, installed once the user is signed in (see `services/reports`). */
 export interface ReportsRemote {
@@ -40,7 +30,7 @@ interface ReportsState {
 }
 
 export const useReports = create<ReportsState>((set, get) => ({
-  saved: SEED,
+  saved: [],
   create: async (name, cfg, schedule = null, delivery = { kind: "never" }) => {
     const remote = reportsRemote.current;
     if (remote) return remote.create(name, cfg, schedule);

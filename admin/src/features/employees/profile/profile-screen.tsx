@@ -9,7 +9,7 @@ import { Avatar, EmptyState } from "@/components/ui/misc";
 import { Chip } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Popover } from "@/components/ui/popover";
-import { LockedHint, useLocked } from "@/components/load-lock";
+import { LockedHint, NotLoaded, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useOrg } from "@/lib/org";
@@ -31,7 +31,12 @@ type Tab = (typeof TABS)[number];
 export function EmployeeProfileScreen({ id }: { id: string }) {
   const employee = useEmployees((s) => s.employees.find((e) => e.id === id));
   const { siteIds } = useAccess();
-  if (!employee) notFound();
+  const orgLocked = useLocked("org");
+  if (!employee) {
+    // "Not found" only once the employees have loaded; before that the employee may simply not be here yet.
+    if (orgLocked) return <NotLoaded area="org" />;
+    notFound();
+  }
   // Employees outside the current scope are not reachable, even by URL.
   if (!employee.siteIds.some((s) => siteIds.includes(s))) return <OutOfScope />;
   return <Profile key={employee.id} id={employee.id} />;

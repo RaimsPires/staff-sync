@@ -64,8 +64,3 @@ export interface AlertItem {
   description?: string;
   resolutionNote?: string;
 }
-
-/** Geofence radius used to decide whether a check-in was outside (meters, per site). */
-export const FENCE_RADIUS: Record<string, number> = { pd: 150, cf: 180, sd: 200, rl: 200, pv: 160 };
-
-export const ESCALATION_ADMINS = ["Nadia Koné", "Julien Roche", "Marc Olivier"];

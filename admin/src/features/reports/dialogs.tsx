@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import type { ExportKind, Frequency, ReportConfig, ReportSchedule } from "@/types/reports";
 import { EMAIL, EXPORT_KINDS, FREQUENCIES, MONTH_DAYS, WEEKDAYS } from "./model";
 import { useEmployees } from "@/store/employees";
+import { useAccess } from "@/store/use-access";
 
 const chip = (on: boolean) => cn("h-[30px] rounded-full border border-solid px-3 text-[12.5px] font-medium", on ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text-2");
 const seg = (on: boolean) => cn("h-[34px] flex-1 border-0 text-[13px]", on ? "bg-accent text-white" : "bg-surface text-text-2");
@@ -82,7 +83,9 @@ export function ScheduleDialog({ reportName, existing, onSave, onRemove, onClose
   const tFreq = useTranslations("Reports.schedule.freqs");
   const tFmt = useTranslations("Reports.export.formats");
   const [name, setName] = useState("");
-  const [d, setD] = useState<ReportSchedule>(existing ?? { freq: "weekly", day: "monday", time: "08:00", recipients: ["claire.vasseur@staffsync.io"], format: "pdf", on: true });
+  const { me } = useAccess();
+  // A new schedule goes to the signed-in user, when their account has an email.
+  const [d, setD] = useState<ReportSchedule>(existing ?? { freq: "weekly", day: "monday", time: "08:00", recipients: EMAIL.test(me.email) ? [me.email] : [], format: "pdf", on: true });
   const [email, setEmail] = useState("");
   const [tried, setTried] = useState(false);
   const [emailTried, setEmailTried] = useState(false);

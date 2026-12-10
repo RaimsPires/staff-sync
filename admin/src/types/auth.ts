@@ -48,9 +48,3 @@ export type AdminPage =
   | "chat"
   | "settings"
   | "profile";
-
-/** The signed-in person as shown in menus. */
-export interface Identity {
-  name: string;
-  email: string;
-}

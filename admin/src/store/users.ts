@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { SEED_ROLES, SEED_USERS } from "@/data/users";
 import { SCOPE_KIND } from "@/lib/access-catalog";
 import { useSyncError } from "@/store/sync-error";
 import type { AccessRole, DashboardUser, RoleDraft } from "@/types/users";
@@ -42,8 +41,8 @@ interface UsersState {
 const titleCase = (s: string) => s.replace(/[._]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 export const useUsers = create<UsersState>((set) => ({
-  users: SEED_USERS,
-  roles: SEED_ROLES,
+  users: [],
+  roles: [],
   invite: async (email, roleId, scope) => {
     const remote = usersRemote.current;
     if (remote) return remote.invite(email, roleId, scope);

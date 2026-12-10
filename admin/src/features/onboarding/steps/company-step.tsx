@@ -60,7 +60,7 @@ export function CompanyStep() {
         </div>
       </div>
 
-      <TextField label={t("name")} value={form.company} onChange={(e) => set("company", e.target.value)} placeholder="Batiplus Group" error={error("company")} />
+      <TextField label={t("name")} value={form.company} onChange={(e) => set("company", e.target.value)} error={error("company")} />
 
       <SelectField label={t("industry")} value={form.industry} onChange={(e) => set("industry", e.target.value)} error={error("industry")}>
         <option value="">{t("industryPlaceholder")}</option>

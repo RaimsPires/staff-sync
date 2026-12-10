@@ -19,7 +19,6 @@ import { useSettings } from "@/store/settings";
 
 const card = "flex flex-col gap-3 rounded-xl border border-border bg-surface p-[16px_18px] shadow-card";
 const COVERAGE = { good: "bg-ok-bg text-ok", tight: "bg-warn-bg text-warn", short: "bg-bad-bg text-bad" } as const;
-const MANAGERS: Record<string, string> = { pd: "Nadia Koné", cf: "Julien Roche", sd: "Marc Olivier", rl: "Marc Olivier", pv: "Sarah Benoît" };
 
 /** Side panel for one leave request: balance, team coverage, affected shifts, approval trail and the decision. */
 export function LeaveDrawer({ requestId, onClose }: { requestId: string | null; onClose: () => void }) {
@@ -111,10 +110,10 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
   const trail = [
     { tone: "ok" as const, mark: "✓", who: r.name, action: t("trail.submitted"), role: t("trail.employee"), when: leaveFormat.submitted(r.submitted), comment: "" },
     ...(oneLevel ? [] : [r.stage === "site"
-      ? { tone: "warn" as const, mark: "2", who: MANAGERS[r.site], action: t("trail.awaitingRecommendation"), role: t("trail.siteManager"), when: t("trail.currentStep"), comment: "" }
-      : { tone: "ok" as const, mark: "✓", who: MANAGERS[r.site], action: t("trail.recommended"), role: t("trail.siteManager"), when: format.dateTime(new Date(parseIso(r.submitted) + DAY_MS), { day: "numeric", month: "short" }), comment: r.type === "sick" ? t("trail.sickComment") : t("trail.okComment") }]),
+      ? { tone: "warn" as const, mark: "2", who: org.managerOf(r.site), action: t("trail.awaitingRecommendation"), role: t("trail.siteManager"), when: t("trail.currentStep"), comment: "" }
+      : { tone: "ok" as const, mark: "✓", who: org.managerOf(r.site), action: t("trail.recommended"), role: t("trail.siteManager"), when: format.dateTime(new Date(parseIso(r.submitted) + DAY_MS), { day: "numeric", month: "short" }), comment: r.type === "sick" ? t("trail.sickComment") : t("trail.okComment") }]),
     ...(r.status === "approved" ? [{ tone: "ok" as const, mark: "✓", who: r.stageBy ?? "", action: t("trail.approved"), role: "HR", when: r.log.length ? t("trail.justNow") : t("trail.decided"), comment: "" }]
-      : r.status === "rejected" ? [{ tone: "bad" as const, mark: "×", who: r.stageBy ?? "Claire Vasseur", action: t("trail.rejected"), role: "HR", when: r.log.length ? t("trail.justNow") : t("trail.decided"), comment: r.rejection ?? "" }]
+      : r.status === "rejected" ? [{ tone: "bad" as const, mark: "×", who: r.stageBy ?? "", action: t("trail.rejected"), role: "HR", when: r.log.length ? t("trail.justNow") : t("trail.decided"), comment: r.rejection ?? "" }]
       : r.status === "cancelled" ? [{ tone: "neutral" as const, mark: "–", who: first, action: t("trail.cancelled"), role: t("trail.employee"), when: "", comment: "" }]
       : [{ tone: r.stage === "chg" ? ("orange" as const) : ("info" as const), mark: r.stage === "chg" ? "!" : "3", who: "HR", action: t("trail.awaitingDecision"), role: t("trail.hrTeam"), when: r.stage === "site" ? t("trail.nextStep") : t("trail.currentStep"), comment: "" }]),
     ...r.log.map((l) => ({ tone: (l.kind === "approve" ? "ok" : l.kind === "changes" ? "orange" : l.kind === "reject" ? "bad" : "neutral") as "ok" | "orange" | "bad" | "neutral", mark: { approve: "✓", reject: "×", changes: "!", cancel: "–" }[l.kind], who: l.who, action: t(`trail.log.${l.kind}`), role: "HR", when: t("trail.justNow"), comment: l.comment })),

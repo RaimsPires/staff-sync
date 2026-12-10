@@ -2,7 +2,7 @@ import { api, ApiError } from "@/lib/api";
 import { markSignedIn, markSignedOut } from "@/lib/auth-cookie";
 import { canLoadUsers } from "@/lib/permissions";
 import { defaultScope } from "@/lib/scope";
-import { clearDemoData, installOrgRemotes, loadOrg } from "@/services/org";
+import { installOrgRemotes, loadOrg } from "@/services/org";
 import { installLeaveRemote, loadLeave, loadLeaveTypes } from "@/services/leave";
 import { loadBilling } from "@/services/billing";
 import { hydrateProfile, loadSessions } from "@/services/profile";
@@ -67,7 +67,6 @@ export async function loadMe(): Promise<Me> {
     const { role, scope, grant } = accessFromMe(me);
     useSession.getState().hydrate(role, scope, grant);
     installOrgRemotes();
-    clearDemoData();
     await track("org", loadOrg);
     installScheduleRemote();
     if (me.permissions.includes("schedules.view")) await track("schedule", loadSchedule);

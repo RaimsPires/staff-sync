@@ -11,10 +11,11 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
 import { SelectField, TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
-import { ADMIN_POOL, TIMEZONES_EU } from "@/data/sites";
+import { TIMEZONES_EU } from "@/data/sites";
 import { cn } from "@/lib/utils";
 import { useAccess } from "@/store/use-access";
 import { useSites } from "@/store/sites";
+import { useUsers } from "@/store/users";
 import type { ManagedBranch, ManagedSite } from "@/types/site";
 
 const card = "rounded-xl border border-border bg-surface shadow-card";
@@ -32,7 +33,7 @@ export function BranchesScreen() {
   const branches = useSites((s) => s.branches);
   const allSites = useSites((s) => s.sites);
   const restoreBranch = useSites((s) => s.restoreBranch);
-  const [selectedId, setSelectedId] = useState<string | null>("lyon");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [editing, setEditing] = useState<ManagedBranch | "new" | null>(null);
@@ -46,7 +47,9 @@ export function BranchesScreen() {
   const q = query.trim().toLowerCase();
   const matches = (b: ManagedBranch) => !q || b.name.toLowerCase().includes(q) || activeSites(b).some((s) => s.name.toLowerCase().includes(q));
   const list = active.filter(matches);
-  const current = branches.find((b) => b.id === selectedId) ?? null;
+  // Until one is picked, the first active branch is shown.
+  const shownId = selectedId ?? active[0]?.id ?? null;
+  const current = branches.find((b) => b.id === shownId) ?? null;
   const totalEmployees = active.reduce((a, b) => a + sum(activeSites(b), "employees"), 0);
   const totalSites = active.reduce((a, b) => a + activeSites(b).length, 0);
 
@@ -65,7 +68,7 @@ export function BranchesScreen() {
           <ul className="m-0 list-none p-1.5">
             {list.map((b) => {
               const sites = activeSites(b);
-              const on = selectedId === b.id;
+              const on = shownId === b.id;
               const shown = q ? sites.filter((s) => s.name.toLowerCase().includes(q) || b.name.toLowerCase().includes(q)) : on ? sites : [];
               return (
                 <li key={b.id}>
@@ -86,7 +89,7 @@ export function BranchesScreen() {
                 {archivedOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />} {t("archived", { count: archived.length })}
               </button>
               {archivedOpen && archived.map((b) => (
-                <button key={b.id} onClick={() => setSelectedId(b.id)} className={cn("flex w-full items-center gap-2.5 rounded-lg border-0 px-2.5 py-2 text-left", selectedId === b.id ? "bg-accent-soft" : "bg-transparent hover:bg-hover")}>
+                <button key={b.id} onClick={() => setSelectedId(b.id)} className={cn("flex w-full items-center gap-2.5 rounded-lg border-0 px-2.5 py-2 text-left", shownId === b.id ? "bg-accent-soft" : "bg-transparent hover:bg-hover")}>
                   <Archive size={14} className="text-text-3" /><span className="text-[13px] text-text-2">{b.name}</span><span className="ml-auto text-[12px] text-text-3">{b.code}</span>
                 </button>
               ))}
@@ -179,6 +182,7 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
   const tb = useTranslations("Sites.branches");
   const toast = useToast();
   const branches = useSites((s) => s.branches);
+  const users = useUsers((s) => s.users);
   const saveBranch = useSites((s) => s.saveBranch);
   const isNew = target === "new";
   const [d, setD] = useState<ManagedBranch>(() => (target === "new" ? { id: "", name: "", code: "", address: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, admins: [], holidays: "fr", workflow: "default", rate: 0, archived: false } : { ...target, admins: [...target.admins] }));
@@ -222,7 +226,7 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium">{t("admins")}</span>
           <div className="flex flex-wrap gap-1.5">
-            {ADMIN_POOL.map((n) => { const on = d.admins.includes(n); return <button key={n} type="button" aria-pressed={on} onClick={() => setD({ ...d, admins: on ? d.admins.filter((x) => x !== n) : [...d.admins, n] })} className={cn("h-8 rounded-full border border-solid px-3 text-[12.5px] font-medium", on ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text-2")}>{n}</button>; })}
+            {[...new Set([...users.filter((u) => u.status !== "revoked").map((u) => u.name), ...d.admins])].map((n) => { const on = d.admins.includes(n); return <button key={n} type="button" aria-pressed={on} onClick={() => setD({ ...d, admins: on ? d.admins.filter((x) => x !== n) : [...d.admins, n] })} className={cn("h-8 rounded-full border border-solid px-3 text-[12.5px] font-medium", on ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text-2")}>{n}</button>; })}
           </div>
         </div>
         <SelectField label={t("holidays")} value={d.holidays} onChange={(e) => setD({ ...d, holidays: e.target.value as ManagedBranch["holidays"] })} hint={tb(`holidays.${d.holidays}.count`)}>{HOLIDAYS.map((h) => <option key={h} value={h}>{tb(`holidays.${h}.name`)}</option>)}</SelectField>

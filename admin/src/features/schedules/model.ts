@@ -83,12 +83,6 @@ export const DAY_START = 360;
 export const DAY_END = 1260;
 export const TRACK_WIDTH = ((DAY_END - DAY_START) / 60) * PX_PER_HOUR;
 
-export function initialShifts(): Shift[] {
-  return [];
-}
-
-export const INITIAL_INTERVENTIONS: OpenIntervention[] = [];
-
 export type Conflict = { kind: "leave"; emp: string } | { kind: "overlap"; site: string; from: number; to: number };
 
 /** Leave and double-booking conflicts for every assigned shift. */

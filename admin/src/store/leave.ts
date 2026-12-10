@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { LEAVE_REQUESTS } from "@/data/leave";
 import { useSyncError } from "@/store/sync-error";
 import type { LeaveLogEntry, LeaveRequest, LeaveStatus } from "@/types/leave";
 
@@ -41,7 +40,7 @@ const RESULT: Record<Decision, { status?: LeaveStatus; stage: LeaveRequest["stag
 };
 
 export const useLeave = create<LeaveState>((set) => ({
-  requests: LEAVE_REQUESTS,
+  requests: [],
   balances: {},
   holidays: {},
   decide: (ids, decision, actor, comment = "") => {
