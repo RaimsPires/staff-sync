@@ -44,7 +44,6 @@
     "p4": "Approuver les congés ou traiter les fraudes",
     "title": "Accepter l’invitation",
     "subtitle": "Créez vos identifiants pour gérer votre site.",
-    "orPassword": "ou choisissez un mot de passe",
     "email": "E-mail",
     "name": "Nom complet",
     "password": "Mot de passe",
@@ -53,8 +52,6 @@
     "joining": "Connexion…",
     "legal": "En acceptant, vous acceptez les",
     "terms": "Conditions d’utilisation",
-    "notYou": "Ce n’est pas vous ?",
-    "decline": "Refuser l’invitation",
     "show": "Afficher",
     "hide": "Masquer",
     "errors": {
@@ -71,23 +68,17 @@
     "expired": {
       "title": "Cette invitation a expiré",
       "description": "Les invitations sont valables 7 jours. Demandez un nouveau lien.",
-      "primary": "Demander une nouvelle invitation",
-      "secondary": "Aller à la connexion"
+      "signIn": "Aller à la connexion"
     },
     "used": {
       "title": "Cette invitation a déjà été utilisée",
       "description": "Cette invitation a déjà été acceptée. Si c’était vous, connectez-vous avec le même e-mail.",
-      "primary": "Se connecter",
-      "secondary": "Ce n’était pas moi"
+      "signIn": "Se connecter"
     },
     "toasts": {
-      "declined": "Invitation refusée",
-      "reported": "Signalé à la sécurité StaffSync",
-      "requested": "Demande envoyée",
       "expiredLink": "Cette invitation a expiré. Demandez-en une nouvelle.",
       "invalidLink": "Cette invitation n’est plus valide.",
-      "failed": "Impossible d’accepter l’invitation. Réessayez.",
-      "ssoUnavailable": "La connexion unique n’est pas encore disponible."
+      "failed": "Impossible d’accepter l’invitation. Réessayez."
     },
     "allowedScope": "Accès défini par votre administrateur"
   },
@@ -100,9 +91,6 @@
     },
     "progress": "Étape {step} sur {total} · {label}",
     "complete": "Configuration terminée",
-    "saveLater": "Enregistrer et continuer plus tard",
-    "savedLater": "Progression enregistrée. Nous avons envoyé un lien de reprise à {email}.",
-    "you": "vous",
     "eyebrow": "ÉTAPE {step} / {total}",
     "summary": "{count, plural, one {Corrigez # champ pour continuer.} other {Corrigez # champs pour continuer.}}",
     "nav": {
@@ -339,21 +327,15 @@
       "checklist": {
         "app": {
           "title": "Télécharger l’application mobile",
-          "description": "Envoyez aux employés les liens iOS et Android par SMS",
-          "action": "Envoyer les liens",
-          "toast": "Liens de téléchargement envoyés"
+          "description": "Envoyez aux employés les liens iOS et Android par SMS"
         },
         "managers": {
           "title": "Inviter les chefs de site",
-          "description": "Ils peuvent pointer pour les employés sans smartphone",
-          "action": "Inviter",
-          "toast": "Invitation envoyée"
+          "description": "Ils peuvent pointer pour les employés sans smartphone"
         },
         "schedules": {
           "title": "Créer des plannings",
-          "description": "Affectez des employés à {site} avec des horaires récurrents ou des interventions ponctuelles",
-          "action": "Ouvrir le planning",
-          "toast": "Le planning s’ouvre dans le tableau de bord"
+          "description": "Affectez des employés à {site} avec des horaires récurrents ou des interventions ponctuelles"
         }
       },
       "goDashboard": "Aller au tableau de bord"
@@ -485,7 +467,6 @@
       "title": "Ce compte a été désactivé",
       "description": "L’accès de {email} a été retiré par un administrateur.",
       "fallbackEmail": "ce compte",
-      "contact": "Contacter votre administrateur",
       "other": "Utiliser un autre compte"
     },
     "offline": {
@@ -502,7 +483,6 @@
       "redirecting": "Redirection vers {provider}…",
       "resetSent": "Lien de réinitialisation envoyé à {email}",
       "yourEmail": "votre e-mail",
-      "adminNotified": "Demande envoyée à l’administrateur",
       "failed": "Impossible d’envoyer l’e-mail. Réessayez.",
       "offline": "Serveur injoignable. Vérifiez votre connexion.",
       "unverified": "Vérifiez d’abord votre e-mail — consultez votre boîte de réception.",
@@ -1123,20 +1103,8 @@
           "description": "Envoyez les liens iOS et Android par SMS"
         }
       },
-      "cta": {
-        "addSite": "Ajouter un site",
-        "setHours": "Définir",
-        "invite": "Inviter",
-        "create": "Planifier",
-        "sendLinks": "Envoyer"
-      },
-      "stepDone": "{step} — terminé",
       "previewTitle": "Votre tableau de bord apparaîtra ici",
-      "previewHint": "Présences, alertes et tendances s’affichent dès les premiers pointages.",
-      "helpTitle": "Besoin d’aide ?",
-      "helpHint": "Un spécialiste peut le configurer avec vous.",
-      "book": "Prendre RDV",
-      "bookingSent": "Lien de réservation envoyé"
+      "previewHint": "Présences, alertes et tendances s’affichent dès les premiers pointages."
     }
   },
   "Methods": {
@@ -1191,8 +1159,6 @@
     "checkIn": "Pointer l’arrivée",
     "checkOut": "Pointer le départ",
     "viewRecord": "Voir le pointage",
-    "call": "Appeler l’employé",
-    "calling": "Appel de {name} · {phone}",
     "selectAll": "Sélectionner tout le monde à {site}",
     "fence": {
       "flags": "Géorepérage actif · alertes",
@@ -1250,8 +1216,7 @@
       "methodAdmin": "Correction administrateur",
       "methodProxy": "Pour un tiers"
     },
-    "failed": "Action impossible. Réessayez.",
-    "noPhone": "Aucun numéro de téléphone pour {name}"
+    "failed": "Action impossible. Réessayez."
   },
   "Attendance": {
     "title": "Registre des présences",
@@ -1260,7 +1225,6 @@
     "approvedBy": "Approuvé · {name}",
     "offlineTip": "Enregistré hors ligne, synchronisé ensuite",
     "selectPage": "Sélectionner toutes les lignes de la page",
-    "cancel": "Annuler",
     "scope": {
       "company": "toute l’entreprise"
     },
@@ -1270,15 +1234,6 @@
       "7d": "7 derniers jours",
       "month": "Ce mois-ci",
       "custom": "Période personnalisée"
-    },
-    "views": {
-      "title": "Vues",
-      "all": "Tous les pointages",
-      "flagged": "Signalés cette semaine",
-      "missing": "Sorties manquantes",
-      "delete": "Supprimer la vue",
-      "deleted": "Vue supprimée",
-      "saved": "Vue « {name} » enregistrée"
     },
     "columns": {
       "date": "Date",
@@ -1315,10 +1270,6 @@
       "clear": "Effacer",
       "done": "Terminé",
       "clearAll": "Tout effacer ({count})",
-      "saveView": "Enregistrer la vue",
-      "saveTitle": "Enregistrer cette vue",
-      "viewPlaceholder": "Nom de la vue",
-      "save": "Enregistrer",
       "showColumns": "Afficher les colonnes",
       "columns": "Colonnes"
     },
@@ -1402,14 +1353,8 @@
       "reason": "Motif",
       "reasonPlaceholder": "ex. L’employé n’avait pas de téléphone, confirmé par le chef de site",
       "reasonError": "Un motif est obligatoire.",
-      "evidence": "Justificatif",
-      "optional": "facultatif",
-      "attach": "Joindre des fichiers",
-      "attachHint": "Photo de feuille de temps, formulaire signé, PDF · 10 Mo max.",
-      "remove": "Retirer le fichier",
       "audit": "Enregistré comme saisie admin par {actor}, visible dans le journal d’audit et l’historique du pointage.",
       "added": "Pointage ajouté pour {name}",
-      "filesAttached": "{count, plural, one {# justificatif joint} other {# justificatifs joints}}",
       "failed": "Action impossible. Réessayez."
     }
   },
@@ -1644,8 +1589,6 @@
       "rejectedInvalid": "Refusée · pointage invalidé",
       "noteSaved": "Note enregistrée",
       "escalated": "Escaladé à {to}",
-      "calling": "Appel de {name}…",
-      "messageSent": "Message envoyé à {name}",
       "bulkApproved": "{count} alertes validées",
       "bulkRejected": "{count} alertes refusées",
       "failed": "Action impossible. Réessayez."
@@ -1700,13 +1643,8 @@
       "actions": {
         "approve": "Valider",
         "reject": "Refuser",
-        "contact": "Contacter",
         "note": "Ajouter une note",
         "escalate": "Escalader"
-      },
-      "contact": {
-        "call": "Appeler",
-        "message": "Message"
       },
       "form": {
         "approve": "Valider comme pointage valide",
@@ -2004,9 +1942,6 @@
         "title": "Cet employé est hors de votre périmètre",
         "hint": "Demandez l’accès à un administrateur."
       },
-      "call": "Appeler",
-      "message": "Message",
-      "email": "E-mail",
       "edit": "Modifier",
       "more": "Autres actions",
       "justNow": "à l’instant",
@@ -2014,10 +1949,6 @@
       "newPin": "Nouveau PIN émis",
       "role": "Rôle : {role}",
       "toasts": {
-        "email": "E-mail à {name} ouvert",
-        "noPhone": "Aucun numéro enregistré",
-        "calling": "Appel de {name}…",
-        "messaging": "Message à {name} ouvert",
         "badge": "Nouveau badge et PIN générés",
         "failed": "La demande a échoué.",
         "invited": "Invitation envoyée à {name}"
@@ -2564,8 +2495,6 @@
         "activeSites": "Sites actifs",
         "roster": "Dans l’effectif"
       },
-      "admins": "Administrateurs de l’agence",
-      "noAdmins": "Aucun administrateur.",
       "headcount": "Effectif par site",
       "noSites": "Aucun site actif.",
       "sitesTitle": "Sites",
@@ -2624,7 +2553,6 @@
         "code": "Code",
         "address": "Adresse",
         "timezone": "Fuseau horaire",
-        "admins": "Administrateurs de l’agence",
         "holidays": "Calendrier des jours fériés",
         "workflow": "Circuit de validation des congés",
         "errors": {
@@ -3394,8 +3322,6 @@
     "save": "Enregistrer",
     "saved": "Enregistré",
     "edit": "Modifier",
-    "uploadLogo": "Téléverser un logo",
-    "logoUploaded": "Logo téléversé",
     "nav": {
       "company": {
         "label": "Profil de l’entreprise",
@@ -3453,10 +3379,6 @@
       }
     },
     "fields": {
-      "logo": {
-        "label": "Logo",
-        "hint": "Image carrée, au moins 200 px."
-      },
       "name": {
         "label": "Nom de l’entreprise"
       },
@@ -3777,9 +3699,7 @@
     "sso": {
       "title": "Authentification unique",
       "sub": "Permettez à vos équipes de se connecter avec votre fournisseur d’identité.",
-      "edit": "Modifier",
-      "test": "Tester la connexion",
-      "connected": "Connexion à {provider} réussie"
+      "edit": "Modifier"
     },
     "billing": {
       "title": "Offre et consommation",
@@ -3841,8 +3761,6 @@
     "saved": "Profil enregistré",
     "cancel": "Annuler",
     "save": "Enregistrer",
-    "photoUpdated": "Photo mise à jour",
-    "changePhoto": "Changer de photo",
     "tabs": {
       "profile": "Profil",
       "security": "Sécurité",
@@ -3950,7 +3868,6 @@
     "search": "Rechercher une cible, un motif ou un utilisateur",
     "count": "{count, plural, one {# entrée} other {# entrées}}",
     "badRange": "La date de fin précède la date de début",
-    "opening": "Ouverture de {target}",
     "nothingToExport": "Rien à exporter",
     "exported": "{count, plural, one {# entrée exportée} other {# entrées exportées}}",
     "reasonGiven": "Motif indiqué",
@@ -4382,8 +4299,6 @@
     "notIncluded": "Non inclus",
     "yourPlan": "Votre offre",
     "switchBilling": "Passer en facturation {cycle}",
-    "contactSales": "Contacter les ventes",
-    "salesToast": "Notre équipe commerciale vous contactera",
     "tooMany": "Trop d’employés",
     "upgrade": "Passer à cette offre",
     "downgrade": "Rétrograder",

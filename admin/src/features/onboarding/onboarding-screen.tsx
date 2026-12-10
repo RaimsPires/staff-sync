@@ -1,10 +1,9 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { useEffect } from "react";
-import { useToast } from "@/components/ui/toast";
 import { AuthToolbar } from "@/features/auth/auth-toolbar";
 import { localized } from "@/lib/plans";
 import { cn } from "@/lib/utils";
@@ -150,9 +149,7 @@ function StepRail() {
 
 function WizardHeader() {
   const t = useTranslations("Onboarding");
-  const toast = useToast();
   const step = useOnboarding((s) => s.step);
-  const email = useOnboarding((s) => s.form.email);
   const pct = step === DONE_STEP ? 100 : Math.round(((step - 1) / TOTAL_STEPS) * 100);
 
   return (
@@ -167,14 +164,6 @@ function WizardHeader() {
         </div>
       </div>
       <div className="flex-1" />
-      {step >= 3 && step <= TOTAL_STEPS && (
-        <button
-          onClick={() => toast(t("savedLater", { email: email || t("you") }))}
-          className="flex h-[34px] items-center gap-[7px] rounded-[9px] border border-solid border-border bg-transparent px-3 text-[13px] font-medium text-text-2 hover:bg-hover"
-        >
-          <Save size={14} /> <span className="hidden sm:inline">{t("saveLater")}</span>
-        </button>
-      )}
       <AuthToolbar />
     </header>
   );

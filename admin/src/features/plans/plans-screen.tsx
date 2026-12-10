@@ -50,7 +50,8 @@ export function PlansScreen() {
   const action = (p: Plan) => {
     if (p.id === current?.id && billing === subscription?.billing) return { label: t("yourPlan"), disabled: true, onClick: () => {} };
     if (p.id === current?.id) return { label: t("switchBilling", { cycle: t(`cycles.${billing}`) }), disabled: false, onClick: () => setTarget(p) };
-    if (p.price === null) return { label: t("contactSales"), disabled: false, onClick: () => toast(t("salesToast")) };
+    // Custom-priced plans are arranged outside the app: no button to press.
+    if (p.price === null) return null;
     if (tooSmall(p, seatsUsed)) return { label: t("tooMany"), disabled: true, onClick: () => {} };
     return { label: t(dir(p) === "up" ? "upgrade" : "downgrade"), disabled: false, onClick: () => setTarget(p) };
   };
@@ -122,7 +123,7 @@ export function PlansScreen() {
                   <li key={id} className="flex gap-2 text-[12.5px] text-text-2"><Check size={14} strokeWidth={2.4} className="mt-px flex-none text-ok-dot" />{featureLabel(id)}</li>
                 ))}
               </ul>
-              <Button className="mt-auto" variant={cur || a.disabled ? "secondary" : "primary"} disabled={a.disabled} onClick={a.onClick}>{a.label}</Button>
+              {a && <Button className="mt-auto" variant={cur || a.disabled ? "secondary" : "primary"} disabled={a.disabled} onClick={a.onClick}>{a.label}</Button>}
             </div>
           );
         })}

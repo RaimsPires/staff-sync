@@ -12,8 +12,7 @@ export type FieldSpec =
   | { key: ScalarKey; kind: "num"; min: number; max: number; unit: "min" | "m" | "hours" }
   | { key: ScalarKey; kind: "time" }
   | { key: ScalarKey; kind: "sel"; options: Option[] }
-  | { key: ScalarKey; kind: "tog" }
-  | { key: "logo"; kind: "logo" };
+  | { key: ScalarKey; kind: "tog" };
 
 export interface Group { id: string; fields: FieldSpec[] }
 
@@ -23,7 +22,6 @@ const holidays = opts("fr", "alsace", "be", "custom");
 export const GROUPS: Record<"company" | "attendance" | "leave" | "payroll", Group[]> = {
   company: [{
     id: "profile", fields: [
-      { key: "logo", kind: "logo" },
       { key: "name", kind: "text", required: true },
       { key: "addr", kind: "text", required: true },
       { key: "tz", kind: "sel", options: TIMEZONES },

@@ -70,7 +70,7 @@ const toLngLat = ([lat, lng]: LatLng): [number, number] => [lng, lat];
 const hhmm = (t: string | null, fallback: string) => (t ? t.slice(0, 5) : fallback);
 
 export function toBranch(b: ApiBranch): ManagedBranch {
-  return { id: b.id, name: b.name, code: b.code, address: b.address ?? "", timezone: b.timezone, admins: [], holidays: "custom", workflow: "default", rate: 0, archived: b.status !== "active" };
+  return { id: b.id, name: b.name, code: b.code, address: b.address ?? "", timezone: b.timezone, holidays: "custom", workflow: "default", rate: 0, archived: b.status !== "active" };
 }
 
 export function toSite(s: ApiSite): ManagedSite {

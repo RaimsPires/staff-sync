@@ -134,7 +134,6 @@ function Webhooks() {
 function Sso() {
   const t = useTranslations("Settings.sso");
   const tField = useTranslations("Settings.fields");
-  const toast = useToast();
   const optionLabel = useOptionLabel();
   const { values, patch } = useSettings();
   const [editing, setEditing] = useState(false);
@@ -146,10 +145,6 @@ function Sso() {
     ...(values.sso === "saml" ? [{ key: "ssoUrl", kind: "text", required: true, url: true } as FieldSpec] : []),
   ];
   const label = (key: string) => tField(`${key}.label`);
-  const test = () => {
-    if (!values.ssoDom.trim() || (values.sso === "saml" && !/^https?:\/\//.test(values.ssoUrl))) return setEditing(true);
-    toast(t("connected", { provider: optionLabel("sso", { value: values.sso }) }));
-  };
   const rows: [string, string][] = [[label("sso"), optionLabel("sso", { value: values.sso })], ...(on ? [[label("ssoDom"), values.ssoDom || "—"] as [string, string]] : []), ...(values.sso === "saml" ? [[label("ssoUrl"), values.ssoUrl || "—"] as [string, string]] : [])];
   return (
     <section className={card}>
@@ -161,8 +156,7 @@ function Sso() {
           <Switch checked={values.ssoForce} label={label("ssoForce")} disabled={locked} onChange={(v) => patch({ ssoForce: v })} />
         </div>
       )}
-      {on && <div className="border-t border-border px-[18px] py-3"><Button variant="primary" onClick={test}>{t("test")}</Button></div>}
-      <KeepMounted show={!!editing}>{editing && <EditFieldsModal key={String(locked)} title={t("title")} fields={fields.filter((f): f is Exclude<FieldSpec, { kind: "tog" | "logo" }> => f.kind !== "tog" && f.kind !== "logo")} onClose={() => setEditing(false)} />}</KeepMounted>
+      <KeepMounted show={!!editing}>{editing && <EditFieldsModal key={String(locked)} title={t("title")} fields={fields.filter((f): f is Exclude<FieldSpec, { kind: "tog" }> => f.kind !== "tog")} onClose={() => setEditing(false)} />}</KeepMounted>
     </section>
   );
 }

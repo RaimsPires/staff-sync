@@ -13,8 +13,8 @@ import { useSettings } from "@/store/settings";
 import type { SettingsValues } from "@/types/settings";
 import { EMAIL, type FieldSpec, type Group, type Option, type ScalarKey } from "./model";
 
-type Editable = Exclude<FieldSpec, { kind: "tog" | "logo" }>;
-const isEditable = (f: FieldSpec): f is Editable => f.kind !== "tog" && f.kind !== "logo";
+type Editable = Exclude<FieldSpec, { kind: "tog" }>;
+const isEditable = (f: FieldSpec): f is Editable => f.kind !== "tog";
 
 /** Label of a select option: literal when given, otherwise translated. */
 export function useOptionLabel() {
@@ -98,7 +98,7 @@ export function FormCard({ group }: { group: Group }) {
   const show = (f: FieldSpec): string => {
     if (f.kind === "sel") { const o = f.options.find((x) => x.value === values[f.key]); return o ? optionLabel(f.key, o) : String(values[f.key]); }
     if (f.kind === "num") return `${values[f.key]} ${tUnit(f.unit)}`;
-    if (f.kind === "tog" || f.kind === "logo") return "";
+    if (f.kind === "tog") return "";
     return String(values[f.key] || "—");
   };
 
@@ -121,14 +121,6 @@ export function FormCard({ group }: { group: Group }) {
           <div className="flex items-start">
             {f.kind === "tog" ? (
               <Switch checked={Boolean(values[f.key])} label={tField(`${f.key}.label`)} disabled={locked} onChange={(v) => { patch({ [f.key]: v } as Partial<SettingsValues>); toast(t("saved")); }} />
-            ) : f.kind === "logo" ? (
-              <div className="flex items-center gap-3">
-                <div className="grid size-14 place-items-center rounded-xl bg-accent-soft text-[18px] font-bold text-accent">{(values.name || "?")[0]}</div>
-                <label className={cn("flex h-8 items-center rounded-[9px] border border-solid border-border-strong bg-surface px-3 text-[13px] text-text", locked ? "cursor-not-allowed opacity-50" : "cursor-pointer")}>
-                  <input type="file" accept="image/*" disabled={locked} className="hidden" onChange={(e) => { if (e.target.files?.length) toast(t("logoUploaded")); }} />
-                  {t("uploadLogo")}
-                </label>
-              </div>
             ) : (
               <span className="break-words text-[13.5px] text-text">{show(f)}</span>
             )}

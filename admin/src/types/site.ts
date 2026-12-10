@@ -36,7 +36,6 @@ export interface ManagedBranch {
   code: string;
   address: string;
   timezone: string;
-  admins: string[];
   holidays: "fr" | "alsace" | "be" | "custom";
   workflow: "default" | "single" | "two" | "auto";
   /** Attendance rate this month, 0 for a branch without data. */

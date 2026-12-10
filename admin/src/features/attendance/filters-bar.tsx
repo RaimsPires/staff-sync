@@ -2,7 +2,6 @@
 
 import { Calendar, ChevronDown, Columns3, Search } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
 import { Popover } from "@/components/ui/popover";
 import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { useOrg } from "@/lib/org";
@@ -31,7 +30,6 @@ export function FiltersBar({
   accessibleSites,
   hidden,
   onToggleColumn,
-  onSaveView,
 }: {
   filters: Filters;
   onChange: (patch: Partial<Filters>) => void;
@@ -41,13 +39,11 @@ export function FiltersBar({
   accessibleSites: string[];
   hidden: Partial<Record<Column, boolean>>;
   onToggleColumn: (c: Column) => void;
-  onSaveView: (name: string) => void;
 }) {
   const org = useOrg();
   const t = useTranslations("Attendance");
   const tStatus = useTranslations("Status");
   const format = useFormatter();
-  const [viewName, setViewName] = useState("");
 
   const [from, to] = rangeOf(filters);
   const day = (d: number) => format.dateTime(new Date(DEMO_YEAR, DEMO_MONTH, d), { day: "numeric", month: "short" });
@@ -56,17 +52,6 @@ export function FiltersBar({
   const sites = accessibleSites.filter((id) => filters.branch === "all" || org.branchOfSite(id).id === filters.branch).map(org.siteById);
   const active = activeFilterCount(filters);
   const statusLabel = filters.statuses.length === 1 ? tStatus(filters.statuses[0]) : t("filters.status");
-
-  const summary = [
-    rangeLabel,
-    filters.branch !== "all" && org.branches.find((b) => b.id === filters.branch)?.name,
-    filters.site !== "all" && org.siteById(filters.site).name,
-    filters.employee.trim() && `“${filters.employee}”`,
-    filters.statuses.length > 0 && filters.statuses.map((s) => tStatus(s)).join(", "),
-    filters.method !== "all" && t(`methods.${filters.method}`),
-    filters.flaggedOnly && t("filters.flaggedOnly"),
-    filters.offlineOnly && t("filters.offline"),
-  ].filter(Boolean).join(" · ");
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border px-3.5 py-3">
@@ -233,41 +218,6 @@ export function FiltersBar({
         </button>
       )}
 
-      <Popover
-        align="right"
-        panelClassName="w-[300px] p-3.5"
-        trigger={({ toggle }) => (
-          <button onClick={toggle} disabled={active === 0} className={cn(control, "border-border-strong font-medium disabled:cursor-not-allowed disabled:opacity-50")}>
-            {t("filters.saveView")}
-          </button>
-        )}
-      >
-        {(close) => (
-          <div className="flex flex-col gap-2.5">
-            <div className="text-[13.5px] font-semibold">{t("filters.saveTitle")}</div>
-            <input
-              value={viewName}
-              onChange={(e) => setViewName(e.target.value)}
-              autoFocus
-              placeholder={t("filters.viewPlaceholder")}
-              className="h-9 rounded-[9px] border border-solid border-border-strong bg-surface px-2.5 text-[13px] text-text outline-none focus:border-accent"
-            />
-            <div className="text-[12px] text-text-3">{summary}</div>
-            <div className="flex justify-end gap-2">
-              <button onClick={close} className={cn(control, "border-border-strong font-medium")}>
-                {t("cancel")}
-              </button>
-              <button
-                disabled={!viewName.trim()}
-                onClick={() => { onSaveView(viewName.trim()); setViewName(""); close(); }}
-                className={cn(control, "border-0 bg-accent font-medium text-white disabled:opacity-50")}
-              >
-                {t("filters.save")}
-              </button>
-            </div>
-          </div>
-        )}
-      </Popover>
 
       <Popover
         align="right"

@@ -3,19 +3,15 @@
 import { Check, Clock, Eye, EyeOff, Lock, MapPin, ShieldCheck, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { FcGoogle } from "react-icons/fc";
+import { useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { isPasswordAcceptable, passwordScore } from "@/lib/password";
 import { cn } from "@/lib/utils";
-import { MicrosoftMark } from "./provider-marks";
-import { useSession } from "@/store/session";
-import { markSignedIn } from "@/lib/auth-cookie";
 import { acceptInvitation } from "@/services/auth";
 
 export type InviteState = "valid" | "expired" | "used";
 
-/** The invitation behind a real link; without it the page shows a sample invitation. */
+/** The invitation behind a real link; absent when the link was already used. */
 export interface InviteData { token: string; company: string; invitedBy: string; role: string; email: string }
 
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
@@ -39,7 +35,6 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
   const t = useTranslations("Invite");
   const router = useRouter();
   const toast = useToast();
-  const setRole = useSession((s) => s.setRole);
   const [name, setName] = useState("");
   // Without an invitation (a link already used) there is nothing to show about it.
   const who = invite ?? { token: "", company: "", invitedBy: "", role: "", email: "" };
@@ -47,31 +42,22 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
   const [showPw, setShowPw] = useState(false);
   const [tried, setTried] = useState(false);
   const [loading, setLoading] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const score = passwordScore(password);
   const nameError = tried && name.trim().split(/\s+/).length < 2 ? t("errors.name") : "";
   const passwordError = tried && !isPasswordAcceptable(password) ? t("errors.password") : "";
 
   const join = async () => {
+    if (!invite) return;
     setLoading(true);
-    if (invite) {
-      try {
-        const result = await acceptInvitation(invite.token, password, name.trim());
-        if (result === "ok") return router.push("/workspaces");
-        toast(t(result === "expired" ? "toasts.expiredLink" : "toasts.invalidLink"), "bad");
-      } catch {
-        toast(t("toasts.failed"), "bad");
-      }
-      setLoading(false);
-      return;
+    try {
+      const result = await acceptInvitation(invite.token, password, name.trim());
+      if (result === "ok") return router.push("/workspaces");
+      toast(t(result === "expired" ? "toasts.expiredLink" : "toasts.invalidLink"), "bad");
+    } catch {
+      toast(t("toasts.failed"), "bad");
     }
-    timer.current = setTimeout(() => {
-      setLoading(false);
-      setRole("site");
-      markSignedIn();
-      router.push("/dashboard");
-    }, 1200);
+    setLoading(false);
   };
 
   const accept = (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -82,12 +68,6 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
       return;
     }
     join();
-  };
-
-  const decline = (e: React.MouseEvent) => {
-    e.preventDefault();
-    toast(t("toasts.declined"));
-    timer.current = setTimeout(() => router.push("/sign-in"), 900);
   };
 
   if (state !== "valid") {
@@ -116,20 +96,12 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
             <span>{who.email}</span>
           </div>
         )}
-        <div className="mt-1.5 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => (expired ? router.push("/sign-in") : toast(t("toasts.reported")))}
-            className="h-10 rounded-[10px] border border-solid border-border-strong bg-surface px-4 text-[13.5px] font-medium text-text hover:bg-hover"
-          >
-            {t(expired ? "expired.secondary" : "used.secondary")}
-          </button>
-          <button
-            onClick={() => (expired ? toast(t("toasts.requested")) : router.push("/sign-in"))}
-            className="h-10 rounded-[10px] border-0 bg-accent px-4 text-[13.5px] font-medium text-white hover:bg-accent-hover"
-          >
-            {t(expired ? "expired.primary" : "used.primary")}
-          </button>
-        </div>
+        <button
+          onClick={() => router.push("/sign-in")}
+          className="mt-1.5 h-10 rounded-[10px] border-0 bg-accent px-4 text-[13.5px] font-medium text-white hover:bg-accent-hover"
+        >
+          {t(expired ? "expired.signIn" : "used.signIn")}
+        </button>
       </div>
     );
   }
@@ -183,28 +155,6 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
           <p className="mb-0 mt-1 text-[13.5px] text-text-2">{t("subtitle")}</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            { label: "Google", icon: <FcGoogle size={16} /> },
-            { label: "Microsoft", icon: <MicrosoftMark cell={6} /> },
-          ].map(({ label, icon }) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => (invite ? toast(t("toasts.ssoUnavailable"), "info") : !loading && join())}
-              className="flex h-10 items-center justify-center gap-2 rounded-[10px] border border-solid border-border-strong bg-surface text-[13px] font-medium text-text hover:bg-hover"
-            >
-              {icon}
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-3 text-[12px] text-text-3">
-          <span className="h-px flex-1 bg-border" />
-          {t("orPassword")}
-          <span className="h-px flex-1 bg-border" />
-        </div>
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium">{t("email")}</span>
@@ -267,12 +217,6 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
 
         <p className="m-0 text-center text-[12px] text-text-3 text-pretty">
           {t("legal")} <a href="#">{t("terms")}</a>
-        </p>
-        <p className="m-0 text-center text-[12.5px] text-text-2">
-          {t("notYou")}{" "}
-          <a href="#" onClick={decline}>
-            {t("decline")}
-          </a>
         </p>
       </form>
     </div>

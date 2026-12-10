@@ -1,6 +1,6 @@
 "use client";
 
-import { Paperclip, Search, TriangleAlert, X } from "lucide-react";
+import { Search, TriangleAlert } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/misc";
@@ -20,13 +20,6 @@ import { employeeCode, withDate } from "./model";
 const STATUSES: RecordStatus[] = ["ontime", "late", "early", "absent", "missing", "overtime", "leave", "holiday"];
 const NO_TIMES: RecordStatus[] = ["absent", "leave", "holiday"];
 const field = "h-[38px] rounded-[9px] border border-solid bg-surface px-2.5 text-[13.5px] text-text outline-none focus:border-accent";
-
-interface FileInfo {
-  name: string;
-  size: number;
-}
-
-const fileSize = (b: number) => (b > 1_048_576 ? `${(b / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 /** Creates a record for someone who could not check in. A reason is mandatory and overlaps are blocked. */
 export function AddRecordDialog({
@@ -65,7 +58,6 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
   const [timeOut, setTimeOut] = useState("17:00");
   const [status, setStatus] = useState<"auto" | RecordStatus>("auto");
   const [reason, setReason] = useState("");
-  const [files, setFiles] = useState<FileInfo[]>([]);
   const [tried, setTried] = useState(false);
 
   const base = empId ? (today.find((r) => r.id === empId) ?? null) : null;
@@ -121,7 +113,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
     } catch (e) {
       return toast(e instanceof Error ? e.message : t("failed"), "bad");
     }
-    toast(`${t("added", { name: base.name })}${files.length ? ` · ${t("filesAttached", { count: files.length })}` : ""}`);
+    toast(t("added", { name: base.name }));
     onClose();
   };
 
@@ -271,38 +263,6 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
           {tried && !reason.trim() && <span className="text-[12.5px] font-normal text-bad">{t("reasonError")}</span>}
         </label>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium">
-            {t("evidence")} <span className="font-normal text-text-3">({t("optional")})</span>
-          </span>
-          <label className="flex cursor-pointer items-center gap-2.5 rounded-[10px] border-[1.5px] border-dashed border-border-strong bg-surface-2 px-3 py-2.5 text-text-2 hover:border-accent">
-            <Paperclip size={16} />
-            <span className="flex-1">
-              <span className="block text-[13px] font-medium text-text">{t("attach")}</span>
-              <span className="block text-[12px] text-text-3">{t("attachHint")}</span>
-            </span>
-            <input
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                const picked = [...(e.target.files ?? [])].map((f) => ({ name: f.name, size: f.size }));
-                e.target.value = "";
-                if (picked.length) setFiles((prev) => [...prev, ...picked]);
-              }}
-            />
-          </label>
-          {files.map((f, i) => (
-            <div key={`${f.name}-${i}`} className="flex items-center gap-2.5 rounded-lg border border-border px-2.5 py-1.5 text-[12.5px]">
-              <span className="rounded bg-neutral-bg px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase">{(f.name.split(".").pop() ?? "").slice(0, 4)}</span>
-              <span className="min-w-0 flex-1 truncate">{f.name}</span>
-              <span className="text-text-3">{fileSize(f.size)}</span>
-              <button onClick={() => setFiles(files.filter((_, k) => k !== i))} aria-label={t("remove")} className="grid size-6 place-items-center border-0 bg-transparent text-text-3">
-                <X size={13} />
-              </button>
-            </div>
-          ))}
-        </div>
 
         <p className="m-0 rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-text-2">{t("audit", { actor })}</p>
       </div>

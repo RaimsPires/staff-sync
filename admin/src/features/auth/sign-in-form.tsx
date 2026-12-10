@@ -235,15 +235,6 @@ export function SignInForm({ previewState = "default" }: { previewState?: Previe
                 href="#"
                 onClick={(e) => {
                   e.preventDefault();
-                  toast(t("toasts.adminNotified"));
-                }}
-              >
-                {t("deactivated.contact")}
-              </a>
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
                   setOutcome(null);
                   setEmail("");
                   setPassword("");

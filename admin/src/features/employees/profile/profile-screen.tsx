@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Mail, MessageSquare, MoreHorizontal, Phone } from "lucide-react";
+import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -68,10 +68,6 @@ function Profile({ id }: { id: string }) {
   const canManage = perms.admin || perms.edit;
   const locked = useLocked("org");
 
-  const noPhone = emp.phone === "—";
-  const contact = (kind: "call" | "message" | "email") =>
-    toast(kind === "email" ? t("toasts.email", { name: emp.name }) : noPhone ? t("toasts.noPhone") : t(kind === "call" ? "toasts.calling" : "toasts.messaging", { name: emp.name }));
-
   const reactivate = () => {
     setStatus(emp.id, emp.app === "invited" ? "invited" : "active");
     toast(te("reactivated", { name: emp.name }));
@@ -113,12 +109,9 @@ function Profile({ id }: { id: string }) {
           </div>
           {canManage && <LockedHint locked={locked} className="mt-1.5" />}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => contact("call")}><Phone size={14} /> {t("call")}</Button>
-          <Button onClick={() => contact("message")}><MessageSquare size={14} /> {t("message")}</Button>
-          <Button onClick={() => contact("email")}><Mail size={14} /> {t("email")}</Button>
-          {canManage && <Button variant="primary" onClick={() => setEditing(true)} disabled={locked}>{t("edit")}</Button>}
-          {canManage && (
+        {canManage && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="primary" onClick={() => setEditing(true)} disabled={locked}>{t("edit")}</Button>
             <Popover
               align="right"
               panelClassName="w-[230px] p-1.5"
@@ -142,8 +135,8 @@ function Profile({ id }: { id: string }) {
                 );
               }}
             </Popover>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <div role="tablist" className="flex gap-0.5 overflow-x-auto border-b border-border">

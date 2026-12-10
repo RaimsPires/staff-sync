@@ -22,14 +22,6 @@ import { RecordsTable } from "./records-table";
 import { useRuledRecords } from "@/lib/attendance-rules";
 import { useDateFormat } from "@/lib/preferences";
 
-interface SavedView {
-  id: string;
-  name: string;
-  filters: Filters;
-  /** Built-in views cannot be deleted. */
-  builtin?: boolean;
-}
-
 const PER_PAGE = [10, 25, 50];
 
 export interface AttendanceInitial {
@@ -68,15 +60,6 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
   const [perPage, setPerPage] = useState(25);
   const [drawerId, setDrawerId] = useState<number | null>(initial.drawer ?? null);
   const [adding, setAdding] = useState(false);
-  const [views, setViews] = useState<SavedView[]>([]);
-  const [activeView, setActiveView] = useState<string | null>("all");
-
-  const builtinViews: SavedView[] = [
-    { id: "all", name: t("views.all"), filters: DEFAULT_FILTERS, builtin: true },
-    { id: "flagged", name: t("views.flagged"), filters: { ...DEFAULT_FILTERS, flaggedOnly: true }, builtin: true },
-    { id: "missing", name: t("views.missing"), filters: { ...DEFAULT_FILTERS, range: "month", statuses: ["missing"] }, builtin: true },
-  ];
-  const allViews = [...builtinViews, ...views];
 
   const all = useMemo(() => [...today.map(withDate), ...history], [today, history]);
   const base = useMemo(() => applyBaseFilters(all, filters, siteIds, org), [all, filters, siteIds, org]);
@@ -93,13 +76,6 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
 
   const change = (patch: Partial<Filters>) => {
     setFilters((f) => ({ ...f, ...patch }));
-    setPage(1);
-    setSelected(new Set());
-    setActiveView(null);
-  };
-  const apply = (v: SavedView) => {
-    setFilters(v.filters);
-    setActiveView(v.id);
     setPage(1);
     setSelected(new Set());
   };
@@ -214,45 +190,15 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[12px] font-semibold uppercase tracking-wider text-text-3">{t("views.title")}</span>
-            {allViews.map((v) => {
-              const on = activeView === v.id;
-              return (
-                <span key={v.id} className={cn("inline-flex h-[30px] items-center overflow-hidden rounded-full border border-solid", on ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface text-text-2")}>
-                  <button onClick={() => apply(v)} className="flex h-full items-center border-0 bg-transparent px-3 text-[12.5px] font-medium text-inherit">
-                    {v.name}
-                  </button>
-                  {!v.builtin && (
-                    <button
-                      onClick={() => { setViews((vs) => vs.filter((x) => x.id !== v.id)); if (on) setActiveView(null); toast(t("views.deleted"), "info"); }}
-                      title={t("views.delete")}
-                      aria-label={t("views.delete")}
-                      className="grid h-full w-6 place-items-center border-0 bg-transparent text-text-3"
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </span>
-              );
-            })}
-          </div>
-
           <div className="rounded-xl border border-border bg-surface shadow-card">
             <FiltersBar
               filters={filters}
               onChange={change}
-              onClear={() => { setFilters(DEFAULT_FILTERS); setPage(1); setSelected(new Set()); setActiveView("all"); }}
+              onClear={() => { setFilters(DEFAULT_FILTERS); setPage(1); setSelected(new Set()); }}
               statusCounts={statusCounts}
               accessibleSites={siteIds}
               hidden={hidden}
               onToggleColumn={(c) => setHidden((h) => ({ ...h, [c]: !h[c] }))}
-              onSaveView={(name) => {
-                const id = `v${views.length + 1}-${name}`;
-                setViews((vs) => [...vs, { id, name, filters }]);
-                setActiveView(id);
-                toast(t("views.saved", { name }));
-              }}
             />
 
             {selected.size > 0 && (
@@ -291,7 +237,7 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
                 <ClipboardList size={26} className="text-text-3" />
                 <div className="text-[15px] font-semibold">{t("noResults.title")}</div>
                 <div className="max-w-[420px] text-[13px] text-text-3">{t("noResults.hint")}</div>
-                <button onClick={() => { setFilters(DEFAULT_FILTERS); setActiveView("all"); }} className={cn(button, "mt-2")}>
+                <button onClick={() => setFilters(DEFAULT_FILTERS)} className={cn(button, "mt-2")}>
                   {t("filters.clearAll", { count: 0 })}
                 </button>
               </div>

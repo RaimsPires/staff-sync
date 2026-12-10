@@ -1,6 +1,5 @@
 "use client";
 
-import { MessageSquare, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { RecordMap } from "@/components/map/record-map";
@@ -12,13 +11,12 @@ import { geofenceMetrics, offsetMeters } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 import { REASON_TONE, STATUS_STYLE, useAlertWhen } from "./shared";
 
-type Action = "approve" | "reject" | "contact" | "note" | "esc";
+type Action = "approve" | "reject" | "note" | "esc";
 
 export interface DetailHandlers {
   onResolve: (id: string, status: "approved" | "rejected", reason: string, outcome?: RejectOutcome) => void;
   onNote: (id: string, text: string) => void;
   onEscalate: (id: string, to: string, text: string) => void;
-  onContact: (item: AlertItem, how: "call" | "message") => void;
 }
 
 const smallButton = "h-[34px] whitespace-nowrap rounded-[9px] border border-solid border-border-strong bg-surface px-3 text-[13px] font-medium text-text";
@@ -28,7 +26,7 @@ export function AlertDetail({ item, assignees, ...handlers }: { item: AlertItem;
   return <DetailBody key={item.id} item={item} assignees={assignees} {...handlers} />;
 }
 
-function DetailBody({ item, assignees, onResolve, onNote, onEscalate, onContact }: { item: AlertItem; assignees: Assignee[] } & DetailHandlers) {
+function DetailBody({ item, assignees, onResolve, onNote, onEscalate }: { item: AlertItem; assignees: Assignee[] } & DetailHandlers) {
   const org = useOrg();
   const t = useTranslations("Alerts.detail");
   const ta = useTranslations("Alerts");
@@ -203,24 +201,11 @@ function DetailBody({ item, assignees, onResolve, onNote, onEscalate, onContact 
           <div className="flex flex-wrap gap-2">
             <button onClick={() => toggle("approve")} className={cn(smallButton, action === "approve" && "outline outline-2 outline-accent")}>{t("actions.approve")}</button>
             <button onClick={() => toggle("reject")} className={cn(smallButton, "text-bad", action === "reject" && "outline outline-2 outline-accent")}>{t("actions.reject")}</button>
-            <button onClick={() => toggle("contact")} className={cn(smallButton, action === "contact" && "bg-hover")}>{t("actions.contact")}</button>
             <button onClick={() => toggle("note")} className={cn(smallButton, action === "note" && "bg-hover")}>{t("actions.note")}</button>
             {assignees.length > 0 && <button onClick={() => toggle("esc")} className={cn(smallButton, action === "esc" && "bg-hover")}>{t("actions.escalate")}</button>}
           </div>
 
-          {action === "contact" && (
-            <div className="flex animate-rise flex-wrap items-center gap-2">
-              <span className="mr-auto font-mono text-[12.5px] text-text-2">{item.phone}</span>
-              <button onClick={() => { onContact(item, "call"); setAction(null); }} className={cn(smallButton, "flex items-center gap-1.5")}>
-                <Phone size={14} /> {t("contact.call")}
-              </button>
-              <button onClick={() => { onContact(item, "message"); setAction(null); }} className={cn(smallButton, "flex items-center gap-1.5")}>
-                <MessageSquare size={14} /> {t("contact.message")}
-              </button>
-            </div>
-          )}
-
-          {action && action !== "contact" && (
+          {action && (
             <div className="flex animate-rise flex-col gap-2">
               <div className="text-[13px] font-semibold">{t(`form.${action}`)}</div>
               {action === "reject" && (

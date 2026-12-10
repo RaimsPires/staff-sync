@@ -154,7 +154,6 @@ export function AlertsScreen() {
       setItems((all) => all.map((it) => (it.id === id ? { ...it, notes: [...it.notes, { who: me.name, when: t("justNow"), text: t("escalatedNote", { to, text }) }] } : it)));
       toast(t("toasts.escalated", { to }));
     },
-    onContact: (item: AlertItem, how: "call" | "message") => toast(t(how === "call" ? "toasts.calling" : "toasts.messageSent", { name: item.name })),
   };
 
   const confirmBulk = async () => {

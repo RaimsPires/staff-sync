@@ -5,7 +5,6 @@ import { Archive, ChevronDown, ChevronRight, Pencil, Plus, Search } from "lucide
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Avatar } from "@/components/ui/misc";
 import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
@@ -15,7 +14,6 @@ import { TIMEZONES_EU } from "@/data/sites";
 import { cn } from "@/lib/utils";
 import { useAccess } from "@/store/use-access";
 import { useSites } from "@/store/sites";
-import { useUsers } from "@/store/users";
 import type { ManagedBranch, ManagedSite } from "@/types/site";
 
 const card = "rounded-xl border border-border bg-surface shadow-card";
@@ -142,11 +140,6 @@ function BranchDetail({ branch, canManage, locked, onEdit, onRetire, onRestore }
       </div>
       <div className="flex flex-wrap gap-4">
         <div className={cn(card, "min-w-[260px] flex-[1_1_260px] px-[18px] py-4")}>
-          <h3 className="mb-2.5 mt-0 text-[14.5px] font-semibold">{t("admins")}</h3>
-          {branch.admins.length === 0 && <div className="py-3 text-[13px] text-text-3">{t("noAdmins")}</div>}
-          {branch.admins.map((n, i) => <div key={n} className={cn("flex items-center gap-2.5 py-2", i > 0 && "border-t border-border")}><Avatar name={n} size={30} /><span className="text-[13.5px] font-medium">{n}</span></div>)}
-        </div>
-        <div className={cn(card, "min-w-[260px] flex-[1_1_260px] px-[18px] py-4")}>
           <h3 className="mb-2.5 mt-0 text-[14.5px] font-semibold">{t("headcount")}</h3>
           {sites.length === 0 && <div className="py-3 text-[13px] text-text-3">{t("noSites")}</div>}
           <div className="flex flex-col gap-2.5">
@@ -182,10 +175,9 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
   const tb = useTranslations("Sites.branches");
   const toast = useToast();
   const branches = useSites((s) => s.branches);
-  const users = useUsers((s) => s.users);
   const saveBranch = useSites((s) => s.saveBranch);
   const isNew = target === "new";
-  const [d, setD] = useState<ManagedBranch>(() => (target === "new" ? { id: "", name: "", code: "", address: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, admins: [], holidays: "fr", workflow: "default", rate: 0, archived: false } : { ...target, admins: [...target.admins] }));
+  const [d, setD] = useState<ManagedBranch>(() => (target === "new" ? { id: "", name: "", code: "", address: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, holidays: "fr", workflow: "default", rate: 0, archived: false } : { ...target }));
   const [tried, setTried] = useState(false);
   const locked = useLocked("org");
   const others = branches.filter((b) => b.id !== d.id);
@@ -223,12 +215,6 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
         </div>
         <TextField label={t("address")} value={d.address} onChange={(e) => setD({ ...d, address: e.target.value })} error={err("address")} />
         <SelectField label={t("timezone")} value={d.timezone} onChange={(e) => setD({ ...d, timezone: e.target.value })}>{TIMEZONES_EU.map((z) => <option key={z}>{z}</option>)}</SelectField>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium">{t("admins")}</span>
-          <div className="flex flex-wrap gap-1.5">
-            {[...new Set([...users.filter((u) => u.status !== "revoked").map((u) => u.name), ...d.admins])].map((n) => { const on = d.admins.includes(n); return <button key={n} type="button" aria-pressed={on} onClick={() => setD({ ...d, admins: on ? d.admins.filter((x) => x !== n) : [...d.admins, n] })} className={cn("h-8 rounded-full border border-solid px-3 text-[12.5px] font-medium", on ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text-2")}>{n}</button>; })}
-          </div>
-        </div>
         <SelectField label={t("holidays")} value={d.holidays} onChange={(e) => setD({ ...d, holidays: e.target.value as ManagedBranch["holidays"] })} hint={tb(`holidays.${d.holidays}.count`)}>{HOLIDAYS.map((h) => <option key={h} value={h}>{tb(`holidays.${h}.name`)}</option>)}</SelectField>
         <SelectField label={t("workflow")} value={d.workflow} onChange={(e) => setD({ ...d, workflow: e.target.value as ManagedBranch["workflow"] })} hint={tb(`workflows.${d.workflow}.hint`)}>{WORKFLOWS.map((w) => <option key={w} value={w}>{tb(`workflows.${w}.name`)}</option>)}</SelectField>
       </fieldset>
