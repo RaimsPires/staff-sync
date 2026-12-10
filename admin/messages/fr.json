@@ -2186,7 +2186,11 @@
       "updated": "Site mis à jour",
       "reactivated": "{name} réactivé",
       "deactivated": "{name} désactivé",
-      "failed": "Enregistrement impossible. Réessayez."
+      "failed": "Enregistrement impossible. Réessayez.",
+      "manager": {
+        "otherRole": "Cette personne a déjà un autre rôle sur le tableau de bord. Modifiez-le d’abord dans Utilisateurs et rôles.",
+        "escalation": "Impossible de nommer cette personne responsable : elle obtiendrait des accès que vous n’avez pas."
+      }
     },
     "qr": {
       "title": "QR code · {name}",
@@ -2287,6 +2291,7 @@
         "download": "Télécharger"
       },
       "qrDownloaded": "QR code téléchargé",
+      "otherBranch": "D’une autre agence — demandez à son admin",
       "errors": {
         "nameRequired": "Le nom est obligatoire",
         "nameExists": "Un site porte déjà ce nom",
@@ -2401,7 +2406,6 @@
         "calling": "Appel de {name}…",
         "remove": "Retirer {name}",
         "removed": "{name} retiré(e) des responsables",
-        "notAUser": "Ce responsable n’a pas de compte sur le tableau de bord.",
         "failed": "Impossible de mettre à jour les responsables."
       },
       "settings": {

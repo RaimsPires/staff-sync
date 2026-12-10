@@ -5,7 +5,6 @@ import { ArrowLeft, Download, LocateFixed, MapPin, Printer, Search, TriangleAler
 import { QRCodeSVG } from "qrcode.react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/store/auth";
-import { useLoaded } from "@/store/load-errors";
 import { useEmployees } from "@/store/employees";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -15,8 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { TIMEZONES_EU } from "@/data/sites";
-import { setSiteMembers } from "@/services/org";
-import { useUsers } from "@/store/users";
+import { managerRefusal, setSiteMembers } from "@/services/org";
 import { distanceMeters, formatArea, formatLength, geofenceMetrics, hexagonAround } from "@/lib/geo";
 import { downloadText } from "@/lib/export";
 import { useDebounced } from "@/lib/use-debounced";
@@ -24,7 +22,9 @@ import { cn } from "@/lib/utils";
 import { searchAddress, type GeocodeResult } from "@/services/geocode";
 import { useSites } from "@/store/sites";
 import type { Geofence, LatLng } from "@/types/domain";
+import type { Employee } from "@/types/employee";
 import type { ManagedSite } from "@/types/site";
+import { managerName, useManagerCandidates } from "./use-manager-candidates";
 import { useSettings } from "@/store/settings";
 import type { SettingsValues } from "@/types/settings";
 
@@ -42,6 +42,7 @@ interface Form {
   branchId: string;
   timezone: string;
   address: string;
+  /** Manager user ids, seeded from the site: managers outside the picker are kept. */
   managers: string[];
   /** Employee numbers ("E-001"), what setSiteMembers takes. */
   assigned: string[];
@@ -66,7 +67,7 @@ function initial(site: ManagedSite | null, defaults: SettingsValues, assigned: s
   const poly = site?.geofence.kind === "polygon";
   return {
     name: site?.name ?? "", code: site?.code ?? "", codeTouched: !!site, branchId: site?.branchId ?? firstBranch, timezone: site?.timezone ?? defaults.tz,
-    address: site?.address ?? "", managers: site ? [...site.managers] : [], assigned, hoursStart: site?.hours.start ?? "08:00", hoursEnd: site?.hours.end ?? "16:00",
+    address: site?.address ?? "", managers: site ? [...site.managerIds] : [], assigned, hoursStart: site?.hours.start ?? "08:00", hoursEnd: site?.hours.end ?? "16:00",
     breakMinutes: String(site?.hours.breakMinutes ?? 30), requireSelfie: site?.requireSelfie ?? defaults.selfie, requireQr: site?.requireQr ?? defaults.qr,
     registeredDeviceOnly: site?.registeredDeviceOnly ?? false, allowOffline: site?.allowOffline ?? defaults.offline, minAccuracy: String(site?.minAccuracy ?? defaults.gps), active: site?.active ?? true,
     shape: poly ? "polygon" : "circle", center: site && !poly ? site.position : null,
@@ -86,8 +87,8 @@ function Editor({ site }: { site: ManagedSite | null }) {
   const t = useTranslations("Sites.editor");
   const tc = useTranslations("Sites");
   const employees = useEmployees((s) => s.employees);
-  const users = useUsers((s) => s.users);
-  const managerPool = users.filter((u) => u.status === "active");
+  // Until the picker's list has loaded (see useManagerCandidates) the picker stays hidden and no managers PUT is sent.
+  const { ready: canManagers, candidates } = useManagerCandidates();
   const locale = useLocale();
   const router = useRouter();
   const toast = useToast();
@@ -99,12 +100,14 @@ function Editor({ site }: { site: ManagedSite | null }) {
   // Lists the caller could not load stay untouched: no section, no PUT (an empty list would wipe them).
   const perms = useAuth((s) => s.me?.permissions ?? NO_PERMS);
   const canStaff = perms.includes("employees.view");
-  // Manager names map to user ids through the users store: until it has loaded (it loads after "org" and can fail on
-  // its own) the picker stays hidden and no managers PUT is sent.
-  const usersLoaded = useLoaded("users");
-  const canManagers = perms.includes("users.manage") && usersLoaded;
+  const scope = useAuth((s) => s.me?.scope);
+  // A branch-scoped viewer can't unlink staff whose home branch is outside their branches (the server keeps those links,
+  // see `_removable_links`): show them ticked and locked. Company-wide viewers and viewers scoped only to sites get no locks.
+  const ownBranches = scope && !scope.all && scope.branch_ids?.length ? scope.branch_ids : null;
 
-  const [f, setF] = useState<Form>(() => initial(site, defaults, site ? employees.filter((e) => e.siteIds.includes(site.id)).map((e) => e.id) : [], branches.find((b) => !b.archived)?.id ?? ""));
+  const [linked] = useState(() => new Set(site ? employees.filter((e) => e.siteIds.includes(site.id)).map((e) => e.id) : []));
+  const [f, setF] = useState<Form>(() => initial(site, defaults, [...linked], branches.find((b) => !b.archived)?.id ?? ""));
+  const keptLink = (e: Employee) => !!ownBranches && linked.has(e.id) && !ownBranches.includes(e.branchId);
   const [tried, setTried] = useState(false);
   const [satellite, setSatellite] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -196,22 +199,29 @@ function Editor({ site }: { site: ManagedSite | null }) {
     const geo: Geofence = geofence.kind === "polygon" ? { ...geofence, hectares: Math.round((metrics.area / 10_000) * 10) / 10 } : geofence;
     const saved = {
       id: site?.id, name: f.name.trim(), code: f.code.trim().toUpperCase(), branchId: f.branchId, address: f.address.trim(), timezone: f.timezone,
-      position, geofence: geo, managers: f.managers, employees: canStaff ? f.assigned.length : (site?.employees ?? 0), phone: site?.phone ?? "", expected: site?.expected ?? 0, present: site?.present ?? 0, late: site?.late ?? 0, absent: site?.absent ?? 0, flagged: site?.flagged ?? 0, leave: site?.leave ?? 0,
+      position, geofence: geo, managers: f.managers.map((id) => managerName(id, site, candidates)), managerIds: f.managers, employees: canStaff ? f.assigned.length : (site?.employees ?? 0), phone: site?.phone ?? "", expected: site?.expected ?? 0, present: site?.present ?? 0, late: site?.late ?? 0, absent: site?.absent ?? 0, flagged: site?.flagged ?? 0, leave: site?.leave ?? 0,
       requireSelfie: f.requireSelfie, requireQr: f.requireQr, registeredDeviceOnly: f.registeredDeviceOnly, allowOffline: f.allowOffline, minAccuracy: Number(f.minAccuracy),
       active: f.active, hours: { start: f.hoursStart, end: f.hoursEnd, breakMinutes: Number(f.breakMinutes) || 0 },
     };
+    let id: string;
     try {
-      const id = await saveSite(saved);
-      // The site call only carries the site itself; managers and assigned people are separate lists on the API.
-      const mapped = f.managers.map((n) => users.find((u) => u.name === n)?.id);
-      // One name that no longer matches a user (renamed, gone) would silently drop that manager: send nothing then.
-      const managerIds = canManagers && mapped.every((x): x is string => !!x) ? mapped : undefined;
-      await setSiteMembers(id, { managerIds, employeeNos: canStaff ? f.assigned : undefined });
-      toast(isNew ? tc("toasts.created", { name: saved.name }) : tc("toasts.updated"));
-      router.push(`/sites/${id}`);
+      id = await saveSite(saved);
     } catch (e) {
-      toast(e instanceof Error ? e.message : tc("toasts.failed"), "info");
+      return toast(e instanceof Error ? e.message : tc("toasts.failed"), "info");
     }
+    try {
+      // The site call only carries the site itself; managers and assigned people are separate lists on the API.
+      // Managers are user ids seeded from the site, so the ones outside the picker are sent back unchanged.
+      await setSiteMembers(id, { managerIds: canManagers ? f.managers : undefined, employeeNos: canStaff ? f.assigned : undefined });
+    } catch (e) {
+      const refused = managerRefusal(e);
+      toast(refused ? tc(`toasts.manager.${refused}`) : e instanceof Error ? e.message : tc("toasts.failed"), "info");
+      // A new site exists by now: carry on in its own editor so saving again updates it rather than creating another.
+      if (isNew) router.replace(`/sites/${id}/edit`);
+      return;
+    }
+    toast(isNew ? tc("toasts.created", { name: saved.name }) : tc("toasts.updated"));
+    router.push(`/sites/${id}`);
   };
 
   const code = f.code.trim().toUpperCase();
@@ -225,6 +235,8 @@ function Editor({ site }: { site: ManagedSite | null }) {
 
   const hint = f.shape === "circle" ? (f.center ? t("hint.circleSet") : t("hint.circleEmpty")) : f.drawing ? (f.points.length < 3 ? t("hint.polyDrawing", { count: f.points.length }) : t("hint.polyClose")) : t("hint.polyEdit");
   const empMatches = employees.filter((e) => e.name.toLowerCase().includes(empQuery.toLowerCase()));
+  // The picker's people, plus the site's managers it doesn't list (e.g. an Owner, for a branch admin picking from employees).
+  const managerChips = [...candidates, ...(site?.managerIds ?? []).filter((id) => !candidates.some((c) => c.id === id)).map((id) => ({ id, name: managerName(id, site, candidates) }))];
   const toggles = [
     ["requireSelfie", "selfie"], ["requireQr", "qr"], ["registeredDeviceOnly", "device"], ["allowOffline", "offline"],
   ] as const;
@@ -307,9 +319,9 @@ function Editor({ site }: { site: ManagedSite | null }) {
                 <>
                   <h2 className="m-0 text-[14.5px] font-semibold">{t("managers")}</h2>
                   <div className="flex flex-wrap gap-1.5">
-                    {managerPool.map((m) => {
-                      const on = f.managers.includes(m.name);
-                      return <button key={m.name} type="button" aria-pressed={on} onClick={() => set("managers", on ? f.managers.filter((n) => n !== m.name) : [...f.managers, m.name])} className={cn("h-8 rounded-full border border-solid px-3 text-[12.5px] font-medium", on ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text-2")}>{m.name}</button>;
+                    {managerChips.map((m) => {
+                      const on = f.managers.includes(m.id);
+                      return <button key={m.id} type="button" aria-pressed={on} onClick={() => set("managers", on ? f.managers.filter((id) => id !== m.id) : [...f.managers, m.id])} className={cn("h-8 rounded-full border border-solid px-3 text-[12.5px] font-medium", on ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text-2")}>{m.name}</button>;
                     })}
                   </div>
                 </>
@@ -320,11 +332,13 @@ function Editor({ site }: { site: ManagedSite | null }) {
                   <input value={empQuery} onChange={(e) => setEmpQuery(e.target.value)} placeholder={t("searchEmployees")} aria-label={t("searchEmployees")} className={cn(input, "h-9 border-border-strong")} />
                   <div className="max-h-44 overflow-auto rounded-[10px] border border-border">
                     {empMatches.map((e) => {
+                      const kept = keptLink(e);
                       const on = f.assigned.includes(e.id);
                       return (
-                        <label key={e.id} className="flex cursor-pointer items-center gap-2.5 border-b border-border px-3 py-2 text-[13px] last:border-b-0 hover:bg-hover">
-                          <input type="checkbox" checked={on} onChange={() => set("assigned", on ? f.assigned.filter((n) => n !== e.id) : [...f.assigned, e.id])} className="m-0 size-4 accent-accent" />
+                        <label key={e.id} className={cn("flex items-center gap-2.5 border-b border-border px-3 py-2 text-[13px] last:border-b-0", kept ? "cursor-not-allowed" : "cursor-pointer hover:bg-hover")}>
+                          <input type="checkbox" checked={on} disabled={kept} onChange={() => set("assigned", on ? f.assigned.filter((n) => n !== e.id) : [...f.assigned, e.id])} className="m-0 size-4 accent-accent" />
                           {e.name}
+                          {kept && <span className="ml-auto text-[12px] text-text-3">{t("otherBranch")}</span>}
                         </label>
                       );
                     })}

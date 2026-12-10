@@ -2186,7 +2186,11 @@
       "updated": "Site updated",
       "reactivated": "{name} reactivated",
       "deactivated": "{name} deactivated",
-      "failed": "Couldn’t save. Try again."
+      "failed": "Couldn’t save. Try again.",
+      "manager": {
+        "otherRole": "This person already has another dashboard role. Change it in Users & roles first.",
+        "escalation": "You can’t make this person a site manager: they would get access you don’t have."
+      }
     },
     "qr": {
       "title": "QR code · {name}",
@@ -2287,6 +2291,7 @@
         "download": "Download"
       },
       "qrDownloaded": "QR code downloaded",
+      "otherBranch": "From another branch — ask its admin",
       "errors": {
         "nameRequired": "Name is required",
         "nameExists": "A site with this name exists",
@@ -2401,7 +2406,6 @@
         "calling": "Calling {name}…",
         "remove": "Remove {name}",
         "removed": "{name} removed as manager",
-        "notAUser": "This manager has no dashboard account to change.",
         "failed": "Couldn’t update the managers."
       },
       "settings": {

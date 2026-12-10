@@ -24,6 +24,17 @@ export const permissionsFor = (role: Role): Permissions => BY_ROLE[role];
  */
 export const canLoadUsers = (perms: string[]): boolean => perms.includes("users.manage") || perms.includes("roles.manage");
 
+/** The site-manager role's server permissions; mirrors `SITE_MANAGER` in the backend's `users_roles/catalog.py`. */
+export const SITE_MANAGER_PERMS = [
+  "attendance.view", "attendance.proxy_checkin", "alerts.view", "employees.view", "sites.view", "schedules.view", "leave.view", "leave.recommend",
+];
+
+/**
+ * Whether `/me`'s permission list lets the user set a site's managers: `sites.manage` plus every site-manager permission
+ * (the server refuses with `PRIVILEGE_ESCALATION` otherwise, since a manager would get powers the caller lacks).
+ */
+export const canSetSiteManagers = (perms: string[]): boolean => perms.includes("sites.manage") && SITE_MANAGER_PERMS.every((p) => perms.includes(p));
+
 /** Whether a role may open a page. The profile page is always allowed. */
 export function canAccess(p: Permissions, page: AdminPage): boolean {
   switch (page) {
