@@ -4,11 +4,7 @@ import { Check, Dot } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
-import { FcGoogle } from "react-icons/fc";
-import { Button } from "@/components/ui/button";
 import { controlClass, FieldShell, TextField } from "@/components/ui/text-field";
-import { useToast } from "@/components/ui/toast";
-import { MicrosoftMark } from "@/features/auth/provider-marks";
 import { passwordScore } from "@/lib/password";
 import { cn } from "@/lib/utils";
 import { DIAL_CODES } from "../constants";
@@ -21,7 +17,6 @@ const TEXT_TONE = ["", "text-bad", "text-bad", "text-warn", "text-ok"] as const;
 
 export function AccountStep() {
   const t = useTranslations("Onboarding.account");
-  const toast = useToast();
   const form = useOnboarding((s) => s.form);
   const set = useOnboarding((s) => s.set);
   const { error } = useStepErrors(1);
@@ -35,25 +30,8 @@ export function AccountStep() {
     { key: "symbol", ok: /[^A-Za-z0-9]/.test(form.password) },
   ] as const;
 
-  const signUpWith = () => toast(t("ssoUnavailable"), "info");
-
   return (
     <FormCard>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5">
-        <Button size="lg" onClick={signUpWith} className="gap-2.5 rounded-[10px] text-[14px]">
-          <FcGoogle size={18} /> {t("google")}
-        </Button>
-        <Button size="lg" onClick={signUpWith} className="gap-2.5 rounded-[10px] text-[14px]">
-          <MicrosoftMark /> {t("microsoft")}
-        </Button>
-      </div>
-
-      <div className="flex items-center gap-3 text-[12px] text-text-3">
-        <span className="h-px flex-1 bg-border" />
-        {t("orEmail")}
-        <span className="h-px flex-1 bg-border" />
-      </div>
-
       <TextField label={t("fullName")} value={form.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" error={error("name")} />
       <TextField label={t("workEmail")} type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="name@company.com" autoComplete="email" error={error("email")} />
 

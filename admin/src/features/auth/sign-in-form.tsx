@@ -169,12 +169,6 @@ export function SignInForm({ previewState = "default" }: { previewState?: Previe
             <div className="text-[13.5px] font-semibold">{t("offline.title")}</div>
             <div className="text-[12.5px]">{t("offline.description")}</div>
           </div>
-          <button
-            onClick={() => toast(navigator.onLine ? t("offline.back") : t("offline.still"), navigator.onLine ? "ok" : "info")}
-            className="h-7 whitespace-nowrap rounded-[7px] border border-solid border-current bg-transparent px-2.5 text-[12px] font-semibold text-inherit"
-          >
-            {t("offline.retry")}
-          </button>
         </div>
       )}
 

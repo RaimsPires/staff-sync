@@ -48,7 +48,6 @@ export const INITIAL_FORM: OnboardingForm = {
   phone: "",
   terms: false,
   company: "",
-  logo: "",
   industry: "",
   size: "",
   country: "france",

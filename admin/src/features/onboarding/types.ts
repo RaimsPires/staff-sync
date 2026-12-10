@@ -28,7 +28,6 @@ export interface OnboardingForm {
   terms: boolean;
   // 3. company
   company: string;
-  logo: string;
   industry: string;
   size: string;
   country: string;

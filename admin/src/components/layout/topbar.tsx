@@ -8,11 +8,10 @@ import { cn } from "@/lib/utils";
 import { useSettings } from "@/store/settings";
 import { AccountMenu } from "./account-menu";
 import { GlobalSearch } from "./global-search";
-import { HelpMenu } from "./help-menu";
 import { NotificationsMenu } from "./notifications-menu";
 import { ScopeSwitcher } from "./scope-switcher";
 
-type Menu = "scope" | "search" | "notif" | "help" | "user";
+type Menu = "scope" | "search" | "notif" | "user";
 
 /** The current minute (minutes since the epoch), re-read every 15 s; null on the server so the markup matches. */
 const currentMinute = () => Math.floor(Date.now() / 60_000);
@@ -21,7 +20,7 @@ const subscribeMinute = (onChange: () => void) => {
   return () => clearInterval(id);
 };
 
-/** Sticky top bar: scope, search, date, notifications, help and account. One menu is open at a time. */
+/** Sticky top bar: scope, search, date, notifications and account. One menu is open at a time. */
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const t = useTranslations("Shell");
   const format = useFormatter();
@@ -64,7 +63,6 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         </span>
       </div>
       <NotificationsMenu open={open === "notif"} onToggle={toggle("notif")} onClose={close} />
-      <HelpMenu open={open === "help"} onToggle={toggle("help")} onClose={close} />
       <AccountMenu open={open === "user"} onToggle={toggle("user")} onClose={close} />
     </header>
   );

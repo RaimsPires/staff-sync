@@ -154,9 +154,6 @@
       }
     },
     "account": {
-      "google": "S’inscrire avec Google",
-      "microsoft": "S’inscrire avec Microsoft",
-      "orEmail": "ou avec votre e-mail professionnel",
       "fullName": "Nom complet",
       "workEmail": "E-mail professionnel",
       "password": "Mot de passe",
@@ -186,8 +183,7 @@
       "agreeTail": ", y compris le traitement des données de localisation des employés.",
       "haveAccount": "Vous avez déjà un compte ?",
       "signIn": "Se connecter",
-      "ssoSignedIn": "Connecté via SSO — e-mail déjà vérifié",
-      "ssoUnavailable": "La connexion unique n’est pas encore disponible."
+      "ssoSignedIn": "Connecté via SSO — e-mail déjà vérifié"
     },
     "verify": {
       "sentTo": "Nous avons envoyé un code à 6 chiffres à",
@@ -202,9 +198,6 @@
       "resendFailed": "Impossible d’envoyer un nouveau code."
     },
     "company": {
-      "logoLabel": "Logo de l’entreprise",
-      "optional": "(facultatif)",
-      "logoHint": "Affiché dans l’application mobile",
       "name": "Nom de l’entreprise",
       "industry": "Secteur",
       "industryPlaceholder": "Choisir un secteur",
@@ -472,10 +465,7 @@
     "offline": {
       "title": "Vous êtes hors ligne",
       "description": "Vérifiez votre connexion. Vous pourrez vous connecter une fois en ligne.",
-      "retry": "Réessayer",
-      "button": "En attente de connexion",
-      "back": "Connexion rétablie",
-      "still": "Toujours hors ligne"
+      "button": "En attente de connexion"
     },
     "toasts": {
       "signedIn": "Connexion réussie — redirection…",
@@ -2664,18 +2654,6 @@
         "leaveTitle": "Demande de congé",
         "missingTitle": "Sortie manquante",
         "uncovTitle": "Intervention non couverte"
-      }
-    },
-    "help": {
-      "title": "Aide",
-      "new": "Nouveau",
-      "status": "Tous les services fonctionnent",
-      "items": {
-        "helpCenter": "Centre d’aide",
-        "shortcuts": "Raccourcis clavier",
-        "whatsNew": "Nouveautés",
-        "contact": "Contacter le support",
-        "mobileApp": "Télécharger l’appli mobile"
       }
     },
     "account": {

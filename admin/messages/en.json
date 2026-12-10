@@ -154,9 +154,6 @@
       }
     },
     "account": {
-      "google": "Sign up with Google",
-      "microsoft": "Sign up with Microsoft",
-      "orEmail": "or with your work email",
       "fullName": "Full name",
       "workEmail": "Work email",
       "password": "Password",
@@ -186,8 +183,7 @@
       "agreeTail": ", including processing of employee location data.",
       "haveAccount": "Already have an account?",
       "signIn": "Sign in",
-      "ssoSignedIn": "Signed in with SSO — email already verified",
-      "ssoUnavailable": "Single sign-on isn’t available yet."
+      "ssoSignedIn": "Signed in with SSO — email already verified"
     },
     "verify": {
       "sentTo": "We sent a 6-digit code to",
@@ -202,9 +198,6 @@
       "resendFailed": "Couldn’t send a new code."
     },
     "company": {
-      "logoLabel": "Company logo",
-      "optional": "(optional)",
-      "logoHint": "Shown in the mobile app",
       "name": "Company name",
       "industry": "Industry",
       "industryPlaceholder": "Select an industry",
@@ -472,10 +465,7 @@
     "offline": {
       "title": "You’re offline",
       "description": "Check your connection. You can sign in once you’re back online.",
-      "retry": "Retry",
-      "button": "Waiting for connection",
-      "back": "Back online",
-      "still": "Still offline"
+      "button": "Waiting for connection"
     },
     "toasts": {
       "signedIn": "Signed in — redirecting…",
@@ -2664,18 +2654,6 @@
         "leaveTitle": "Leave request",
         "missingTitle": "Missing check-out",
         "uncovTitle": "Uncovered intervention"
-      }
-    },
-    "help": {
-      "title": "Help",
-      "new": "New",
-      "status": "All systems operational",
-      "items": {
-        "helpCenter": "Help center",
-        "shortcuts": "Keyboard shortcuts",
-        "whatsNew": "What’s new",
-        "contact": "Contact support",
-        "mobileApp": "Get the mobile app"
       }
     },
     "account": {
