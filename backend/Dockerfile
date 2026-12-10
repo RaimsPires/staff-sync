@@ -17,7 +17,10 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build --chown=staffsync:staffsync /app /app
 COPY --chown=staffsync:staffsync alembic.ini ./
-ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 WEB_CONCURRENCY=4
+# FORWARDED_ALLOW_IPS: comma-separated addresses/CIDRs of the load balancer or reverse proxy in front of the API.
+# Only those may set X-Forwarded-For; the client IP derived from it keys the rate limits, sessions and audit log.
+# Leave the default when nothing sits in front; never use "*" unless the container is unreachable except through the proxy.
+ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 WEB_CONCURRENCY=4 FORWARDED_ALLOW_IPS=127.0.0.1
 USER staffsync
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
@@ -25,5 +28,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 # API (default). Worker:  arq staffsync.workers.settings.WorkerSettings
 # Release step, run once before each rollout:  alembic upgrade head
-# Behind a load balancer/proxy add:  --proxy-headers --forwarded-allow-ips <proxy address>
-CMD ["sh", "-c", "exec uvicorn staffsync.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY}"]
+CMD ["sh", "-c", "exec uvicorn staffsync.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY} --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS}\""]

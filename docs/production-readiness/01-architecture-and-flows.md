@@ -12,7 +12,7 @@
 - Password: Argon2id (core/security.py:18-30), constant-time-ish for unknown accounts.
 - Access JWT EdDSA, 15 min, jti+sid required (core/security.py:99-107, core/config.py:22). Dev derives key from jwt_secret (security.py:79); prod expected to set `jwt_private_key_pem` (config.py:18).
 - Refresh: rotation with family revoke (modules/auth/tokens.py via auth/router.py:40); mobile 30 d, web 7 d (config.py:23-24); web refresh in httponly cookie scoped to /auth with CSRF cookie (router.py:64-65).
-- Rate limits 10/hour to 30/min on auth routes (auth/router.py:69-128), keyed by IP only (limits.py:7).
+- Rate limits 10/hour to 30/min on auth routes (auth/router.py:69-128), keyed by client IP (limits.py:7), taken from X-Forwarded-For only when sent by a trusted proxy (FORWARDED_ALLOW_IPS, backend/Dockerfile); plus a per-account lockout after 5 failures (auth/service.py:44-45).
 - Mobile token storage: SecureStore, WHEN_UNLOCKED_THIS_DEVICE_ONLY (mobile/src/core/security/secure-storage.ts:7-8).
 - Tenant isolation: repository filters `company_id` (common/repository.py:24); 57 module files reference company_id. Per-endpoint verification requires the DB-backed tests (test_security_matrix.py exists, not run).
 
