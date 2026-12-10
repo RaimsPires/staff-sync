@@ -1439,7 +1439,6 @@
     },
     "inside": "dans le périmètre",
     "outside": "hors périmètre",
-    "na": "n/a",
     "accuracy": {
       "suspicious": "Suspecte · position simulée",
       "kiosk": "Borne fixe"
@@ -1501,7 +1500,7 @@
       "save": "Enregistrer"
     },
     "location": {
-      "title": "Localisation et appareil",
+      "title": "Localisation",
       "noGps": "Aucune donnée GPS pour ce pointage",
       "center": "Centre du site"
     },
@@ -1509,6 +1508,11 @@
       "title": "Selfies"
     },
     "timeline": "Chronologie",
+    "detail": {
+      "failed": "Impossible de charger les notes, l’historique des modifications et la localisation de ce pointage.",
+      "refreshFailed": "Impossible d’actualiser les notes et l’historique de ce pointage. L’affichage n’est peut-être plus à jour.",
+      "unavailable": "Indisponible — chargement impossible"
+    },
     "history": {
       "title": "Historique des modifications",
       "none": "Aucune modification — pointage tel que capturé."
@@ -1539,9 +1543,7 @@
     "fields": {
       "checkIn": "Arrivée",
       "checkOut": "Départ",
-      "status": "Statut",
-      "record": "Pointage",
-      "createdManually": "Créé manuellement"
+      "status": "Statut"
     }
   },
   "Alerts": {

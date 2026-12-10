@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronsRight, Trash2, TriangleAlert, UserRound, X } from "lucide-react";
+import { Check, ChevronsRight, CircleAlert, Trash2, TriangleAlert, UserRound, X } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -52,6 +52,7 @@ export function RecordDrawer({ recordId, onClose }: { recordId: number | null; o
 function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: () => void }) {
   const org = useOrg();
   const t = useTranslations("Drawer");
+  const tLoad = useTranslations("loadErrors");
   const tStatus = useTranslations("Status");
   const tJobs = useTranslations("Data.jobs");
   const format = useFormatter();
@@ -59,19 +60,31 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
   const toast = useToast();
   const { perms, me } = useAccess();
   // Notes, edit history and GPS points come from the server; reloaded after each change made here.
-  const [detail, setDetail] = useState<RecordDetail | null>(null);
+  // Each load has a key; the drawer is "loading" until the load for the current key settles. A failed
+  // load never clears the last good detail, and nothing claims "no edits" or "no GPS" before one succeeded.
   const [detailVersion, setDetailVersion] = useState(0);
+  const loadKey = `${record.in}|${record.out}|${record.status}|${detailVersion}`;
+  const [good, setGood] = useState<{ key: string; detail: RecordDetail | null } | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     loadRecordDetail(record.id).then(
-      (d) => live && setDetail(d),
-      () => live && setDetail(null),
+      (d) => {
+        if (!live) return;
+        setGood({ key: loadKey, detail: d });
+        setFailedKey(null);
+      },
+      () => live && setFailedKey(loadKey),
     );
     return () => {
       live = false;
     };
-  }, [record.id, record.in, record.out, record.status, detailVersion]);
+  }, [record.id, loadKey]);
   const reloadDetail = () => setDetailVersion((v) => v + 1);
+  const detail = good?.detail ?? null;
+  /** A load has succeeded, so empty notes, history and GPS are real (possibly stale while reloading). */
+  const detailKnown = good !== null;
+  const detailFailed = failedKey === loadKey;
   const view = useRecordView(record, me.name, detail);
 
   const [edit, setEdit] = useState<EditState | null>(null);
@@ -104,9 +117,14 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
   function changeValue(c: FieldChange, side: "from" | "to") {
     const v = c[side];
     if (c.field === "status") return tStatus(v as ChipStatus);
-    if (c.field === "record") return v === "created" ? t("fields.createdManually") : v;
     return v;
   }
+  /** Stands in for a section's server data until a load succeeds: "Loading…", or "Not available" once it failed. */
+  const detailPending = (
+    <div role="status" className="text-[12.5px] text-text-3">
+      {detailFailed ? t("detail.unavailable") : tLoad("loading")}
+    </div>
+  );
 
   // --- actions ---
   /** Run a server change; on failure show why and leave the screen as it was. */
@@ -226,6 +244,13 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
 
         {/* Body */}
         <div className="flex flex-1 flex-col gap-[22px] overflow-auto px-5 pb-6 pt-[18px]">
+          {detailFailed && (
+            <div role="alert" className="flex items-center gap-2.5 rounded-[10px] bg-bad-bg px-3.5 py-2.5 text-bad">
+              <CircleAlert size={18} className="flex-none" />
+              <div className="flex-1 text-[13px] font-medium">{t(detailKnown ? "detail.refreshFailed" : "detail.failed")}</div>
+              <Button size="sm" onClick={reloadDetail}>{tLoad("retry")}</Button>
+            </div>
+          )}
           {flagged && (
             <div className="flex flex-col gap-2.5 rounded-[10px] bg-bad-bg px-3.5 py-3 text-bad">
               <div className="flex gap-2.5">
@@ -377,7 +402,9 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
               </div>
               {!view.checkInPosition && !view.checkOutPosition && (
                 <div className="absolute inset-0 z-[500] grid place-items-center bg-black/5">
-                  <span className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[12.5px] text-text-2">{t("location.noGps")}</span>
+                  <span role="status" className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[12.5px] text-text-2">
+                    {detailKnown ? t("location.noGps") : detailFailed ? t("detail.unavailable") : tLoad("loading")}
+                  </span>
                 </div>
               )}
             </div>
@@ -465,8 +492,10 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
                   </div>
                 ))}
               </div>
-            ) : (
+            ) : detailKnown ? (
               <div className="text-[12.5px] text-text-3">{t("history.none")}</div>
+            ) : (
+              detailPending
             )}
           </section>
 
@@ -474,6 +503,7 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
           <section>
             <div className={sectionTitle}>{t("notes.title")}</div>
             <div className="flex flex-col gap-3">
+              {!detailKnown && detailPending}
               {notes.map((n, i) => (
                 <div key={i} className="flex gap-2.5">
                   <Avatar name={n.by} size={28} />

@@ -1439,7 +1439,6 @@
     },
     "inside": "inside",
     "outside": "outside",
-    "na": "n/a",
     "accuracy": {
       "suspicious": "Suspicious · mock location",
       "kiosk": "Fixed kiosk"
@@ -1501,7 +1500,7 @@
       "save": "Save changes"
     },
     "location": {
-      "title": "Location & device",
+      "title": "Location",
       "noGps": "No GPS data for this record",
       "center": "Site center"
     },
@@ -1509,6 +1508,11 @@
       "title": "Selfies"
     },
     "timeline": "Timeline",
+    "detail": {
+      "failed": "Couldn’t load this record’s notes, edit history and location.",
+      "refreshFailed": "Couldn’t refresh this record’s notes and edit history. What’s shown may be out of date.",
+      "unavailable": "Not available — couldn’t load"
+    },
     "history": {
       "title": "Edit history",
       "none": "No edits — this record is as captured."
@@ -1539,9 +1543,7 @@
     "fields": {
       "checkIn": "Check-in",
       "checkOut": "Check-out",
-      "status": "Status",
-      "record": "Record",
-      "createdManually": "Created manually"
+      "status": "Status"
     }
   },
   "Alerts": {
