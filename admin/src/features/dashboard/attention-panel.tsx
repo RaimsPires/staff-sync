@@ -126,7 +126,19 @@ export function AttentionPanel({ siteIds, perms }: { siteIds: string[]; perms: P
                   run: () => settle(() => editRecord(r.id, { out: r.sched.split("–")[1], reason: "Check-out set to the scheduled end" }), () => toast(t("missing.done", { name: r.name }))),
                 }]
               : []),
-            { label: t("remind"), run: () => settle(async () => { await remindRecords([r.id], "missing_checkout"); }, () => { markHandled(`m${r.id}`); toast(t("reminderSent")); }) },
+            ...(perms.edit
+              ? [{
+                  label: t("remind"),
+                  run: () => {
+                    let sent = 0;
+                    void settle(async () => { sent = await remindRecords([r.id], "missing_checkout"); }, () => {
+                      if (sent === 0) return toast(t("nobodyToRemind"));
+                      markHandled(`m${r.id}`);
+                      toast(t("reminderSent"));
+                    });
+                  },
+                }]
+              : []),
           ],
         }),
       );
@@ -137,9 +149,9 @@ export function AttentionPanel({ siteIds, perms }: { siteIds: string[]; perms: P
         list.push({
           id: `s${a.id}`, type: "unsched", title: t("unsched.title", { name: a.name }),
           description: `${t("unsched.description")} · ${siteName(a.site)}`, time: a.time,
-          actions: perms.edit
+          actions: perms.review
             ? [
-                { label: t("unsched.add"), primary: true, run: () => settle(() => resolveAlert(a.id, "approved", "Added to the schedule from the dashboard"), () => { setAlerts((l) => l.filter((x) => x.id !== a.id)); toast(t("unsched.added", { name: a.name })); }) },
+                { label: t("unsched.add"), primary: true, run: () => settle(() => resolveAlert(a.id, "approved", "Accepted from the dashboard"), () => { setAlerts((l) => l.filter((x) => x.id !== a.id)); toast(t("unsched.added", { name: a.name })); }) },
                 { label: t("reject"), run: () => settle(() => resolveAlert(a.id, "rejected", "Rejected from the dashboard"), () => { setAlerts((l) => l.filter((x) => x.id !== a.id)); toast(t("unsched.rejected"), "bad"); }) },
               ]
             : [view("/attendance")],
@@ -169,7 +181,19 @@ export function AttentionPanel({ siteIds, perms }: { siteIds: string[]; perms: P
           time: a.time,
           actions: [
             { label: t("uncov.assign"), primary: true, run: () => router.push("/schedules") },
-            { label: t("uncov.notify"), run: () => settle(() => notifyAlertManagers(a.id), () => { markHandled(`u${a.id}`); toast(t("uncov.notified")); }) },
+            ...(perms.review
+              ? [{
+                  label: t("uncov.notify"),
+                  run: () => {
+                    let sent = 0;
+                    void settle(async () => { sent = await notifyAlertManagers(a.id); }, () => {
+                      if (sent === 0) return toast(t("uncov.noManagers"));
+                      markHandled(`u${a.id}`);
+                      toast(t("uncov.notified"));
+                    });
+                  },
+                }]
+              : []),
           ],
         }),
       );

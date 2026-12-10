@@ -2,6 +2,7 @@
 
 import { Check, Clock, Eye, EyeOff, Lock, MapPin, ShieldCheck, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useToast } from "@/components/ui/toast";
@@ -215,7 +216,10 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
         </button>
 
         <p className="m-0 text-center text-[12px] text-text-3 text-pretty">
-          {t("legal")} <a href="#">{t("terms")}</a>
+          {t("legal")}{" "}
+          <Link href="/terms" target="_blank" rel="noreferrer" className="text-inherit underline">{t("terms")}</Link>{" "}
+          {t("and")}{" "}
+          <Link href="/privacy" target="_blank" rel="noreferrer" className="text-inherit underline">{t("privacy")}</Link>
         </p>
       </form>
     </div>

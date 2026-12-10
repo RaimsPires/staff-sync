@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 
 SEED=0; HOST=127.0.0.1
+ADMIN_PORT=${PORT:-3000}   # `next dev` (admin's `yarn dev`) listens on $PORT, or 3000 by default
 for arg in "$@"; do
   case $arg in
     --seed) SEED=1 ;;
@@ -43,15 +44,15 @@ yarn dev & PIDS+=($!)
 if [ "$HOST" = 0.0.0.0 ]; then
   IP=$(ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}' || true)
   if [ -n "$IP" ]; then
-    printf 'EXPO_PUBLIC_API_URL=http://%s:8000/api/v1\nEXPO_PUBLIC_USE_MOCK=0\n' "$IP" > "$ROOT/mobile/.env"
-    echo "mobile/.env now points at http://$IP:8000/api/v1"
+    printf 'EXPO_PUBLIC_API_URL=http://%s:8000/api/v1\nEXPO_PUBLIC_USE_MOCK=0\nEXPO_PUBLIC_WEB_URL=http://%s:%s\n' "$IP" "$IP" "$ADMIN_PORT" > "$ROOT/mobile/.env"
+    echo "mobile/.env now points at http://$IP:8000/api/v1 (dashboard http://$IP:$ADMIN_PORT)"
   fi
 fi
 
 cat <<MSG
 
   API      http://localhost:8000/api/v1/docs
-  Admin    http://localhost:3000   (admin@admin.com / admin12345 after --seed)
+  Admin    http://localhost:$ADMIN_PORT   (admin@admin.com / admin12345 after --seed)
   Mobile   cd mobile && npx expo run:ios      (first run, or after adding native packages)
           cd mobile && npx expo start        (later runs)
   Stop     Ctrl+C

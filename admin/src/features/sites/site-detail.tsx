@@ -347,7 +347,9 @@ function ManagersTab({ site }: { site: ManagedSite }) {
   // Managers are site data picked from the users list: both must have loaded. Users count only when this user may
   // load them (`loadMe` skips the loader otherwise, so it would never arrive).
   const usersLocked = !!permissions && canLoadUsers(permissions) && !usersLoaded;
-  const locked = orgLocked || usersLocked;
+  // PUT /sites/{id}/managers needs users.manage: without it there are no add/remove controls (they would only 403).
+  const canManage = !!permissions?.includes("users.manage");
+  const locked = orgLocked || usersLocked || !canManage;
   const list = site.managers.map((n) => ({ name: n, id: users.find((u) => u.name === n)?.id, phone: n === site.managers[0] ? site.phone || "—" : "—" }));
   const pool = users.filter((u) => u.status === "active" && !site.managers.includes(u.name));
   const change = async (userId: string | undefined, add: boolean, done: string) => {
@@ -365,19 +367,19 @@ function ManagersTab({ site }: { site: ManagedSite }) {
       <div className="mb-3 flex flex-wrap items-center gap-2.5">
         <h2 className="m-0 mr-auto text-[14.5px] font-semibold">{t("title")}</h2>
         {/* The page header already explains an org lock; say it here when only the users are missing. */}
-        <LockedHint locked={!orgLocked && usersLocked} className="basis-full" />
-        <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={locked} aria-label={t("add")} className="h-9 rounded-[9px] border border-solid border-border-strong bg-surface px-2.5 text-[13px] text-text">
+        {canManage && <LockedHint locked={!orgLocked && usersLocked} className="basis-full" />}
+        {canManage && <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={locked} aria-label={t("add")} className="h-9 rounded-[9px] border border-solid border-border-strong bg-surface px-2.5 text-[13px] text-text">
           <option value="">{t("add")}</option>
           {pool.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-        </select>
-        <Button size="sm" variant="primary" disabled={locked || !pick} onClick={() => { const who = pool.find((u) => u.id === pick); void change(pick, true, t("added", { name: who?.name ?? "" })); setPick(""); }}><Plus size={14} /> {t("addButton")}</Button>
+        </select>}
+        {canManage && <Button size="sm" variant="primary" disabled={locked || !pick} onClick={() => { const who = pool.find((u) => u.id === pick); void change(pick, true, t("added", { name: who?.name ?? "" })); setPick(""); }}><Plus size={14} /> {t("addButton")}</Button>}
       </div>
       {list.length === 0 && <div className="py-8 text-center text-[13px] text-text-3">{t("none")}</div>}
       {list.map((m, i) => (
         <div key={m.name} className={cn("flex items-center gap-3 py-3", i > 0 && "border-t border-border")}>
           <Avatar name={m.name} size={38} />
           <div className="min-w-0 flex-1"><div className="text-[13.5px] font-medium">{m.name}</div><div className="text-[12px] text-text-3">{m.phone}</div></div>
-          <button onClick={() => void change(m.id, false, t("removed", { name: m.name }))} disabled={locked} aria-label={t("remove", { name: m.name })} className="grid size-8 place-items-center rounded-lg border border-solid border-border bg-transparent text-text-3 hover:text-bad disabled:cursor-not-allowed disabled:opacity-50"><X size={14} /></button>
+          {canManage && <button onClick={() => void change(m.id, false, t("removed", { name: m.name }))} disabled={locked} aria-label={t("remove", { name: m.name })} className="grid size-8 place-items-center rounded-lg border border-solid border-border bg-transparent text-text-3 hover:text-bad disabled:cursor-not-allowed disabled:opacity-50"><X size={14} /></button>}
         </div>
       ))}
     </section>

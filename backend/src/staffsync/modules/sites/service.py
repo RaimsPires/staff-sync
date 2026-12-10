@@ -98,13 +98,26 @@ async def _sync_manager_role(ctx: RequestContext, site: Site, *, added: list[UUI
                 await ctx.session.delete(r)
 
 
+async def _removable_links(ctx: RequestContext, site: Site, employee_ids: set[UUID]) -> set[UUID]:
+    """Which of the site's linked employees the caller may unlink; the other links are kept. Company-wide callers and callers
+    scoped only to sites (who run this site) may unlink anyone; a branch-scoped caller only employees whose home branch is in scope."""
+    sc = ctx.scope
+    if not employee_ids or sc.site_ids is None or (not sc.branch_ids and site.id in sc.site_ids):
+        return employee_ids
+    if not sc.branch_ids:
+        return set()
+    stmt = select(Employee.id).where(Employee.id.in_(list(employee_ids)), Employee.branch_id.in_(set(sc.branch_ids)))  # type: ignore[attr-defined]
+    return set((await ctx.session.exec(stmt)).all())
+
+
 async def set_employees(ctx: RequestContext, site: Site, employee_ids: list[UUID]) -> None:
     emps = (await ctx.session.exec(select(Employee).where(Employee.id.in_(employee_ids), Employee.company_id == ctx.company_id))).all() if employee_ids else []  # type: ignore[attr-defined]
     if len(emps) != len(set(employee_ids)):
         raise ValidationFailed("Unknown employee in list")
     current = {e.employee_id: e for e in (await ctx.session.exec(select(EmployeeSite).where(EmployeeSite.site_id == site.id))).all()}
+    removable = await _removable_links(ctx, site, set(current))
     for eid, link in current.items():
-        if eid not in employee_ids:
+        if eid not in employee_ids and eid in removable:
             await ctx.session.delete(link)
     for eid in employee_ids:
         if eid not in current:

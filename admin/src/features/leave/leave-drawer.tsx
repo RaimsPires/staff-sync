@@ -44,11 +44,31 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
   const [text, setText] = useState("");
   const [notify, setNotify] = useState(true);
   const [files, setFiles] = useState<{ key: string; url: string }[]>([]);
+  const [filesError, setFilesError] = useState(false);
   useEscape(true, onClose);
   // The approval trail and any rejection reason come from the detail endpoint.
   useEffect(() => {
     void loadLeaveDetail(r.id).catch(() => undefined);
-    if (r.attachment) void loadLeaveAttachments(r.id).then(setFiles).catch(() => undefined);
+  }, [r.id]);
+  // Attachment links are presigned for 300 s, so fetch fresh ones every 4 minutes while the drawer is open.
+  useEffect(() => {
+    if (!r.attachment) return;
+    let live = true;
+    const load = () =>
+      loadLeaveAttachments(r.id).then(
+        (list) => {
+          if (!live) return;
+          setFiles(list);
+          setFilesError(false);
+        },
+        () => live && setFilesError(true),
+      );
+    void load();
+    const timer = setInterval(() => void load(), 240_000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
   }, [r.id, r.attachment]);
 
   const site = org.siteById(r.site);
@@ -155,6 +175,7 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
                 ))}
               </div>
             )}
+            {filesError && <div className="text-[12.5px] text-bad">{t("attachmentsFailed")}</div>}
           </section>
 
           <section className={card}>

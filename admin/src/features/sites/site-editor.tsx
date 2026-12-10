@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Download, LocateFixed, MapPin, Printer, Search, TriangleAlert, ZoomIn, ZoomOut } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useLocale, useTranslations } from "next-intl";
+import { useAuth } from "@/store/auth";
+import { useLoaded } from "@/store/load-errors";
 import { useEmployees } from "@/store/employees";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -27,6 +29,8 @@ import { useSettings } from "@/store/settings";
 import type { SettingsValues } from "@/types/settings";
 
 const DEFAULT_VIEW: LatLng = [46.6, 2.5];
+/** Stable fallback so the auth selector doesn't return a fresh array (and re-render) while `me` is null. */
+const NO_PERMS: string[] = [];
 const card = "rounded-xl border border-border bg-surface shadow-card";
 const input = "h-10 w-full min-w-0 rounded-[9px] border border-solid bg-surface px-3 text-[14px] text-text outline-none focus:border-accent";
 const label = "flex flex-col gap-1.5 text-[13px] font-medium";
@@ -39,6 +43,7 @@ interface Form {
   timezone: string;
   address: string;
   managers: string[];
+  /** Employee numbers ("E-001"), what setSiteMembers takes. */
   assigned: string[];
   hoursStart: string;
   hoursEnd: string;
@@ -91,8 +96,15 @@ function Editor({ site }: { site: ManagedSite | null }) {
   const saveSite = useSites((s) => s.saveSite);
   const defaults = useSettings((s) => s.values);
   const locked = useLocked("org");
+  // Lists the caller could not load stay untouched: no section, no PUT (an empty list would wipe them).
+  const perms = useAuth((s) => s.me?.permissions ?? NO_PERMS);
+  const canStaff = perms.includes("employees.view");
+  // Manager names map to user ids through the users store: until it has loaded (it loads after "org" and can fail on
+  // its own) the picker stays hidden and no managers PUT is sent.
+  const usersLoaded = useLoaded("users");
+  const canManagers = perms.includes("users.manage") && usersLoaded;
 
-  const [f, setF] = useState<Form>(() => initial(site, defaults, site ? employees.filter((e) => e.siteIds.includes(site.id)).map((e) => e.name) : [], branches.find((b) => !b.archived)?.id ?? ""));
+  const [f, setF] = useState<Form>(() => initial(site, defaults, site ? employees.filter((e) => e.siteIds.includes(site.id)).map((e) => e.id) : [], branches.find((b) => !b.archived)?.id ?? ""));
   const [tried, setTried] = useState(false);
   const [satellite, setSatellite] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -182,16 +194,17 @@ function Editor({ site }: { site: ManagedSite | null }) {
     const geo: Geofence = geofence.kind === "polygon" ? { ...geofence, hectares: Math.round((metrics.area / 10_000) * 10) / 10 } : geofence;
     const saved = {
       id: site?.id, name: f.name.trim(), code: f.code.trim().toUpperCase(), branchId: f.branchId, address: f.address.trim(), timezone: f.timezone,
-      position, geofence: geo, managers: f.managers, employees: f.assigned.length || site?.employees || 0, phone: site?.phone ?? "", expected: site?.expected ?? 0, present: site?.present ?? 0, late: site?.late ?? 0, absent: site?.absent ?? 0, flagged: site?.flagged ?? 0, leave: site?.leave ?? 0,
+      position, geofence: geo, managers: f.managers, employees: canStaff ? f.assigned.length : (site?.employees ?? 0), phone: site?.phone ?? "", expected: site?.expected ?? 0, present: site?.present ?? 0, late: site?.late ?? 0, absent: site?.absent ?? 0, flagged: site?.flagged ?? 0, leave: site?.leave ?? 0,
       requireSelfie: f.requireSelfie, requireQr: f.requireQr, registeredDeviceOnly: f.registeredDeviceOnly, allowOffline: f.allowOffline, minAccuracy: Number(f.minAccuracy),
       active: f.active, hours: { start: f.hoursStart, end: f.hoursEnd, breakMinutes: Number(f.breakMinutes) || 0 },
     };
     try {
       const id = await saveSite(saved);
       // The site call only carries the site itself; managers and assigned people are separate lists on the API.
-      const managerIds = f.managers.map((n) => users.find((u) => u.name === n)?.id).filter((x): x is string => !!x);
-      const employeeNos = f.assigned.map((n) => employees.find((e) => e.name === n)?.id).filter((x): x is string => !!x);
-      await setSiteMembers(id, { managerIds, employeeNos });
+      const mapped = f.managers.map((n) => users.find((u) => u.name === n)?.id);
+      // One name that no longer matches a user (renamed, gone) would silently drop that manager: send nothing then.
+      const managerIds = canManagers && mapped.every((x): x is string => !!x) ? mapped : undefined;
+      await setSiteMembers(id, { managerIds, employeeNos: canStaff ? f.assigned : undefined });
       toast(isNew ? tc("toasts.created", { name: saved.name }) : tc("toasts.updated"));
       router.push(`/sites/${id}`);
     } catch (e) {
@@ -286,28 +299,38 @@ function Editor({ site }: { site: ManagedSite | null }) {
             </div>
           </section>
 
-          <section className={cn(card, "flex flex-col gap-3 p-[18px]")}>
-            <h2 className="m-0 text-[14.5px] font-semibold">{t("managers")}</h2>
-            <div className="flex flex-wrap gap-1.5">
-              {managerPool.map((m) => {
-                const on = f.managers.includes(m.name);
-                return <button key={m.name} type="button" aria-pressed={on} onClick={() => set("managers", on ? f.managers.filter((n) => n !== m.name) : [...f.managers, m.name])} className={cn("h-8 rounded-full border border-solid px-3 text-[12.5px] font-medium", on ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text-2")}>{m.name}</button>;
-              })}
-            </div>
-            <h2 className="m-0 mt-1 text-[14.5px] font-semibold">{t("employees")} <span className="font-normal text-text-3">({f.assigned.length})</span></h2>
-            <input value={empQuery} onChange={(e) => setEmpQuery(e.target.value)} placeholder={t("searchEmployees")} aria-label={t("searchEmployees")} className={cn(input, "h-9 border-border-strong")} />
-            <div className="max-h-44 overflow-auto rounded-[10px] border border-border">
-              {empMatches.map((e) => {
-                const on = f.assigned.includes(e.name);
-                return (
-                  <label key={e.id} className="flex cursor-pointer items-center gap-2.5 border-b border-border px-3 py-2 text-[13px] last:border-b-0 hover:bg-hover">
-                    <input type="checkbox" checked={on} onChange={() => set("assigned", on ? f.assigned.filter((n) => n !== e.name) : [...f.assigned, e.name])} className="m-0 size-4 accent-accent" />
-                    {e.name}
-                  </label>
-                );
-              })}
-            </div>
-          </section>
+          {(canManagers || canStaff) && (
+            <section className={cn(card, "flex flex-col gap-3 p-[18px]")}>
+              {canManagers && (
+                <>
+                  <h2 className="m-0 text-[14.5px] font-semibold">{t("managers")}</h2>
+                  <div className="flex flex-wrap gap-1.5">
+                    {managerPool.map((m) => {
+                      const on = f.managers.includes(m.name);
+                      return <button key={m.name} type="button" aria-pressed={on} onClick={() => set("managers", on ? f.managers.filter((n) => n !== m.name) : [...f.managers, m.name])} className={cn("h-8 rounded-full border border-solid px-3 text-[12.5px] font-medium", on ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text-2")}>{m.name}</button>;
+                    })}
+                  </div>
+                </>
+              )}
+              {canStaff && (
+                <>
+                  <h2 className={cn("m-0 text-[14.5px] font-semibold", canManagers && "mt-1")}>{t("employees")} <span className="font-normal text-text-3">({f.assigned.length})</span></h2>
+                  <input value={empQuery} onChange={(e) => setEmpQuery(e.target.value)} placeholder={t("searchEmployees")} aria-label={t("searchEmployees")} className={cn(input, "h-9 border-border-strong")} />
+                  <div className="max-h-44 overflow-auto rounded-[10px] border border-border">
+                    {empMatches.map((e) => {
+                      const on = f.assigned.includes(e.id);
+                      return (
+                        <label key={e.id} className="flex cursor-pointer items-center gap-2.5 border-b border-border px-3 py-2 text-[13px] last:border-b-0 hover:bg-hover">
+                          <input type="checkbox" checked={on} onChange={() => set("assigned", on ? f.assigned.filter((n) => n !== e.id) : [...f.assigned, e.id])} className="m-0 size-4 accent-accent" />
+                          {e.name}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
 
           <section className={cn(card, "flex flex-col gap-3.5 p-[18px]")}>
             <h2 className="m-0 text-[14.5px] font-semibold">{t("hours")}</h2>

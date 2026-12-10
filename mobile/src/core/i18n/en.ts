@@ -2,6 +2,8 @@
 export const en = {
   common: {
     continue: 'Continue',
+    terms: 'Terms of service',
+    privacyPolicy: 'Privacy policy',
     back: 'Back',
     cancel: 'Cancel',
     save: 'Save',
