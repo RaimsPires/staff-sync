@@ -144,7 +144,7 @@
         "label": "Invite team",
         "sub": "Employees & managers",
         "title": "Invite your team",
-        "description": "Add people now or import a CSV. You can always do this later."
+        "description": "Add people now. You can always do this later."
       },
       "8": {
         "label": "Choose plan",
@@ -279,8 +279,6 @@
       "defaultsNote": "These are company defaults. You can override them per site or per employee later."
     },
     "team": {
-      "addManually": "Add manually",
-      "uploadCsv": "Upload CSV",
       "fullName": "Full name",
       "contact": "Phone or email",
       "role": "Role",
@@ -295,12 +293,7 @@
       "remove": "Remove",
       "addAnother": "Add another person",
       "note": "People with a phone number get an SMS invite to download the app. People with an email get an email invite.",
-      "csvFound": "{name} · {count, plural, one {# person} other {# people}} found",
-      "csvDrop": "Drop a CSV file or click to browse",
-      "csvReplace": "Click to replace the file",
-      "csvLimit": "Up to 5,000 rows · UTF-8",
-      "columns": "Columns: name, phone_or_email, role, site.",
-      "downloadTemplate": "Download CSV template"
+      "csvLater": "You can import a CSV from Employees after setup."
     },
     "done": {
       "fallbackName": "there",

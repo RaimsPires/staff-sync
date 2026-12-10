@@ -144,7 +144,7 @@
         "label": "Inviter l’équipe",
         "sub": "Employés et responsables",
         "title": "Invitez votre équipe",
-        "description": "Ajoutez des personnes maintenant ou importez un CSV. Vous pourrez le faire plus tard."
+        "description": "Ajoutez des personnes maintenant. Vous pourrez le faire plus tard."
       },
       "8": {
         "label": "Choisir une offre",
@@ -279,8 +279,6 @@
       "defaultsNote": "Ce sont les valeurs par défaut de l’entreprise. Vous pourrez les remplacer par site ou par employé."
     },
     "team": {
-      "addManually": "Ajouter manuellement",
-      "uploadCsv": "Importer un CSV",
       "fullName": "Nom complet",
       "contact": "Téléphone ou e-mail",
       "role": "Rôle",
@@ -295,12 +293,7 @@
       "remove": "Supprimer",
       "addAnother": "Ajouter une personne",
       "note": "Les personnes avec un numéro de téléphone reçoivent un SMS pour télécharger l’application. Celles avec un e-mail reçoivent une invitation par e-mail.",
-      "csvFound": "{name} · {count, plural, one {# personne trouvée} other {# personnes trouvées}}",
-      "csvDrop": "Déposez un fichier CSV ou cliquez pour parcourir",
-      "csvReplace": "Cliquez pour remplacer le fichier",
-      "csvLimit": "Jusqu’à 5 000 lignes · UTF-8",
-      "columns": "Colonnes : name, phone_or_email, role, site.",
-      "downloadTemplate": "Télécharger le modèle CSV"
+      "csvLater": "Vous pourrez importer un CSV depuis Employés après la configuration."
     },
     "done": {
       "fallbackName": "vous",
