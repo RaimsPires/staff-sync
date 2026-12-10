@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { WEB_URL } from '@/core/config/web-url';
 import { useOnline } from '@/core/network/use-online';
 import { useTheme } from '@/core/theme/theme-provider';
 import { radius, spacing } from '@/core/theme/tokens';
@@ -92,6 +93,14 @@ export function LoginScreen() {
           <Pressable accessibilityRole="link" onPress={contactAdmin} style={styles.trouble}>
             <Text variant="subheading" tone="primary">{t('auth.trouble')}</Text>
           </Pressable>
+          <View style={styles.legal}>
+            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`${WEB_URL}/terms`)} style={styles.legalLink}>
+              <Text variant="caption" tone="muted">{t('common.terms')}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`${WEB_URL}/privacy`)} style={styles.legalLink}>
+              <Text variant="caption" tone="muted">{t('common.privacyPolicy')}</Text>
+            </Pressable>
+          </View>
         </>
       }>
       <Wordmark />
@@ -234,4 +243,6 @@ const styles = StyleSheet.create({
   eye: { position: 'absolute', right: 0, top: 0, bottom: 0, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
   flag: { fontSize: 20 },
   trouble: { alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: spacing.sm },
+  legal: { flexDirection: 'row', justifyContent: 'center', gap: spacing.lg },
+  legalLink: { minHeight: 44, justifyContent: 'center' },
 });

@@ -3,6 +3,8 @@ import type { Resources } from './en';
 export const fr: Resources = {
   common: {
     continue: 'Continuer',
+    terms: "Conditions d'utilisation",
+    privacyPolicy: 'Politique de confidentialité',
     back: 'Retour',
     cancel: 'Annuler',
     save: 'Enregistrer',

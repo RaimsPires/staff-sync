@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { WEB_URL } from '@/core/config/web-url';
 import { formatDate, formatTime } from '@/core/format';
 import { useSession } from '@/core/session/session-store';
 import { useSettings, type Language, type ThemePreference } from '@/core/settings/settings-store';
@@ -211,6 +212,16 @@ export function SettingsScreen() {
             {t('profile.privacyText')}
           </Text>
         ) : null}
+        <View style={[styles.sep, { backgroundColor: colors.soft }]} />
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`${WEB_URL}/terms`)} style={styles.listRow}>
+          <Text style={styles.listLabel}>{t('common.terms')}</Text>
+          <Icon name="chevron-forward" size={18} tone="faint" />
+        </Pressable>
+        <View style={[styles.sep, { backgroundColor: colors.soft }]} />
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`${WEB_URL}/privacy`)} style={styles.listRow}>
+          <Text style={styles.listLabel}>{t('common.privacyPolicy')}</Text>
+          <Icon name="chevron-forward" size={18} tone="faint" />
+        </Pressable>
         <View style={[styles.sep, { backgroundColor: colors.soft }]} />
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: faqOpen }} onPress={() => setFaqOpen((o) => !o)} style={styles.listRow}>
           <Text style={styles.listLabel}>{t('profile.faq')}</Text>

@@ -18,6 +18,7 @@ npm test
 ```
 EXPO_PUBLIC_API_URL=http://<your computer's LAN address>:8000/api/v1
 EXPO_PUBLIC_USE_MOCK=0        # 0 = real API, 1 = built-in demo data
+EXPO_PUBLIC_WEB_URL=http://localhost:3000   # admin dashboard origin; settings and sign-in open its /terms and /privacy pages
 ```
 
 `../scripts/dev.sh --lan --seed` starts the backend on the LAN and writes this file for you. With the real API, log in with the seeded e-mail or phone number. Seeded employees have no password yet, so the first sign-in uses the one-time code alone (printed in the API server log when e-mail is not configured) and then asks you to create a password; after that every sign-in is identifier + password + code. The seed's shifts run 08:00-17:00 in Douala, so a check-in outside those hours is "unscheduled" and goes for review.
