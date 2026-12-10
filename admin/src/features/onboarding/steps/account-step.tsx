@@ -113,7 +113,10 @@ export function AccountStep() {
         <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px] text-text-2">
           <input type="checkbox" checked={form.terms} onChange={(e) => set("terms", e.target.checked)} className="mt-0.5 size-4 accent-accent" />
           <span>
-            {t("agree")} <a href="#">{t("termsLink")}</a> {t("and")} <a href="#">{t("privacyLink")}</a>
+            {t("agree")}{" "}
+            <Link href="/terms" target="_blank" rel="noreferrer" className="text-inherit underline">{t("termsLink")}</Link>{" "}
+            {t("and")}{" "}
+            <Link href="/privacy" target="_blank" rel="noreferrer" className="text-inherit underline">{t("privacyLink")}</Link>
             {t("agreeTail")}
           </span>
         </label>

@@ -52,6 +52,8 @@
     "joining": "Joining…",
     "legal": "By accepting, you agree to the",
     "terms": "Terms of Service",
+    "and": "and the",
+    "privacy": "Privacy Policy",
     "show": "Show password",
     "hide": "Hide password",
     "errors": {
@@ -4216,6 +4218,248 @@
       "users": "users and roles",
       "today": "today’s attendance",
       "history": "attendance history"
+    }
+  },
+  "Legal": {
+    "draftNote": "Draft — last updated 10 December 2026",
+    "nav": {
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "status": "Status"
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "sections": [
+        {
+          "heading": "About these terms",
+          "body": [
+            "These terms are an agreement between [Company legal name], registered at [Registered address] (“StaffSync”, “we”, “us”), and the organisation that creates a StaffSync workspace (the “customer”, “you”).",
+            "By creating a workspace, or by using StaffSync on behalf of an organisation, you accept these terms for that organisation. If you are not authorised to do so, do not use the service.",
+            "Employees who use StaffSync at their employer’s invitation must follow the sections on accounts and acceptable use. How their personal data is handled is explained in our Privacy Policy."
+          ]
+        },
+        {
+          "heading": "The service",
+          "body": [
+            "StaffSync is an online service for managing attendance and staff at physical job sites. It has a web dashboard for employers and a mobile app for their employees.",
+            "Its features include check-in and check-out with GPS geofencing and optional selfie or QR code checks, schedules, leave requests with attachments, chat, reports and an audit log. The features available depend on your plan."
+          ]
+        },
+        {
+          "heading": "Who may use StaffSync",
+          "body": [
+            "StaffSync is made for businesses and other organisations (employers) and for the staff they invite. It is not meant for consumers acting outside a professional context.",
+            "The customer decides who is invited, which roles and permissions they have, and which features are switched on. The customer is responsible for the people it invites and for how they use the service."
+          ]
+        },
+        {
+          "heading": "Accounts and security",
+          "body": [
+            "Keep your sign-in details confidential, use a strong password and turn on two-step verification where it is offered. You are responsible for what happens under your account.",
+            "If you think someone has used an account without permission, tell us straight away at [privacy contact email].",
+            "We may lock an account or end a session to protect the service or its users, for example after repeated failed sign-ins."
+          ]
+        },
+        {
+          "heading": "Acceptable use",
+          "body": [
+            "Use StaffSync only for lawful workforce management. You must not: break the law or other people’s rights through the service; fake a location, a check-in or a photo, or help someone else do so; try to reach data or accounts you are not authorised to see; probe, overload or disrupt the service or get around its limits or security; copy or reverse engineer the service except where the law allows it; or resell the service without our written agreement.",
+            "Employers must use the location, photo and attendance features in line with employment and data protection law. This includes telling their staff about these features and, where the law requires it, consulting staff representatives before using them."
+          ]
+        },
+        {
+          "heading": "Your data",
+          "body": [
+            "The data you and your staff put into StaffSync (“customer data”) belongs to the customer. We use it only to provide, secure and support the service, on your instructions and as described in our Privacy Policy. We do not sell it.",
+            "For your staff’s personal data, you are the controller and we are your processor. A data processing agreement meeting article 28 of the GDPR forms part of these terms. [lawyer to verify: attach or link the data processing agreement]",
+            "You are responsible for having a legal basis to collect your staff’s data through StaffSync and for informing them about it.",
+            "While your subscription is active you can export attendance records and reports from the dashboard. After your workspace is closed, we delete or anonymise customer data within the period set in the data processing agreement. [lawyer to verify]"
+          ]
+        },
+        {
+          "heading": "Plans, billing and trial",
+          "body": [
+            "New workspaces start with a free trial. Its length and what it includes are shown when you sign up. To keep using StaffSync after the trial, you need a paid plan.",
+            "Paid plans are billed in advance for the billing period you choose, at the price and number of seats shown in the dashboard. Payments are processed by Stripe; we never see or store your full card number. Prices exclude taxes unless stated otherwise. [lawyer to verify]",
+            "If a payment fails, we let you know. If it is still unpaid after a short grace period, the workspace becomes read-only until the payment goes through.",
+            "You can cancel at any time from the billing settings. Your plan stays active until the end of the period already paid. Fees already paid are not refunded, except where the law requires it. [lawyer to verify]"
+          ]
+        },
+        {
+          "heading": "Availability",
+          "body": [
+            "We work to keep StaffSync available and secure, but we cannot promise that it will always be uninterrupted or free of errors. When possible, we announce planned maintenance in advance. You can check the current state of the service on the status page.",
+            "We may improve, change or remove features. If a change significantly reduces a service you pay for, we will tell you in advance."
+          ]
+        },
+        {
+          "heading": "Suspension and termination",
+          "body": [
+            "You can stop using StaffSync and close your workspace at any time.",
+            "We may suspend or end access if you seriously or repeatedly break these terms, if you do not pay, or if the law requires it. When it is reasonable, we warn you first and give you time to put things right.",
+            "When a workspace is closed, access ends. The parts of these terms that are meant to last, such as amounts owed, liability and governing law, continue to apply."
+          ]
+        },
+        {
+          "heading": "Liability",
+          "body": [
+            "We provide StaffSync with reasonable care and skill. Apart from that, and as far as the law allows, the service is provided “as is”, without other guarantees.",
+            "As far as the law allows, we are not liable for indirect losses, such as lost profits, revenue or data, and our total liability for all claims is limited to the fees the customer paid us in the 12 months before the event that caused the claim. [lawyer to verify]",
+            "Nothing in these terms limits liability that the law does not allow to be limited, such as liability for fraud or gross negligence.",
+            "The customer remains responsible for the decisions it takes about its staff, such as pay or discipline, based on data in StaffSync."
+          ]
+        },
+        {
+          "heading": "Governing law and disputes",
+          "body": [
+            "These terms are governed by the law of [governing law — lawyer to verify], and disputes are settled by the courts of [competent courts — lawyer to verify].",
+            "Before going to court, both sides will first try to settle the dispute in good faith by contacting each other.",
+            "This does not take away any mandatory protection you have under the law of your country."
+          ]
+        },
+        {
+          "heading": "Changes to these terms",
+          "body": [
+            "We may update these terms. We tell customers about important changes by email or in the dashboard at least 30 days before they take effect, unless a change is needed sooner for legal or security reasons.",
+            "If you keep using StaffSync after a change takes effect, the new terms apply. If you do not agree, you can close your workspace before then."
+          ]
+        },
+        {
+          "heading": "Contact",
+          "body": [
+            "[Company legal name], [Registered address].",
+            "Email: [privacy contact email]"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "sections": [
+        {
+          "heading": "About this policy",
+          "body": [
+            "This policy explains what personal data StaffSync processes, why, how long it is kept and what rights you have. It covers the StaffSync web dashboard, the mobile app and these pages.",
+            "StaffSync is operated by [Company legal name], [Registered address] (“StaffSync”, “we”, “us”). You can contact us about privacy at [privacy contact email]."
+          ]
+        },
+        {
+          "heading": "Who is responsible for your data",
+          "body": [
+            "When an employer uses StaffSync to manage its staff, the employer decides what data is collected and why. For that data, the employer is the controller and StaffSync is its processor: we handle the data only on the employer’s instructions, under a data processing agreement (article 28 of the GDPR).",
+            "If you are an employee, your employer is your first contact for questions about your data and for using your rights. If you contact us directly, we pass your request on to your employer and help them answer it.",
+            "StaffSync is the controller for the data it needs to run its own business: the accounts of the people who sign up and administer a workspace, billing and payment records, security logs and the messages you send us."
+          ]
+        },
+        {
+          "heading": "What we collect",
+          "body": [
+            "Depending on the features your employer uses, StaffSync processes the following data.",
+            "Identity and contact details: your name, email address and phone number, your role, the sites you are assigned to, and a profile photo if one is added.",
+            "Attendance: check-in and check-out times, shifts and schedules, and the status of each record (for example on time, late or missing check-out).",
+            "Location: your GPS position when you check in or out, how precise it is, and your distance from the site’s geofence at check-in, as well as whether your phone reported a simulated location. The app reads your location only while it is open, to show whether you are on site; it does not track you in the background.",
+            "Selfie photos: when your employer asks for a photo at check-in, the picture you take.",
+            "Device information: the device model, operating system, app version, a device identifier (stored in hashed form) and a push notification token. For sign-ins and security we also record the IP address and browser or app details.",
+            "Leave: your leave requests, with their dates, type, status and comments, and any attachments you upload, such as a medical certificate.",
+            "Chat: the messages and files you send and receive in StaffSync chat.",
+            "Audit logs: a record of important actions in the dashboard and the app (who did what and when, with the IP address and device details), which keeps the system accountable and secure.",
+            "Account and billing data (customers): the administrator’s name and contact details, the company’s details, the plan and invoices. Payments are handled by Stripe; we never see or store full card numbers."
+          ]
+        },
+        {
+          "heading": "Why we use it and on what legal basis",
+          "body": [
+            "On behalf of employers (as processor): to record working time and attendance, check that check-ins happen on site, plan shifts, handle leave, let staff and managers talk to each other and keep an audit trail. The employer chooses the legal basis under article 6 of the GDPR, usually a legal obligation (such as recording working time), the performance of the employment contract, or the employer’s legitimate interests. Optional checks, such as selfies, must be justified by the employer and explained to staff. [lawyer to verify]",
+            "Leave attachments can contain health information, such as a medical certificate. This is a special category of data under article 9 of the GDPR, and employers may ask for it only where employment law allows. [lawyer to verify]",
+            "For our own purposes (as controller): to provide the service under our contract with the customer (article 6(1)(b)); to bill and keep accounting records as the law requires (article 6(1)(c)); and, on the basis of our legitimate interests (article 6(1)(f)), to secure the service, prevent fraud and abuse, fix errors and improve StaffSync.",
+            "We send service emails, text messages and notifications, such as invitations, sign-in codes and alerts. We do not send marketing without your consent, and we never sell personal data or use it for advertising.",
+            "StaffSync does not take decisions about you based solely on automated processing that have legal or similarly significant effects. Flags such as “late” or “outside the site” are shown to managers, who decide what to do."
+          ]
+        },
+        {
+          "heading": "How long we keep it",
+          "body": [
+            "Each employer sets a retention period in StaffSync, between 30 and 3,650 days (90 days by default). When an employee is removed, their personal details are anonymised once that period has passed: their name is replaced with “Former employee”, and their email address, phone number, password, photo and profile picture are deleted.",
+            "Selfie photos are deleted automatically 90 days after the check-in. Notifications that have been read are deleted after 180 days.",
+            "Other workspace data is kept while the customer’s subscription is active, and deleted or anonymised after the workspace is closed, within the period set in the data processing agreement. [lawyer to verify]",
+            "Billing records are kept for as long as tax and accounting law requires. [lawyer to verify]"
+          ]
+        },
+        {
+          "heading": "Who we share it with",
+          "body": [
+            "We share personal data only with service providers who help us run StaffSync (sub-processors), under contracts that require them to protect it and use it only for us:",
+            "[hosting provider]: servers, database and file storage.",
+            "[email/SMS provider]: delivery of emails and text messages, such as invitations and sign-in codes.",
+            "Stripe: billing and payment processing.",
+            "[error monitoring, e.g. Sentry]: error reports, used to find and fix bugs.",
+            "Push notifications to phones go through Expo’s push service and Apple’s and Google’s notification services. [lawyer to verify]",
+            "Inside a workspace, data is visible to the people the employer authorises, according to their role and the sites they manage. If the employer connects an integration, such as a webhook, data is also sent where the employer directs.",
+            "We may disclose data when the law requires it, or to protect the rights and safety of users and of StaffSync. We tell customers in advance about changes to our list of sub-processors."
+          ]
+        },
+        {
+          "heading": "International transfers",
+          "body": [
+            "Our sub-processors may process data outside your country, including outside the European Economic Area (EEA). When data leaves the EEA, we rely on an adequacy decision of the European Commission or on its standard contractual clauses, with extra safeguards where needed. [lawyer to verify once the hosting location is known]",
+            "Transfers of data out of Cameroon follow the conditions set by Cameroonian law (see the Cameroon section below)."
+          ]
+        },
+        {
+          "heading": "Security",
+          "body": [
+            "We protect data with encryption in transit (HTTPS), access rights based on roles and sites, hashed passwords, optional two-step verification and an audit log of sensitive actions.",
+            "Selfies and leave attachments are kept in private file storage, separate from the database, and can only be opened through links that expire after a few minutes.",
+            "No system is perfectly secure. If a data breach is likely to put your rights at risk, we inform the customer without undue delay, and the authorities and the people affected where the law requires it."
+          ]
+        },
+        {
+          "heading": "Your rights",
+          "body": [
+            "Under the GDPR you have the right to access your data and get a copy of it, to have inaccurate data corrected, to have your data erased, to restrict its processing, to receive it in a portable format, and to object to processing based on legitimate interests. Where processing relies on your consent, you can withdraw it at any time.",
+            "If you are an employee, send your request to your employer, who controls your data. If you write to us instead, we pass it on to your employer and help them answer.",
+            "For data we control, write to [privacy contact email]. We answer within one month and may first ask you to confirm your identity.",
+            "You can also complain to a data protection authority, for example the one in the EU country where you live or work."
+          ]
+        },
+        {
+          "heading": "Cameroon",
+          "body": [
+            "If you are in Cameroon, Law No. 2024/017 of 23 December 2024 on personal data protection in Cameroon also applies. [lawyer to verify citation] It gives you rights similar to those above, including access, correction, objection and erasure.",
+            "We process data in line with this law, including its rules on security, retention and transfers of data out of Cameroon. Employers in Cameroon remain responsible for the obligations the law places on them as controllers. [lawyer to verify]",
+            "You can contact us at [privacy contact email] and complain to the data protection authority set up by this law. [lawyer to verify]"
+          ]
+        },
+        {
+          "heading": "Cookies",
+          "body": [
+            "StaffSync uses only essential cookies and similar browser storage: to keep you signed in, protect forms against cross-site attacks, remember a trusted device, and remember your language and theme. We do not use advertising or tracking cookies, so we do not ask for cookie consent."
+          ]
+        },
+        {
+          "heading": "Changes to this policy",
+          "body": [
+            "We may update this policy. The date at the top shows the latest version. We tell customers about important changes in advance, by email or in the dashboard."
+          ]
+        },
+        {
+          "heading": "Contact",
+          "body": [
+            "[Company legal name], [Registered address].",
+            "Privacy questions and requests: [privacy contact email].",
+            "[lawyer to verify whether a data protection officer or an EU representative (article 27 of the GDPR) must be named here]"
+          ]
+        }
+      ]
+    },
+    "status": {
+      "title": "System status",
+      "ok": "All systems working",
+      "problem": "Having problems",
+      "unreachable": "Couldn’t reach StaffSync",
+      "checkedAt": "Checked at {time}",
+      "retry": "Check again",
+      "checking": "Checking…"
     }
   }
 }

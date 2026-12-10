@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import Image from "next/image";
+import Link from "next/link";
 import { AuthToolbar } from "@/features/auth/auth-toolbar";
 import { BrandPanel } from "@/features/auth/brand-panel";
 import { SignInForm, type PreviewState } from "@/features/auth/sign-in-form";
@@ -37,9 +38,9 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
         <div className="flex flex-wrap justify-between gap-2 text-[12px] text-text-3">
           <span>{t("footer.copyright")}</span>
           <div className="flex gap-4">
-            <a href="#" className="text-text-3">{t("footer.privacy")}</a>
-            <a href="#" className="text-text-3">{t("footer.terms")}</a>
-            <a href="#" className="text-text-3">{t("footer.status")}</a>
+            <Link href="/privacy" className="text-text-3">{t("footer.privacy")}</Link>
+            <Link href="/terms" className="text-text-3">{t("footer.terms")}</Link>
+            <Link href="/status" className="text-text-3">{t("footer.status")}</Link>
           </div>
         </div>
       </section>
