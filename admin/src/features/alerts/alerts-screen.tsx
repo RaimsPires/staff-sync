@@ -43,7 +43,6 @@ function Checkbox({ checked, onClick, label, hidden }: { checked: boolean; onCli
 export function AlertsScreen() {
   const org = useOrg();
   const t = useTranslations("Alerts");
-  const tItems = useTranslations("Alerts.items");
   const toast = useToast();
   const when = useAlertWhen();
   const { siteIds, me } = useAccess();
@@ -107,7 +106,7 @@ export function AlertsScreen() {
     if (site !== "all" && it.site !== site) return false;
     if (reason !== "all" && it.reason !== reason) return false;
     if (date !== "all" && it.days > Number(date)) return false;
-    const label = it.title ?? (it.tab === "unc" ? tItems(`${it.id}.title`) : it.name);
+    const label = it.title ?? it.name;
     return !q || label.toLowerCase().includes(q);
   });
 
@@ -270,7 +269,7 @@ export function AlertsScreen() {
               <div>{t("columns.status")}</div>
             </div>
             {visible.map((it) => {
-              const title = it.title ?? (it.tab === "unc" ? tItems(`${it.id}.title`) : it.name);
+              const title = it.title ?? it.name;
               const tone = REASON_TONE[it.reason];
               const isSelected = selected.includes(it.id);
               const geo = org.siteById(it.site).geofence;
@@ -294,7 +293,7 @@ export function AlertsScreen() {
                     <span className="grid size-8 flex-none place-items-center rounded-full text-[12px] font-semibold" style={avatarColors(title)}>{initials(title)}</span>
                     <div className="min-w-0">
                       <div className="truncate font-medium">{title}</div>
-                      <div className="truncate text-[12px] text-text-3">{it.slot ?? (it.tab === "unc" ? tItems(`${it.id}.slot`) : t(`roles.${it.role}`))}</div>
+                      <div className="truncate text-[12px] text-text-3">{it.slot ?? t(`roles.${it.role}`)}</div>
                     </div>
                   </div>
                   <div className="min-w-0">

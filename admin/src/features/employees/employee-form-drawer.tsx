@@ -18,7 +18,7 @@ import { useEmployees } from "@/store/employees";
 import { useSeatLimit } from "@/store/plans";
 import type { AccessRole, Contract, Employee, EmployeeDraft, JobTitle, LeavePolicy } from "@/types/employee";
 import { useLeaveTypes } from "@/features/leave/use-leave-types";
-import { policyBalances } from "./model";
+import { nextEmployeeId, policyBalances } from "./model";
 
 const ACCESS: AccessRole[] = ["employee", "teamLead", "siteManager", "branchManager", "admin"];
 const CONTRACTS: Contract[] = ["cdi", "cdd", "interim", "intern", "part"];
@@ -89,7 +89,8 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
   const left = seatLimit === null ? Infinity : seatLimit - count;
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setF((x) => ({ ...x, [key]: value }));
   const taken = employees.filter((e) => e.id !== employee?.id).map((e) => e.id);
-  const autoId = `E-${1061 + count}`;
+  // The app numbers new employees (the server stores the number it is sent), continuing from the real ones.
+  const autoId = nextEmployeeId(employees.map((e) => e.id));
   const finalId = f.idMode === "auto" ? (employee?.id ?? autoId) : f.id.trim();
 
   const errors = (): Record<string, string> => {

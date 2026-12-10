@@ -2,6 +2,7 @@ import { api, ApiError } from "@/lib/api";
 import { markSignedIn, markSignedOut } from "@/lib/auth-cookie";
 import { canLoadUsers } from "@/lib/permissions";
 import { defaultScope } from "@/lib/scope";
+import { resetCompanyStores } from "@/services/company-reset";
 import { installOrgRemotes, loadOrg } from "@/services/org";
 import { installLeaveRemote, loadLeave, loadLeaveTypes } from "@/services/leave";
 import { loadBilling } from "@/services/billing";
@@ -116,6 +117,7 @@ export async function selectCompany(companyId: string): Promise<void> {
   api.setAccessToken(out.tokens.access_token);
   markSignedIn();
   useLoadErrors.getState().reset();
+  resetCompanyStores();
   await loadMe();
 }
 
@@ -127,6 +129,7 @@ export async function signOut(): Promise<void> {
   }
   useAuth.getState().setMe(null);
   useLoadErrors.getState().reset();
+  resetCompanyStores();
   markSignedOut();
 }
 

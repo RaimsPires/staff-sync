@@ -28,7 +28,7 @@ export interface AlertItem {
   id: string;
   tab: AlertTab;
   reason: AlertReason;
-  /** Employee name; for uncovered interventions see `Alerts.items.<id>.title`. */
+  /** Employee name ("—" when the alert has none). */
   name: string;
   role: AlertRole;
   site: string;
@@ -56,7 +56,7 @@ export interface AlertItem {
   resolution?: { by: string; outcome?: RejectOutcome };
   /** Overrides the default iPhone device label. */
   deviceLabel?: string;
-  /** Set on alerts that come from the API; the texts below replace the per-id demo translations. */
+  /** Set on alerts that come from the API. */
   real?: true;
   employeeId?: string;
   title?: string;

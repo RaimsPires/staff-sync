@@ -32,7 +32,6 @@ function DetailBody({ item, assignees, onResolve, onNote, onEscalate, onContact 
   const org = useOrg();
   const t = useTranslations("Alerts.detail");
   const ta = useTranslations("Alerts");
-  const tItems = useTranslations("Alerts.items");
   const when = useAlertWhen();
   const [action, setAction] = useState<Action | null>(null);
   const [text, setText] = useState("");
@@ -43,9 +42,8 @@ function DetailBody({ item, assignees, onResolve, onNote, onEscalate, onContact 
   // A polygon fence counts as the circle of the same area.
   const fence = Math.round(geofenceMetrics(site.geofence, site.position).radius);
   const hasPosition = item.tab !== "unc";
-  const isIntervention = item.tab === "unc";
-  const title = item.title ?? (isIntervention ? tItems(`${item.id}.title`) : item.name);
-  const roleLabel = item.slot ?? (isIntervention ? tItems(`${item.id}.slot`) : ta(`roles.${item.role}`));
+  const title = item.title ?? item.name;
+  const roleLabel = item.slot ?? ta(`roles.${item.role}`);
   const tone = REASON_TONE[item.reason];
   const outside = item.distance > fence;
   const badAccuracy = item.accuracy > 50;
@@ -112,7 +110,7 @@ function DetailBody({ item, assignees, onResolve, onNote, onEscalate, onContact 
             <span className="size-1.5 rounded-full" style={{ background: `var(--${tone.name}-dot)` }} />
             {reasonText}
           </span>
-          <div className="text-[13px] text-text-2">{item.description ?? tItems(`${item.id}.description`)}</div>
+          <div className="text-[13px] text-text-2">{item.description}</div>
           <div className="text-[12px] text-text-3">{t("meta", { when: when(item), severity: ta(`severity.${item.severity}`) })}</div>
         </div>
 
@@ -195,7 +193,7 @@ function DetailBody({ item, assignees, onResolve, onNote, onEscalate, onContact 
             <div className="font-semibold">
               {item.status === "approved" ? t("resolved.approved", { name: item.resolution.by }) : t(item.resolution.outcome === "invalid" ? "resolved.rejectedInvalid" : "resolved.rejectedAbsent", { name: item.resolution.by })}
             </div>
-            <div>{item.real ? item.resolutionNote : tItems(`${item.id}.resolution`)}</div>
+            {item.resolutionNote && <div>{item.resolutionNote}</div>}
           </div>
         )}
       </div>
