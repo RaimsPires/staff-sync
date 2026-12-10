@@ -8,7 +8,8 @@ export interface ScheduleRemote {
   updateShift: (id: string, patch: Partial<Shift>, current: Shift) => Promise<void>;
   removeShift: (id: string) => Promise<void>;
   scheduleIntervention: (interventionId: string, shift: Omit<Shift, "id">) => Promise<void>;
-  publish: () => Promise<void>;
+  /** Publish every draft; resolves with false when the server refused over conflicts (the conflicts dialog is open then). */
+  publish: (notify: boolean) => Promise<boolean>;
   reload: () => Promise<void>;
 }
 export const scheduleRemote: { current: ScheduleRemote | null } = { current: null };
@@ -36,7 +37,8 @@ interface ScheduleState {
   updateShift: (id: string, patch: Partial<Shift>) => void;
   removeShift: (id: string) => void;
   scheduleIntervention: (interventionId: string, shift: Omit<Shift, "id">) => string;
-  publish: () => void;
+  /** Publish the changes; resolves with whether the server accepted. "Unpublished" is cleared only then. */
+  publish: (notify: boolean) => Promise<boolean>;
 }
 
 export const useSchedule = create<ScheduleState>((set, get) => ({
@@ -81,8 +83,19 @@ export const useSchedule = create<ScheduleState>((set, get) => ({
     set((s) => ({ interventions: s.interventions.filter((i) => i.id !== interventionId) }));
     return id;
   },
-  publish: () => {
-    set({ dirty: {}, deleted: 0 });
-    sync((r) => r.publish());
+  publish: async (notify) => {
+    const remote = scheduleRemote.current;
+    let ok = true;
+    if (remote) {
+      try {
+        ok = await remote.publish(notify);
+      } catch (e) {
+        useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t save the change");
+        void remote.reload();
+        return false;
+      }
+    }
+    if (ok) set({ dirty: {}, deleted: 0 });
+    return ok;
   },
 }));

@@ -169,8 +169,9 @@ function Body({ onClose, onSaved }: { onClose: () => void; onSaved: (info: { mod
     };
     setSaving(true);
     try {
-      const count = await createSchedule(form, mode === "publish", f.notify);
-      onSaved({ mode, count, notify: f.tab === "int" && f.notify && mode === "publish", firstDay: occ[0]?.d ?? null });
+      const { count, published } = await createSchedule(form, mode === "publish", f.notify);
+      // A publish the server refused over conflicts: the conflicts dialog is open and says so; no success toast here.
+      if (mode === "draft" || published) onSaved({ mode, count, notify: f.tab === "int" && f.notify && mode === "publish", firstDay: occ[0]?.d ?? null });
       onClose();
     } catch (e) {
       toast(e instanceof Error ? e.message : t("failed"), "bad");

@@ -3,6 +3,7 @@ import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { clockIn } from "@/services/attendance";
 import { employeeUuidOfNo, loadOrg } from "@/services/org";
 import { categoryOf } from "@/services/audit";
+import { publishSchedules } from "@/services/schedule";
 import { useSites } from "@/store/sites";
 import type { RecurringSchedule, DayRecord, DayStatus } from "@/features/employees/profile/profile-model";
 import { parseTime } from "@/lib/time";
@@ -151,16 +152,20 @@ export async function loadPersonSchedules(no: string): Promise<PersonSchedule[]>
     .map((s) => ({ id: nextLocal++, uuid: s.id, days: [...s.days_of_week].sort(), start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5), site: s.site_id, sharedWith: s.employee_ids.length - 1 }));
 }
 
-export async function saveSchedule(no: string, s: { uuid?: string; days: number[]; start: string; end: string; site: string }): Promise<void> {
+/**
+ * Save a weekly schedule from the profile. A new one is published through the conflicts gate: resolves with false when the server
+ * refused over conflicts (the schedule stays a draft and the conflicts dialog opens), true otherwise.
+ */
+export async function saveSchedule(no: string, s: { uuid?: string; days: number[]; start: string; end: string; site: string }): Promise<boolean> {
   if (s.uuid) {
     await api.patch(`/schedules/${s.uuid}`, { days_of_week: s.days, start_time: s.start, end_time: s.end, site_id: s.site });
-    return;
+    return true;
   }
   const created = await api.post<{ id: string }>("/schedules", {
     type: "recurring", site_id: s.site, title: "Weekly schedule", days_of_week: s.days, start_time: s.start, end_time: s.end, crosses_midnight: false,
     valid_from: new Date().toISOString().slice(0, 10), employee_ids: [uuid(no)],
   });
-  await api.post("/schedules/publish", { schedule_ids: [created.id], notify: true, confirm_conflicts: true });
+  return publishSchedules([created.id], true, false);
 }
 
 export async function removeSchedule(scheduleUuid: string): Promise<void> {

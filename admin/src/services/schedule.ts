@@ -73,7 +73,7 @@ interface ApiConflict {
  * Publish schedules. Without `confirm` the server refuses when it finds conflicts; those are handed to the publish-conflicts
  * dialog (the person can publish anyway) instead of being published silently. Resolves with whether anything was published.
  */
-async function publishSchedules(ids: string[], notify: boolean, confirm: boolean): Promise<boolean> {
+export async function publishSchedules(ids: string[], notify: boolean, confirm: boolean): Promise<boolean> {
   try {
     await api.post("/schedules/publish", { schedule_ids: ids, notify, confirm_conflicts: confirm });
     return true;
@@ -168,8 +168,11 @@ export interface ScheduleForm {
   priority: "low" | "normal" | "high";
 }
 
-/** Create a schedule from the "New schedule" form and, when asked, publish it. Resolves with the number of planner shifts it produced. */
-export async function createSchedule(f: ScheduleForm, publish: boolean, notify: boolean): Promise<number> {
+/**
+ * Create a schedule from the "New schedule" form and, when asked, publish it. Resolves with the number of planner shifts it produced
+ * and whether it was published: a publish the server refused over conflicts leaves a draft and opens the conflicts dialog.
+ */
+export async function createSchedule(f: ScheduleForm, publish: boolean, notify: boolean): Promise<{ count: number; published: boolean }> {
   const rec = f.kind === "rec";
   const body = {
     type: rec ? "recurring" : "intervention",
@@ -192,9 +195,9 @@ export async function createSchedule(f: ScheduleForm, publish: boolean, notify: 
     employee_ids: f.employees.map(need),
   };
   const created = await api.post<{ id: string }>("/schedules", body);
-  if (publish) await api.post("/schedules/publish", { schedule_ids: [created.id], notify, confirm_conflicts: true });
+  const published = publish && (await publishSchedules([created.id], notify, false));
   await loadSchedule();
-  return useSchedule.getState().shifts.filter((x) => meta.get(x.id)?.scheduleId === created.id).length;
+  return { count: useSchedule.getState().shifts.filter((x) => meta.get(x.id)?.scheduleId === created.id).length, published };
 }
 
 /** Copy last week's shifts onto this one. Resolves with how many were added. */
@@ -209,7 +212,7 @@ export function installScheduleRemote(): void {
     async createShifts(rows, publish) {
       const ids: string[] = [];
       for (const row of rows) ids.push((await api.post<{ id: string }>("/schedules", oneOffBody(row))).id);
-      if (publish && ids.length) await api.post("/schedules/publish", { schedule_ids: ids, notify: true, confirm_conflicts: true });
+      if (publish && ids.length) await publishSchedules(ids, true, false);
       await loadSchedule();
     },
 
@@ -248,10 +251,11 @@ export function installScheduleRemote(): void {
       await loadSchedule();
     },
 
-    async publish() {
+    async publish(notify) {
       const ids = [...new Set([...meta.values()].filter((m) => m.draft).map((m) => m.scheduleId))];
-      if (ids.length) await publishSchedules(ids, true, false);
+      const published = ids.length > 0 && (await publishSchedules(ids, notify, false));
       await loadSchedule();
+      return published;
     },
 
     reload: loadSchedule,
