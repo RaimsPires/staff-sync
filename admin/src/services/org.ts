@@ -1,9 +1,10 @@
 import { JOB_TITLES } from "@/data/employees";
-import { api } from "@/lib/api";
+import { api, unlessForbidden } from "@/lib/api";
 import { polygonAreaM2 } from "@/lib/geo";
 import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
 import { employeesRemote, useEmployees } from "@/store/employees";
 import { useLeave } from "@/store/leave";
+import { staleCheck } from "@/store/load-errors";
 import { sitesRemote, useSites } from "@/store/sites";
 import type { Geofence, LatLng } from "@/types/domain";
 import type { AppStatus, Contract, Employee, EmployeeDraft, EmployeeStatus, JobTitle } from "@/types/employee";
@@ -229,8 +230,9 @@ function withHeadcount(site: ManagedSite, l: ApiLiveSite | undefined): ManagedSi
 
 /** Re-read only today's headcounts, so the site screens stay current without reloading the whole organisation. */
 export async function refreshHeadcounts(): Promise<void> {
+  const stale = staleCheck();
   const live = await loadHeadcounts();
-  if (live.size === 0) return;
+  if (live.size === 0 || stale()) return;
   useSites.setState((st) => ({ sites: st.sites.map((s) => withHeadcount(s, live.get(s.id))) }));
 }
 
@@ -248,14 +250,22 @@ async function loadAllEmployees(filter: Record<string, string> = {}): Promise<Ap
   }
 }
 
-/** Replace the demo org with the company's real branches, sites and employees. */
+/**
+ * Read the company's branches, sites and employees. A list the user may not see (403: a site manager has no
+ * `branches.view`) comes back empty instead of failing the load; any other failure fails it.
+ */
 export async function loadOrg(): Promise<void> {
-  const [branches, sites, employees, live] = await Promise.all([
-    api.get<ApiBranch[]>("/branches"),
-    api.get<ApiSite[]>("/sites"),
-    loadAllEmployees(),
+  const stale = staleCheck();
+  const [branchList, siteList, employeeList, live] = await Promise.all([
+    api.get<ApiBranch[]>("/branches").catch(unlessForbidden),
+    api.get<ApiSite[]>("/sites").catch(unlessForbidden),
+    loadAllEmployees().catch(unlessForbidden),
     loadHeadcounts(),
   ]);
+  if (stale()) return;
+  const branches = branchList ?? [];
+  const sites = siteList ?? [];
+  const employees = employeeList ?? [];
   remember(employees);
   rememberSites(sites);
   const withCounts = (s: ApiSite): ManagedSite => withHeadcount(toSite(s), live.get(s.id));

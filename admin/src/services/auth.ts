@@ -12,7 +12,7 @@ import { installScheduleRemote, loadSchedule } from "@/services/schedule";
 import { installSettingsRemote, loadSettings } from "@/services/settings";
 import { installUsersRemote, loadUsers } from "@/services/users";
 import { useAuth, type CompanyBrief, type Me } from "@/store/auth";
-import { track, useLoadErrors } from "@/store/load-errors";
+import { staleCheck, track, useLoadErrors, type LoadKey } from "@/store/load-errors";
 import { useSession } from "@/store/session";
 import type { Grant, Role, Scope } from "@/types/auth";
 
@@ -62,27 +62,31 @@ export function accessFromMe(me: Me): { role: Role; scope: Scope; grant: Grant }
 
 /** Fetch `/me` and apply it to the stores. */
 export async function loadMe(): Promise<Me> {
+  // Overtaken by a company switch or sign-out: stop applying this user's data and starting its loads.
+  const stale = staleCheck();
+  const step = (key: LoadKey, load: () => Promise<unknown>) => (stale() ? Promise.resolve() : track(key, load));
   const me = await api.get<Me>("/me");
+  if (stale()) return me;
   useAuth.getState().setMe(me);
   if (me.company_id) {
     const { role, scope, grant } = accessFromMe(me);
     useSession.getState().hydrate(role, scope, grant);
     installOrgRemotes();
-    await track("org", loadOrg);
+    await step("org", loadOrg);
     installScheduleRemote();
-    if (me.permissions.includes("schedules.view")) await track("schedule", loadSchedule);
+    if (me.permissions.includes("schedules.view")) await step("schedule", loadSchedule);
     installLeaveRemote();
-    await track("leaveTypes", loadLeaveTypes);
-    if (me.permissions.includes("leave.view")) await track("leave", loadLeave);
+    await step("leaveTypes", loadLeaveTypes);
+    if (me.permissions.includes("leave.view")) await step("leave", loadLeave);
     installSettingsRemote();
-    await track("settings", loadSettings);
-    if (me.permissions.includes("billing.manage")) await track("billing", loadBilling);
+    await step("settings", loadSettings);
+    if (me.permissions.includes("billing.manage")) await step("billing", loadBilling);
     hydrateProfile();
-    void track("sessions", loadSessions);
+    void step("sessions", loadSessions);
     installReportsRemote();
-    if (me.permissions.includes("reports.view")) await track("reports", loadSavedReports);
+    if (me.permissions.includes("reports.view")) await step("reports", loadSavedReports);
     installUsersRemote();
-    if (canLoadUsers(me.permissions)) await track("users", loadUsers);
+    if (canLoadUsers(me.permissions)) await step("users", loadUsers);
   }
   return me;
 }

@@ -12,21 +12,44 @@ interface LoadErrors {
   reset: () => void;
 }
 
-export const useLoadErrors = create<LoadErrors>()((set) => ({ errors: {}, loaded: {}, reset: () => set({ errors: {}, loaded: {} }) }));
+/** Bumped by `reset()`: a load started before it belongs to the previous company or user. */
+let generation = 0;
+
+/**
+ * Captures the current load generation. The returned check turns true once `reset()` has run since, so a load that
+ * was still waiting on the network when the company changed (or the user signed out) can drop its result.
+ */
+export function staleCheck(): () => boolean {
+  const started = generation;
+  return () => generation !== started;
+}
+
+export const useLoadErrors = create<LoadErrors>()((set) => ({
+  errors: {},
+  loaded: {},
+  reset: () => {
+    generation += 1;
+    set({ errors: {}, loaded: {} });
+  },
+}));
 
 /**
  * Runs `load` for an area and records the outcome: success marks it loaded and clears its error; failure records
- * (replacing any earlier one) an error whose retry runs the same load. Never throws.
+ * (replacing any earlier one) an error whose retry runs the same load. Never throws. A load overtaken by `reset()`
+ * records nothing.
  */
 export async function track(key: LoadKey, load: () => Promise<unknown>): Promise<void> {
+  const stale = staleCheck();
   try {
     await load();
+    if (stale()) return;
     useLoadErrors.setState((s) => {
       const errors = { ...s.errors };
       delete errors[key];
       return { errors, loaded: { ...s.loaded, [key]: true } };
     });
   } catch {
+    if (stale()) return;
     useLoadErrors.setState((s) => ({ errors: { ...s.errors, [key]: { retry: () => track(key, load) } } }));
   }
 }

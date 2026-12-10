@@ -7,6 +7,7 @@ import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { useData } from "@/store/data";
 import { useEmployees } from "@/store/employees";
 import { useLiveFeed } from "@/store/live-feed";
+import { staleCheck } from "@/store/load-errors";
 import { useSites } from "@/store/sites";
 import type { AttendanceRecord, CheckMethod, FieldChange, HistoryEntry, JobKey, LatLng, RecordNote, RecordStatus } from "@/types/domain";
 import type { JobTitle } from "@/types/employee";
@@ -129,12 +130,17 @@ export function onFlagged(fn: (n: FlagNotice) => void): () => void {
 }
 
 let loading: Promise<void> | null = null;
+/** Whether the read in flight was started before a company switch or sign-out; a new call then starts its own. */
+let loadingStale: () => boolean = () => true;
 
 /** Replace today's records with the live board from the API and mark the rows that changed since the last read. */
 export function loadToday(): Promise<void> {
-  loading ??= (async () => {
+  if (loading && !loadingStale()) return loading;
+  const stale = (loadingStale = staleCheck());
+  loading = (async () => {
     try {
       const sites = await api.get<ApiLiveSite[]>("/attendance/live");
+      if (stale()) return;
       const zones = new Map(useSites.getState().sites.map((s) => [s.id, s.timezone]));
       const prior = useData.getState().today;
       const before = new Map(prior.map((r) => [r.id, `${r.in}|${r.out}|${r.status}`]));
@@ -149,7 +155,8 @@ export function loadToday(): Promise<void> {
           if (r.flag && !wasFlagged.has(r.id)) flagListeners.forEach((fn) => fn({ name: r.name, distance: r.dist ?? "?", siteName: siteNames.get(r.site) ?? "" }));
       if (changed.length) useLiveFeed.getState().markFresh(changed);
     } finally {
-      loading = null;
+      // A stale read leaves `loading` alone: it may already hold the newer one.
+      if (!stale()) loading = null;
     }
   })();
   return loading;
@@ -238,6 +245,7 @@ function historyRecord(r: ApiRecord, tz: string): AttendanceRecord {
 
 /** Earlier days of the current month (the attendance screens work inside one month). */
 export async function loadHistory(): Promise<void> {
+  const stale = staleCheck();
   if (DEMO_TODAY <= 1) {
     useData.setState({ history: [] });
     return;
@@ -250,6 +258,7 @@ export async function loadHistory(): Promise<void> {
     items.push(...page.items);
     cursor = page.next_cursor;
   } while (cursor);
+  if (stale()) return;
   const zones = new Map(useSites.getState().sites.map((s) => [s.id, s.timezone]));
   items.forEach((r) => rememberVersion("attendance", r.id, r.version));
   useData.setState({ history: items.map((r) => historyRecord(r, zones.get(r.site.id) ?? "UTC")) });

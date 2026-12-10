@@ -5,6 +5,7 @@ import { useAuth } from "@/store/auth";
 import { useEmployees } from "@/store/employees";
 import { leaveRemote, useLeave, type BalanceRow, type Decision } from "@/store/leave";
 import { useSettings } from "@/store/settings";
+import { staleCheck } from "@/store/load-errors";
 import { useSites } from "@/store/sites";
 import type { LeaveRequest, LeaveStage, LeaveStatus } from "@/types/leave";
 import type { LeaveTypeDef } from "@/types/settings";
@@ -106,7 +107,9 @@ function toBalances(rows: ApiBalances[]): Record<string, BalanceRow> {
 
 /** Leave types as configured on the server, in the shape the settings store and the leave screens use. */
 export async function loadLeaveTypes(): Promise<void> {
+  const stale = staleCheck();
   const types = await api.get<ApiType[]>("/leave/types");
+  if (stale()) return;
   const defs: LeaveTypeDef[] = types.map((t) => ({
     id: t.id, name: t.name_en, builtIn: false, color: t.color, paid: t.paid, allowance: t.yearly_allowance, document: t.requires_document, notice: t.min_notice_days, half: t.half_day_allowed, carry: t.carry_over_max,
   }));
@@ -132,6 +135,7 @@ async function loadHolidays(year: number): Promise<{ calendars: { id: string; na
 
 /** Replace the demo requests with the company's real ones, plus balances and holidays. */
 export async function loadLeave(): Promise<void> {
+  const stale = staleCheck();
   const year = new Date().getFullYear();
   const [requests, thisYear, nextYear, { calendars, holidays }] = await Promise.all([
     api.get<ApiLeave[]>("/leave/requests", { params: { limit: 200 } }),
@@ -139,6 +143,7 @@ export async function loadLeave(): Promise<void> {
     api.get<ApiBalances[]>("/leave/balances", { params: { year: year + 1 } }),
     loadHolidays(year),
   ]);
+  if (stale()) return;
   const balances = { ...toBalances(thisYear), ...toBalances(nextYear) };
   useLeave.setState({ requests: requests.map((r) => toRequest(r, balances)), balances, holidays, calendars });
 }

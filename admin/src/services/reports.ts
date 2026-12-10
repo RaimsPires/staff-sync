@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import { emptyReport, nextDelivery, parseDay, rangeOf, REPORTS, type ReportData } from "@/features/reports/model";
 import { employeeNameByUuid, employeeUuidByName } from "@/services/org";
+import { staleCheck } from "@/store/load-errors";
 import { reportsRemote, useReports } from "@/store/reports";
 import type { GroupBy, RangeKey, ReportConfig, ReportSchedule, ReportType, SavedReport } from "@/types/reports";
 
@@ -59,7 +60,9 @@ function toSaved(r: ApiSaved): SavedReport {
 }
 
 export async function loadSavedReports(): Promise<void> {
+  const stale = staleCheck();
   const rows = await api.get<ApiSaved[]>("/reports/saved");
+  if (stale()) return;
   useReports.setState({ saved: rows.map(toSaved) });
 }
 

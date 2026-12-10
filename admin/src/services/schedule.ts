@@ -3,6 +3,7 @@ import { formatTime, parseTime } from "@/lib/time";
 import { instantOn } from "@/services/attendance";
 import { employeeNameByUuid, employeeUuidByName } from "@/services/org";
 import { usePublishConflicts, type PublishConflict } from "@/store/publish-conflicts";
+import { staleCheck } from "@/store/load-errors";
 import { scheduleRemote, useSchedule } from "@/store/schedule";
 import { useSites } from "@/store/sites";
 import { indexOfIso, isoOf, weekdayOf, type OpenIntervention, type Shift } from "@/features/schedules/model";
@@ -106,12 +107,14 @@ let loaded = { lo: -42, hi: 56 };
 
 /** Read the planner window (six weeks back, eight weeks ahead unless moved) and the interventions still waiting for someone. */
 export async function loadSchedule(): Promise<void> {
+  const stale = staleCheck();
   const from = `${isoOf(loaded.lo)}T00:00:00Z`;
   const to = `${isoOf(loaded.hi)}T00:00:00Z`;
   const [shifts, schedules] = await Promise.all([
     api.get<ApiShift[]>("/shifts", { params: { from, to } }),
     api.get<ApiSchedule[]>("/schedules", { params: { type: "intervention" } }),
   ]);
+  if (stale()) return;
   meta.clear();
   const names = new Map<string, string>();
   const mapped = shifts.map((x) => toShift(x, names));

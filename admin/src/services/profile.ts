@@ -1,5 +1,6 @@
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/store/auth";
+import { staleCheck } from "@/store/load-errors";
 import { useProfile, type PersonalEvent, type Session } from "@/store/profile";
 
 interface ApiSession {
@@ -39,7 +40,9 @@ export function hydrateProfile(): void {
 }
 
 export async function loadSessions(): Promise<void> {
+  const stale = staleCheck();
   const rows = await api.get<ApiSession[]>("/me/sessions");
+  if (stale()) return;
   useProfile.setState({ sessions: rows.map((r) => ({ id: r.id, device: deviceOf(r.user_agent), place: r.ip ?? "—", when: whenOf(r.last_used_at ?? r.created_at), current: r.current })) });
 }
 

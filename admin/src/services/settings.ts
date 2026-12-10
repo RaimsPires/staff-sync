@@ -1,6 +1,6 @@
 import { api, unlessForbidden } from "@/lib/api";
 import { loadLeaveTypes } from "@/services/leave";
-import { track } from "@/store/load-errors";
+import { staleCheck, track } from "@/store/load-errors";
 import { settingsRemote, useSettings } from "@/store/settings";
 import type { ApiKey, LeaveTypeDef, NotifEvent, NotifRule, SettingsValues, Webhook } from "@/types/settings";
 
@@ -46,6 +46,7 @@ const fromRule = (r: NotifRule): ApiNotification => ({ channels: CHANNELS.filter
 
 /** Read the company's settings, API keys and webhooks into the settings store (the parts the user may see). */
 export async function loadSettings(): Promise<void> {
+  const stale = staleCheck();
   // A section the user may not read (403) stays as it is; any other failure fails the whole load, so the settings
   // forms stay locked instead of unlocking over stale values.
   const [company, attendance, leave, notifications, keys, hooks] = await Promise.all([
@@ -68,6 +69,7 @@ export async function loadSettings(): Promise<void> {
     const current = useSettings.getState().values.notif;
     values.notif = Object.fromEntries((Object.keys(NOTIF_EVENT) as NotifEvent[]).map((id) => [id, notifications[NOTIF_EVENT[id]] ? toRule(notifications[NOTIF_EVENT[id]]) : current[id]])) as SettingsValues["notif"];
   }
+  if (stale()) return;
   useSettings.setState((s) => ({
     values: { ...s.values, ...values },
     ...(keys ? { keys: keys.map<ApiKey>((k) => ({ id: k.id, name: k.name, prefix: `${k.prefix}…`, created: "seed" })) } : {}),
@@ -120,11 +122,11 @@ export function installSettingsRemote(): void {
       if (!rest.name) throw new Error("A leave type needs a name");
       if (id) await api.patch(`/leave/types/${id}`, leaveTypeBody(rest));
       else await api.post("/leave/types", leaveTypeBody(rest));
-      await loadLeaveTypes();
+      await track("leaveTypes", loadLeaveTypes);
     },
     async deleteLeaveType(id) {
       await api.delete(`/leave/types/${id}`, { data: { reason: "Removed from Settings" } });
-      await loadLeaveTypes();
+      await track("leaveTypes", loadLeaveTypes);
     },
 
     async createKey(name) {

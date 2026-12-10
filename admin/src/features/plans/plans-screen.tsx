@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Minus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
+import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
@@ -30,6 +31,8 @@ export function PlansScreen() {
   };
   const { plans, features, subscription } = usePlans();
   const current = useCurrentPlan();
+  // Without the subscription every plan would read as an upgrade, and a checkout would open a second subscription.
+  const locked = useLocked("billing");
   const [billing, setBilling] = useState<BillingCycle>(subscription?.billing ?? "monthly");
   const seatsUsed = subscription?.seatsUsed ?? 0;
   // Until billing has loaded there is no current plan: every plan reads as a step up.
@@ -96,6 +99,7 @@ export function PlansScreen() {
         {subscription.renewsOn && <div className="text-[12.5px] text-text-2">{t("renews", { date: format.dateTime(new Date(subscription.renewsOn), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) })}</div>}
       </section>}
 
+      <LockedHint locked={locked} />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3.5">
         {visible.map((p) => {
           const price = planPrice(p, billing);
@@ -123,7 +127,7 @@ export function PlansScreen() {
                   <li key={id} className="flex gap-2 text-[12.5px] text-text-2"><Check size={14} strokeWidth={2.4} className="mt-px flex-none text-ok-dot" />{featureLabel(id)}</li>
                 ))}
               </ul>
-              {a && <Button className="mt-auto" variant={cur || a.disabled ? "secondary" : "primary"} disabled={a.disabled} onClick={a.onClick}>{a.label}</Button>}
+              {a && <Button className="mt-auto" variant={cur || a.disabled || locked ? "secondary" : "primary"} disabled={a.disabled || locked} onClick={a.onClick}>{a.label}</Button>}
             </div>
           );
         })}
@@ -157,7 +161,7 @@ export function PlansScreen() {
         cancelLabel={t("confirm.cancel")}
         okLabel={t("confirm.ok")}
         onCancel={() => setTarget(null)}
-        onOk={() => { const chosen = target; setTarget(null); if (chosen) void choose(chosen); }}
+        onOk={() => { const chosen = target; setTarget(null); if (chosen && !locked) void choose(chosen); }}
       />
     </div>
   );
