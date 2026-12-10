@@ -33,6 +33,7 @@ class Site(IdMixin, TimestampMixin, SoftDeleteMixin, VersionMixin, TenantMixin, 
     qr_version: int = 1
     default_start: time | None = None
     default_end: time | None = None
+    default_break_min: int | None = None
     status: str = "active"  # active | inactive
 
 

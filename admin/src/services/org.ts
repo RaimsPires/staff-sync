@@ -38,6 +38,7 @@ interface ApiSite {
   min_accuracy_m: number;
   default_start: string | null;
   default_end: string | null;
+  default_break_min?: number | null;
   geofence_kind: "circle" | "polygon";
   radius_m: number | null;
   center: [number, number];
@@ -88,7 +89,7 @@ export function toSite(s: ApiSite): ManagedSite {
     managers: s.managers.map((m) => m.name), phone: s.managers[0]?.phone ?? "", employees: s.employees_count,
     expected: 0, present: 0, late: 0, absent: 0, flagged: 0, leave: 0,
     requireSelfie: s.require_selfie, requireQr: s.require_qr, registeredDeviceOnly: s.device_binding, allowOffline: s.allow_offline, minAccuracy: s.min_accuracy_m,
-    active: s.status === "active", hours: { start: hhmm(s.default_start, "08:00"), end: hhmm(s.default_end, "17:00"), breakMinutes: 30 },
+    active: s.status === "active", hours: { start: hhmm(s.default_start, "08:00"), end: hhmm(s.default_end, "17:00"), breakMinutes: s.default_break_min ?? 30 },
   };
 }
 
@@ -181,6 +182,7 @@ function siteBody(s: Partial<ManagedSite>) {
   if (s.hours) {
     body.default_start = s.hours.start;
     body.default_end = s.hours.end;
+    body.default_break_min = s.hours.breakMinutes;
   }
   if (s.geofence && s.position) {
     body.geofence = geofenceBody(s.geofence, s.position);
