@@ -116,8 +116,10 @@ export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props)
 
   const userCount = role && mode === "edit" ? usersOfRole(users, role.id) : 0;
   const total = MODULES.reduce((n, m) => n + m.actions.length, 0);
-  // Built-in roles with a fixed reach say what it is; every other role takes its scope when it is given to someone.
-  const seeScope = role?.builtIn && (role.scopeKey === "company" || role.scopeKey === "self") ? t(`see.${role.scopeKey}`) : t("scopeOnAssign");
+  // A built-in role with a fixed reach (shown as itself, not duplicated into a custom role) says what it is;
+  // every other role takes its scope when it is given to someone.
+  const fixedScope = mode !== "duplicate" && role?.builtIn && (role.scopeKey === "company" || role.scopeKey === "self") ? role.scopeKey : null;
+  const seeScope = fixedScope ? t(`see.${fixedScope}`) : t("scopeOnAssign");
   const can = CAN_KEYS.filter((k) => has(k));
   const cant = [...CANT_KEYS.filter((k) => !has(k)).map((k) => k as string), ...(draft.perms.some((p) => p.endsWith(".delete")) ? [] : ["delete"])];
   const title = mode === "create" ? t("titles.create") : mode === "duplicate" ? t("titles.duplicate") : mode === "view" ? (role ? roleText.name(role) : "") : t("titles.edit");
@@ -158,8 +160,8 @@ export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props)
           </section>
 
           <section className={cn(section, "gap-3")}>
-            <div><h3 className="m-0 text-[14.5px] font-semibold">{t("dataScope")}</h3><p className="mt-0.5 text-[12.5px] text-text-3">{t("scopeOnAssign")}</p></div>
-            {["usr.view", "set.view", "bill.view"].some(has) && <div className="rounded-lg bg-warn-bg px-2.5 py-2 text-[12.5px] text-warn">{t("companyWideNote")}</div>}
+            <div><h3 className="m-0 text-[14.5px] font-semibold">{t("dataScope")}</h3><p className="mt-0.5 text-[12.5px] text-text-3">{seeScope}</p></div>
+            {fixedScope !== "company" && ["usr.view", "set.view", "bill.view"].some(has) && <div className="rounded-lg bg-warn-bg px-2.5 py-2 text-[12.5px] text-warn">{t("companyWideNote")}</div>}
           </section>
 
           <section className="overflow-x-auto rounded-xl border border-border bg-surface shadow-card">

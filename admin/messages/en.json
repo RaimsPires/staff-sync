@@ -1860,7 +1860,6 @@
       "smartphoneOff": "Checks in by badge QR with a site manager’s proxy check-in.",
       "badge": "Badge and PIN",
       "badgeAfterSave": "The badge QR and PIN are issued from the employee’s profile after saving, and shown once.",
-      "badgeHint": "Print the badge. The site manager scans it or enters the PIN.",
       "newPin": "Generate a new PIN",
       "print": "Print",
       "badgePrinted": "Badge sent to the printer",

@@ -153,7 +153,8 @@ function FormBody({ employee, onClose }: { employee: Employee | null; onClose: (
   return (
     <Drawer
       open
-      onClose={onClose}
+      // While a one-time PIN is on screen, closing goes through the same path as Done.
+      onClose={issuedPin ? () => finish(issuedPin.another) : onClose}
       className="max-w-[620px]"
       title={
         <div>

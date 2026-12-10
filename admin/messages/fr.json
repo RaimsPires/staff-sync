@@ -1860,7 +1860,6 @@
       "smartphoneOff": "Pointe avec un badge QR, via le pointage d’un responsable de site.",
       "badge": "Badge et code PIN",
       "badgeAfterSave": "Le QR du badge et le code PIN sont émis depuis le profil de l’employé après l’enregistrement, et affichés une seule fois.",
-      "badgeHint": "Imprimez le badge. Le responsable le scanne ou saisit le PIN.",
       "newPin": "Générer un nouveau PIN",
       "print": "Imprimer",
       "badgePrinted": "Badge envoyé à l’imprimante",
