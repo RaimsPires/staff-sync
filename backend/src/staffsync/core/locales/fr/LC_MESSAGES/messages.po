@@ -982,6 +982,9 @@ msgstr "Un rôle portant ce nom existe déjà."
 msgid "System roles are locked"
 msgstr "Les rôles système sont verrouillés."
 
+msgid "They already have another role; change it in Users & roles first"
+msgstr "Cette personne a déjà un autre rôle ; modifiez-le d'abord dans Utilisateurs et rôles."
+
 msgid "System roles cannot be deleted"
 msgstr "Les rôles système ne peuvent pas être supprimés."
 

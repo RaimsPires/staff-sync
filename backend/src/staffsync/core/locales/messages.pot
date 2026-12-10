@@ -922,6 +922,9 @@ msgstr ""
 msgid "System roles are locked"
 msgstr ""
 
+msgid "They already have another role; change it in Users & roles first"
+msgstr ""
+
 msgid "System roles cannot be deleted"
 msgstr ""
 
