@@ -85,9 +85,7 @@
   "Onboarding": {
     "metaTitle": "Set up your workspace",
     "rail": {
-      "title": "Set up your workspace",
-      "help": "Need help?",
-      "book": "Book a 15-min setup call"
+      "title": "Set up your workspace"
     },
     "progress": "Step {step} of {total} · {label}",
     "complete": "Setup complete",

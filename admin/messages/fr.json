@@ -85,9 +85,7 @@
   "Onboarding": {
     "metaTitle": "Configurez votre espace",
     "rail": {
-      "title": "Configurez votre espace",
-      "help": "Besoin d’aide ?",
-      "book": "Réserver un appel de 15 min"
+      "title": "Configurez votre espace"
     },
     "progress": "Étape {step} sur {total} · {label}",
     "complete": "Configuration terminée",

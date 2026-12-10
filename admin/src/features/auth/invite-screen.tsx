@@ -155,7 +155,6 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
           <p className="mb-0 mt-1 text-[13.5px] text-text-2">{t("subtitle")}</p>
         </div>
 
-
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium">{t("email")}</span>
           <div className="flex h-10 items-center gap-2 rounded-[9px] border border-solid border-border bg-surface-2 px-3 text-text-2">

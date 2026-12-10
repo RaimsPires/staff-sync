@@ -25,7 +25,6 @@ export function CompanyStep() {
   const set = useOnboarding((s) => s.set);
   const { error } = useStepErrors(3);
 
-
   const onCountry = (country: string) => {
     set("country", country);
     set("timezone", COUNTRY_TIMEZONES[country] ?? form.timezone);

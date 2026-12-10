@@ -139,10 +139,6 @@ function StepRail() {
           );
         })}
       </ol>
-
-      <div className="border-t border-border pt-4 text-[12.5px] text-text-3">
-        {t("rail.help")} <a href="#">{t("rail.book")}</a>
-      </div>
     </aside>
   );
 }

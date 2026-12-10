@@ -49,7 +49,6 @@ export interface AlertItem {
   /** Short-lived link to the selfie, once the detail has been loaded. */
   selfieUrl?: string;
   flagCount: number;
-  phone: string;
   previous: PreviousCheckIn[];
   notes: AlertNote[];
   /** Who resolved it and the outcome, once resolved. */

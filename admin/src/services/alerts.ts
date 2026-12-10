@@ -62,7 +62,7 @@ function toItem(a: ApiAlert): AlertItem {
   return {
     id: a.id, tab, reason, name: a.employee_name ?? "—", role: tab === "unc" ? "intervention" : ((emp && ROLE[emp.title]) ?? "technician"), site: a.site_id,
     days: daysAgo(a.created_at, tz), time: clockIn(a.created_at, tz), severity: SEVERITY[a.severity] ?? "med", status: STATUS[a.status] ?? "open",
-    distance: 0, accuracy: 0, device: "—", registered: true, selfie: false, flagCount: 0, phone: emp?.phone ?? "—", previous: [], notes: [],
+    distance: 0, accuracy: 0, device: "—", registered: true, selfie: false, flagCount: 0, previous: [], notes: [],
     real: true, employeeId: a.employee_id ?? undefined, title: a.employee_name ?? undefined, description: a.reasons.join(", "), resolutionNote: a.resolution_note ?? undefined,
     ...(a.status === "approved" || a.status === "rejected" ? { resolution: { by: "", outcome: undefined } } : {}),
   };

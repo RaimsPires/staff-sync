@@ -263,7 +263,6 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
           {tried && !reason.trim() && <span className="text-[12.5px] font-normal text-bad">{t("reasonError")}</span>}
         </label>
 
-
         <p className="m-0 rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-text-2">{t("audit", { actor })}</p>
       </div>
     </Modal>

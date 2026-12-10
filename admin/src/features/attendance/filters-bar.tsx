@@ -218,7 +218,6 @@ export function FiltersBar({
         </button>
       )}
 
-
       <Popover
         align="right"
         panelClassName="w-[210px] p-1.5"
