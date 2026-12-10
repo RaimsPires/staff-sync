@@ -6,7 +6,8 @@ type SiteInput = Omit<ManagedSite, "id"> & { id?: string };
 
 /** Persistence behind the store: set by `services/org` once the user is signed in; absent means local-only. */
 export interface SitesRemote {
-  createSite: (site: SiteInput) => Promise<ManagedSite>;
+  /** Creates the site with its managers (`managerIds`) and staff (employee numbers) in one call: a refusal creates nothing. */
+  createSite: (site: SiteInput, employeeNos: string[]) => Promise<ManagedSite>;
   updateSite: (id: string, patch: Partial<ManagedSite>) => Promise<void>;
   saveBranch: (branch: ManagedBranch, isNew: boolean) => Promise<ManagedBranch>;
   retireBranch: (id: string, mode: "archive" | "delete", moveTo?: string) => Promise<void>;
@@ -19,8 +20,11 @@ export const sitesRemote: { current: SitesRemote | null } = { current: null };
 interface SitesState {
   sites: ManagedSite[];
   branches: ManagedBranch[];
-  /** Creates (no id) or updates a site and resolves with its id. */
-  saveSite: (site: SiteInput) => Promise<string>;
+  /**
+   * Creates (no id) or updates a site and resolves with its id. A new site is created with its managers (`managerIds`)
+   * and `employeeNos`; an update carries the site only (members are separate lists, see `setSiteMembers`).
+   */
+  saveSite: (site: SiteInput, employeeNos?: string[]) => Promise<string>;
   patchSite: (id: string, patch: Partial<ManagedSite>) => void;
   /** Creates (empty id) or updates a branch and resolves with its id. */
   saveBranch: (branch: ManagedBranch) => Promise<string>;
@@ -42,11 +46,11 @@ function optimistic(send: ((r: SitesRemote) => Promise<unknown>) | null) {
 export const useSites = create<SitesState>((set, get) => ({
   sites: [],
   branches: [],
-  saveSite: async (input) => {
+  saveSite: async (input, employeeNos = []) => {
     const remote = sitesRemote.current;
     const existing = input.id ? get().sites.find((x) => x.id === input.id) : undefined;
     if (remote && !existing) {
-      const created = await remote.createSite(input);
+      const created = await remote.createSite(input, employeeNos);
       set((s) => ({ sites: [...s.sites, created] }));
       return created.id;
     }

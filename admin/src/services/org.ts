@@ -148,8 +148,9 @@ export async function setSiteManager(siteId: string, userId: string, add: boolea
 }
 
 /**
- * Set the full employee and manager lists of a site in one go (used by the site editor). Employees go first, so a manager
- * the server refuses (see `managerRefusal`) still leaves the staff saved; the organisation is re-read either way.
+ * Set the full employee and manager lists of an existing site in one go (used by the site editor; a new site gets them in
+ * its create call). Employees go first, so a manager the server refuses (see `managerRefusal`) still leaves the staff
+ * saved; the organisation is re-read either way.
  */
 export async function setSiteMembers(siteId: string, members: { managerIds?: string[]; employeeNos?: string[] }): Promise<void> {
   try {
@@ -164,13 +165,14 @@ export async function setSiteMembers(siteId: string, members: { managerIds?: str
 
 /**
  * Why the server refused a new site manager, if it did: `otherRole` (409 `HAS_OTHER_ROLE`: they hold another dashboard
- * role, to change in Users & roles first) or `escalation` (403 `PRIVILEGE_ESCALATION`: they would get powers the caller lacks).
+ * role, to change in Users & roles first) or `escalation` (403 `PRIVILEGE_ESCALATION`: they would get powers the caller
+ * lacks). `userId` is the refused person, when the error names one.
  */
-export function managerRefusal(e: unknown): "otherRole" | "escalation" | null {
+export function managerRefusal(e: unknown): { kind: "otherRole" | "escalation"; userId?: string } | null {
   if (!(e instanceof ApiError)) return null;
-  if (e.code === "HAS_OTHER_ROLE") return "otherRole";
-  if (e.code === "PRIVILEGE_ESCALATION") return "escalation";
-  return null;
+  const kind = e.code === "HAS_OTHER_ROLE" ? "otherRole" : e.code === "PRIVILEGE_ESCALATION" ? "escalation" : null;
+  if (!kind) return null;
+  return { kind, userId: typeof e.extra.user_id === "string" ? e.extra.user_id : undefined };
 }
 
 /** Employee number ("E-001") for an API employee id, when known. */
@@ -299,8 +301,9 @@ export async function loadOrg(): Promise<void> {
 
 export function installOrgRemotes(): void {
   sitesRemote.current = {
-    async createSite(input) {
-      const body = { ...siteBody(input), employee_ids: [] as string[], manager_ids: [] as string[] };
+    async createSite(input, employeeNos) {
+      // Managers and staff go in the create itself: the server applies the manager rules in the same transaction.
+      const body = { ...siteBody(input), employee_ids: employeeNos.map(uuidOf), manager_ids: input.managerIds };
       const created = await api.post<ApiSite>("/sites", body);
       rememberSites([created]);
       return toSite(created);

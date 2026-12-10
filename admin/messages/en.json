@@ -2189,7 +2189,9 @@
       "failed": "Couldn’t save. Try again.",
       "manager": {
         "otherRole": "This person already has another dashboard role. Change it in Users & roles first.",
-        "escalation": "You can’t make this person a site manager: they would get access you don’t have."
+        "escalation": "You can’t make this person a site manager: they would get access you don’t have.",
+        "otherRoleNamed": "{name} already has another dashboard role. Change it in Users & roles first.",
+        "escalationNamed": "You can’t make {name} a site manager: they would get access you don’t have."
       }
     },
     "qr": {

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Download, LocateFixed, MapPin, Printer, Search, TriangleAlert, ZoomIn, ZoomOut } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useLocale, useTranslations } from "next-intl";
-import { useAuth } from "@/store/auth";
+import { NO_PERMS, useAuth } from "@/store/auth";
 import { useEmployees } from "@/store/employees";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { TIMEZONES_EU } from "@/data/sites";
-import { managerRefusal, setSiteMembers } from "@/services/org";
+import { loadOrg, setSiteMembers } from "@/services/org";
 import { distanceMeters, formatArea, formatLength, geofenceMetrics, hexagonAround } from "@/lib/geo";
 import { downloadText } from "@/lib/export";
 import { useDebounced } from "@/lib/use-debounced";
@@ -24,13 +24,11 @@ import { useSites } from "@/store/sites";
 import type { Geofence, LatLng } from "@/types/domain";
 import type { Employee } from "@/types/employee";
 import type { ManagedSite } from "@/types/site";
-import { managerName, useManagerCandidates } from "./use-manager-candidates";
+import { managerName, useManagerCandidates, useRefusalMessage } from "./use-manager-candidates";
 import { useSettings } from "@/store/settings";
 import type { SettingsValues } from "@/types/settings";
 
 const DEFAULT_VIEW: LatLng = [46.6, 2.5];
-/** Stable fallback so the auth selector doesn't return a fresh array (and re-render) while `me` is null. */
-const NO_PERMS: string[] = [];
 const card = "rounded-xl border border-border bg-surface shadow-card";
 const input = "h-10 w-full min-w-0 rounded-[9px] border border-solid bg-surface px-3 text-[14px] text-text outline-none focus:border-accent";
 const label = "flex flex-col gap-1.5 text-[13px] font-medium";
@@ -89,6 +87,7 @@ function Editor({ site }: { site: ManagedSite | null }) {
   const employees = useEmployees((s) => s.employees);
   // Until the picker's list has loaded (see useManagerCandidates) the picker stays hidden and no managers PUT is sent.
   const { ready: canManagers, candidates } = useManagerCandidates();
+  const refusalMessage = useRefusalMessage(site, candidates);
   const locale = useLocale();
   const router = useRouter();
   const toast = useToast();
@@ -203,22 +202,26 @@ function Editor({ site }: { site: ManagedSite | null }) {
       requireSelfie: f.requireSelfie, requireQr: f.requireQr, registeredDeviceOnly: f.registeredDeviceOnly, allowOffline: f.allowOffline, minAccuracy: Number(f.minAccuracy),
       active: f.active, hours: { start: f.hoursStart, end: f.hoursEnd, breakMinutes: Number(f.breakMinutes) || 0 },
     };
+    // A refused manager is the user's to fix (another role, or powers they lack): say so, in the error tone, and stay.
+    const fail = (e: unknown) => {
+      const refused = refusalMessage(e);
+      toast(refused ?? (e instanceof Error ? e.message : tc("toasts.failed")), refused ? "bad" : "info");
+    };
     let id: string;
     try {
-      id = await saveSite(saved);
+      // A new site is created with its managers and staff in one call, so a refused manager creates nothing and the form
+      // keeps every field and pick. An existing site's call carries the site only; its lists are set below.
+      id = await saveSite(saved, isNew && canStaff ? f.assigned : []);
     } catch (e) {
-      return toast(e instanceof Error ? e.message : tc("toasts.failed"), "info");
+      return fail(e);
     }
     try {
-      // The site call only carries the site itself; managers and assigned people are separate lists on the API.
       // Managers are user ids seeded from the site, so the ones outside the picker are sent back unchanged.
-      await setSiteMembers(id, { managerIds: canManagers ? f.managers : undefined, employeeNos: canStaff ? f.assigned : undefined });
+      if (isNew) await loadOrg(); // the new site's staff links live on the employees: re-read them
+      else await setSiteMembers(id, { managerIds: canManagers ? f.managers : undefined, employeeNos: canStaff ? f.assigned : undefined });
     } catch (e) {
-      const refused = managerRefusal(e);
-      toast(refused ? tc(`toasts.manager.${refused}`) : e instanceof Error ? e.message : tc("toasts.failed"), "info");
-      // A new site exists by now: carry on in its own editor so saving again updates it rather than creating another.
-      if (isNew) router.replace(`/sites/${id}/edit`);
-      return;
+      // Only an edit gets here with something unsaved (a created site's reload failing changes nothing it saved).
+      if (!isNew) return fail(e);
     }
     toast(isNew ? tc("toasts.created", { name: saved.name }) : tc("toasts.updated"));
     router.push(`/sites/${id}`);

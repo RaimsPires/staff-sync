@@ -32,6 +32,9 @@ interface AuthState {
   setMe: (me: Me | null) => void;
 }
 
+/** Stable fallback for `useAuth((s) => s.me?.permissions ?? NO_PERMS)`, so the selector doesn't return a fresh array (and re-render) while `me` is null. */
+export const NO_PERMS: string[] = [];
+
 /** In-memory only: the access token lives in the API client and the session is restored from the refresh cookie. */
 export const useAuth = create<AuthState>()((set) => ({
   me: null,

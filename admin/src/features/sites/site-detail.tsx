@@ -23,13 +23,13 @@ import { useSites } from "@/store/sites";
 import type { ManagedSite } from "@/types/site";
 import { historyFor, nowMinutes, rosterFor, weekFor, type RosterEntry, type RosterStatus } from "./site-model";
 import { proxyCheck } from "@/services/attendance";
-import { managerRefusal, setSiteEmployees, setSiteManager } from "@/services/org";
+import { setSiteEmployees, setSiteManager } from "@/services/org";
 import { useData } from "@/store/data";
 import { useEmployees } from "@/store/employees";
 import { useSchedule } from "@/store/schedule";
 import { dateOf, TODAY_INDEX } from "@/features/schedules/model";
 import { SiteQrDialog } from "./site-qr-dialog";
-import { useManagerCandidates } from "./use-manager-candidates";
+import { useManagerCandidates, useRefusalMessage } from "./use-manager-candidates";
 
 const card = "rounded-xl border border-border bg-surface shadow-card";
 const TABS = ["today", "employees", "schedule", "history", "managers", "settings"] as const;
@@ -336,13 +336,13 @@ function HistoryTab({ site }: { site: ManagedSite }) {
 
 function ManagersTab({ site }: { site: ManagedSite }) {
   const t = useTranslations("Sites.detail.managers");
-  const tc = useTranslations("Sites");
   const toast = useToast();
   const [pick, setPick] = useState("");
   const orgLocked = useLocked("org");
   // Managers are site data picked from a people list (users, or employees for those who can't read users): both must
   // have loaded. Without the right to set managers there are no add/remove controls (they would only 403).
   const { allowed: canManage, ready, candidates } = useManagerCandidates();
+  const refusalMessage = useRefusalMessage(site, candidates);
   const listLocked = canManage && !ready;
   const locked = orgLocked || !ready;
   const list = site.managerIds.map((id, i) => ({ id, name: site.managers[i], phone: i === 0 ? site.phone || "—" : "—" }));
@@ -352,8 +352,7 @@ function ManagersTab({ site }: { site: ManagedSite }) {
     try {
       await setSiteManager(site.id, userId, add);
     } catch (e) {
-      const refused = managerRefusal(e);
-      return toast(refused ? tc(`toasts.manager.${refused}`) : e instanceof Error ? e.message : t("failed"), "bad");
+      return toast(refusalMessage(e) ?? (e instanceof Error ? e.message : t("failed")), "bad");
     }
     toast(done);
   };

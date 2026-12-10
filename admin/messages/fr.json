@@ -2189,7 +2189,9 @@
       "failed": "Enregistrement impossible. Réessayez.",
       "manager": {
         "otherRole": "Cette personne a déjà un autre rôle sur le tableau de bord. Modifiez-le d’abord dans Utilisateurs et rôles.",
-        "escalation": "Impossible de nommer cette personne responsable : elle obtiendrait des accès que vous n’avez pas."
+        "escalation": "Impossible de nommer cette personne responsable : elle obtiendrait des accès que vous n’avez pas.",
+        "otherRoleNamed": "{name} a déjà un autre rôle sur le tableau de bord. Modifiez-le d’abord dans Utilisateurs et rôles.",
+        "escalationNamed": "Impossible de nommer {name} responsable : cette personne obtiendrait des accès que vous n’avez pas."
       }
     },
     "qr": {
