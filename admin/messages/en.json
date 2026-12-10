@@ -42,7 +42,6 @@
     "p2": "Check in employees without a smartphone",
     "p3": "View leave requests for your site",
     "p4": "Approve leave or resolve fraud flags",
-    "expires": "This invitation expires on 20 Oct 2026.",
     "title": "Accept your invitation",
     "subtitle": "Set up your login to start managing your site.",
     "orPassword": "or set a password",
@@ -77,8 +76,8 @@
     },
     "used": {
       "title": "This invitation was already used",
-      "description": "It was accepted on 14 Oct at 09:21. If that was you, sign in with the same email.",
-      "primary": "Sign in as nadia.kone@batiplus.fr",
+      "description": "This invitation has already been accepted. If that was you, sign in with the same email.",
+      "primary": "Sign in",
       "secondary": "It wasn’t me"
     },
     "toasts": {
@@ -761,8 +760,7 @@
         "hrTeam": "HR team",
         "awaitingRecommendation": "Awaiting recommendation",
         "recommended": "Recommended",
-        "okComment": "No objection.",
-        "sickComment": "Certificate checked.",
+        "notRecommended": "Recommended against",
         "awaitingDecision": "Awaiting decision",
         "approved": "Approved",
         "rejected": "Rejected",
@@ -834,7 +832,8 @@
           "reject": "Advice sent"
         },
         "failed": "Couldn’t send your recommendation"
-      }
+      },
+      "noHistory": "No other leave on record."
     },
     "calendar": {
       "scale": "Time scale",
@@ -951,11 +950,6 @@
       "rigger": "Rigger",
       "siteTechnician": "Site technician",
       "dockAgent": "Dock agent"
-    },
-    "interventions": {
-      "nightSecurity": "Night security, tonight 22:00–06:00 · no one assigned",
-      "inventory": "Inventory count, Sat 17 Oct 07:00–12:00 · 2 of 4 slots open",
-      "liftInspection": "Lift inspection, Mon 19 Oct 08:00–10:00 · assignee on leave"
     }
   },
   "Dashboard": {
@@ -2715,7 +2709,7 @@
       "admin": "Admin"
     },
     "today": "Today",
-    "timezone": "Company timezone: Europe/Paris (UTC+2, CEST)",
+    "timezone": "Company time zone: {tz}",
     "scope": {
       "title": "Choose a scope",
       "all": "All branches & sites",
@@ -2918,7 +2912,8 @@
       "end": "End",
       "errors": {
         "employee": "Choose an employee for a recurring shift",
-        "time": "End time must be after start time"
+        "time": "End time must be after start time",
+        "site": "Choose a site."
       }
     },
     "publish": {
@@ -2966,7 +2961,7 @@
       "employees": "{count, plural, one {# employee} other {# employees}}",
       "priorityLabel": "Priority: {priority}",
       "name": "Schedule name",
-      "namePlaceholder": "e.g. Saint-Denis day crew",
+      "namePlaceholder": "e.g. Day crew",
       "who": "Who",
       "modes": {
         "emp": "Employees",
@@ -3768,7 +3763,7 @@
       "revoke": "Revoke",
       "empty": "No API keys yet.",
       "createdNow": "Created just now · never used",
-      "createdSeed": "Created 12 Aug · used today",
+      "createdSeed": "Active",
       "revokeTitle": "Revoke “{name}”?",
       "revokeMessage": "Anything using this key will stop working immediately.",
       "revokeConfirm": "Revoke key",
@@ -4217,24 +4212,19 @@
     },
     "ranges": {
       "7": {
-        "label": "Last 7 days",
-        "short": "Oct 9 – 15"
+        "label": "Last 7 days"
       },
       "month": {
-        "label": "This month",
-        "short": "Oct 1 – 15"
+        "label": "This month"
       },
       "last": {
-        "label": "Last month",
-        "short": "September"
+        "label": "Last month"
       },
       "q": {
-        "label": "Last quarter",
-        "short": "Jul – Sep"
+        "label": "Last quarter"
       },
       "custom": {
-        "label": "Custom range",
-        "short": "Custom"
+        "label": "Custom range"
       }
     },
     "groups": {
@@ -4311,7 +4301,7 @@
       "colError": "Select at least one column",
       "table": "Table",
       "chart": "Chart",
-      "summary": "{count} {noun} · {range} 2026",
+      "summary": "{count} {noun} · {range}",
       "metric": "Metric",
       "total": "Total · {count} {noun}",
       "noColumns": "Select at least one column to see the report.",

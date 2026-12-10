@@ -154,7 +154,8 @@ export function SchedulesScreen() {
       scheduleIntervention(it.id, { d, emp, site: rowKey !== null && group === "site" ? rowKey : it.site, s: s0, e: Math.min(1439, s0 + (it.e - it.s)), type: "int", title: it.title });
       toast(emp ? t("toasts.assignedTo", { title: it.title, name: emp.split(" ")[0] }) : t("toasts.scheduledOpen", { title: it.title }));
     } else {
-      const site = rowKey !== null && group === "site" ? rowKey : filters.site !== "all" ? filters.site : (planned.find((x) => x.name === p.name)?.site ?? org.sites[0].id);
+      const site = rowKey !== null && group === "site" ? rowKey : filters.site !== "all" ? filters.site : (planned.find((x) => x.name === p.name)?.site ?? org.sites[0]?.id);
+      if (!site) return;
       const s0 = minute !== null ? Math.round(minute / 15) * 15 : 480;
       addShift({ d, emp: p.name, site, s: s0, e: Math.min(1439, s0 + 480), type: "rec", title: "" });
       toast(t("toasts.added", { name: p.name.split(" ")[0] }));

@@ -109,9 +109,12 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
 
   const trail = [
     { tone: "ok" as const, mark: "✓", who: r.name, action: t("trail.submitted"), role: t("trail.employee"), when: leaveFormat.submitted(r.submitted), comment: "" },
-    ...(oneLevel ? [] : [r.stage === "site"
-      ? { tone: "warn" as const, mark: "2", who: org.managerOf(r.site), action: t("trail.awaitingRecommendation"), role: t("trail.siteManager"), when: t("trail.currentStep"), comment: "" }
-      : { tone: "ok" as const, mark: "✓", who: org.managerOf(r.site), action: t("trail.recommended"), role: t("trail.siteManager"), when: format.dateTime(new Date(parseIso(r.submitted) + DAY_MS), { day: "numeric", month: "short" }), comment: r.type === "sick" ? t("trail.sickComment") : t("trail.okComment") }]),
+    // The recommendation step only from what the server says: still awaited, or given (by whom and with what comment).
+    ...(oneLevel ? [] : r.stage === "site"
+      ? [{ tone: "warn" as const, mark: "2", who: org.managerOf(r.site), action: t("trail.awaitingRecommendation"), role: t("trail.siteManager"), when: t("trail.currentStep"), comment: "" }]
+      : r.recommendation
+        ? [{ tone: r.recommendation.decision === "approve" ? ("ok" as const) : ("bad" as const), mark: r.recommendation.decision === "approve" ? "✓" : "×", who: r.stageBy ?? "", action: t(r.recommendation.decision === "approve" ? "trail.recommended" : "trail.notRecommended"), role: t("trail.siteManager"), when: "", comment: r.recommendation.comment }]
+        : []),
     ...(r.status === "approved" ? [{ tone: "ok" as const, mark: "✓", who: r.stageBy ?? "", action: t("trail.approved"), role: "HR", when: r.log.length ? t("trail.justNow") : t("trail.decided"), comment: "" }]
       : r.status === "rejected" ? [{ tone: "bad" as const, mark: "×", who: r.stageBy ?? "", action: t("trail.rejected"), role: "HR", when: r.log.length ? t("trail.justNow") : t("trail.decided"), comment: r.rejection ?? "" }]
       : r.status === "cancelled" ? [{ tone: "neutral" as const, mark: "–", who: first, action: t("trail.cancelled"), role: t("trail.employee"), when: "", comment: "" }]
@@ -120,8 +123,7 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
   ];
   const toneBox = { ok: "bg-ok-bg text-ok", warn: "bg-warn-bg text-warn", bad: "bg-bad-bg text-bad", info: "bg-info-bg text-info", orange: "bg-orange-bg text-orange", neutral: "bg-neutral-bg text-neutral" } as const;
 
-  const history = all.filter((o) => o.name === r.name && o.id !== r.id && o.status !== "cancelled").map((o) => ({ type: o.type, range: leaveFormat.range(o.from, o.to), days: o.half ? "½ d" : `${o.days} d`, status: o.status }))
-    .concat([{ type: "annual" as const, range: leaveFormat.range("2026-07-21", "2026-08-01"), days: "10 d", status: "approved" as const }, { type: "rtt" as const, range: leaveFormat.range("2026-08-14", "2026-08-14"), days: "1 d", status: "approved" as const }]).slice(0, 4);
+  const history = all.filter((o) => o.name === r.name && o.id !== r.id && o.status !== "cancelled").map((o) => ({ type: o.type, range: leaveFormat.range(o.from, o.to), days: o.half ? "½ d" : `${o.days} d`, status: o.status })).slice(0, 4);
 
   const weekdayShort = Array.from({ length: 7 }, (_, i) => format.dateTime(new Date(Date.UTC(2026, 9, 12 + i)), { weekday: "narrow", timeZone: "UTC" }));
 
@@ -206,6 +208,7 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
           <section className={card}>
             <div className="text-[14.5px] font-semibold">{t("history", { name: first })}</div>
             <div className="overflow-hidden rounded-[10px] border border-border">
+              {history.length === 0 && <div className="px-3 py-2 text-[12.5px] text-text-3">{t("noHistory")}</div>}
               {history.map((h, i) => <div key={i} className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3 border-b border-border px-3 py-2 text-[12.5px] last:border-b-0"><span style={leaveTypes.get(h.type).pill} className="rounded-full px-2 py-0.5 text-[12px] font-medium">{leaveTypes.label(h.type)}</span><span className="text-text-2">{h.range}</span><span className="font-mono text-text-3">{h.days}</span><span className={cn("rounded-md px-2 py-0.5 text-[12px]", STATUS_STYLE[h.status])}>{tStatus(h.status)}</span></div>)}
             </div>
           </section>

@@ -175,7 +175,6 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
           </ul>
         </div>
 
-        <div className="mt-auto text-[12px] text-text-3">{t("expires")}</div>
       </aside>
 
       <form onSubmit={accept} noValidate className="box-border flex flex-[1_1_340px] flex-col gap-4 p-7">

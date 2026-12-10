@@ -42,7 +42,6 @@
     "p2": "Pointer pour les employés sans smartphone",
     "p3": "Voir les demandes de congé de votre site",
     "p4": "Approuver les congés ou traiter les fraudes",
-    "expires": "Cette invitation expire le 20 oct. 2026.",
     "title": "Accepter l’invitation",
     "subtitle": "Créez vos identifiants pour gérer votre site.",
     "orPassword": "ou choisissez un mot de passe",
@@ -77,8 +76,8 @@
     },
     "used": {
       "title": "Cette invitation a déjà été utilisée",
-      "description": "Elle a été acceptée le 14 oct. à 09:21. Si c’était vous, connectez-vous avec le même e-mail.",
-      "primary": "Se connecter (nadia.kone@batiplus.fr)",
+      "description": "Cette invitation a déjà été acceptée. Si c’était vous, connectez-vous avec le même e-mail.",
+      "primary": "Se connecter",
       "secondary": "Ce n’était pas moi"
     },
     "toasts": {
@@ -761,8 +760,7 @@
         "hrTeam": "Équipe RH",
         "awaitingRecommendation": "En attente de recommandation",
         "recommended": "Recommandée",
-        "okComment": "Aucune objection.",
-        "sickComment": "Certificat vérifié.",
+        "notRecommended": "Avis défavorable",
         "awaitingDecision": "En attente de décision",
         "approved": "Approuvée",
         "rejected": "Refusée",
@@ -834,7 +832,8 @@
           "reject": "Avis envoyé"
         },
         "failed": "Impossible d’envoyer votre recommandation"
-      }
+      },
+      "noHistory": "Aucun autre congé enregistré."
     },
     "calendar": {
       "scale": "Échelle de temps",
@@ -951,11 +950,6 @@
       "rigger": "Élingueur",
       "siteTechnician": "Technicien de site",
       "dockAgent": "Agent de quai"
-    },
-    "interventions": {
-      "nightSecurity": "Gardiennage de nuit, ce soir 22:00–06:00 · personne d’affecté",
-      "inventory": "Inventaire, sam. 17 oct. 07:00–12:00 · 2 postes sur 4 libres",
-      "liftInspection": "Contrôle ascenseur, lun. 19 oct. 08:00–10:00 · intervenant en congé"
     }
   },
   "Dashboard": {
@@ -2715,7 +2709,7 @@
       "admin": "Administration"
     },
     "today": "Aujourd’hui",
-    "timezone": "Fuseau de l’entreprise : Europe/Paris (UTC+2, CEST)",
+    "timezone": "Fuseau de l’entreprise : {tz}",
     "scope": {
       "title": "Choisir un périmètre",
       "all": "Toutes les agences et sites",
@@ -2918,7 +2912,8 @@
       "end": "Fin",
       "errors": {
         "employee": "Choisissez un employé pour un poste récurrent",
-        "time": "L’heure de fin doit être après l’heure de début"
+        "time": "L’heure de fin doit être après l’heure de début",
+        "site": "Choisissez un site."
       }
     },
     "publish": {
@@ -2966,7 +2961,7 @@
       "employees": "{count, plural, one {# employé} other {# employés}}",
       "priorityLabel": "Priorité : {priority}",
       "name": "Nom du planning",
-      "namePlaceholder": "ex. Équipe de jour Saint-Denis",
+      "namePlaceholder": "ex. Équipe de jour",
       "who": "Qui",
       "modes": {
         "emp": "Employés",
@@ -3768,7 +3763,7 @@
       "revoke": "Révoquer",
       "empty": "Aucune clé d’API pour l’instant.",
       "createdNow": "Créée à l’instant · jamais utilisée",
-      "createdSeed": "Créée le 12 août · utilisée aujourd’hui",
+      "createdSeed": "Active",
       "revokeTitle": "Révoquer « {name} » ?",
       "revokeMessage": "Tout ce qui utilise cette clé cessera de fonctionner immédiatement.",
       "revokeConfirm": "Révoquer la clé",
@@ -4217,24 +4212,19 @@
     },
     "ranges": {
       "7": {
-        "label": "7 derniers jours",
-        "short": "9 – 15 oct."
+        "label": "7 derniers jours"
       },
       "month": {
-        "label": "Ce mois-ci",
-        "short": "1 – 15 oct."
+        "label": "Ce mois-ci"
       },
       "last": {
-        "label": "Mois dernier",
-        "short": "septembre"
+        "label": "Mois dernier"
       },
       "q": {
-        "label": "Trimestre dernier",
-        "short": "juil. – sept."
+        "label": "Trimestre dernier"
       },
       "custom": {
-        "label": "Période personnalisée",
-        "short": "Personnalisée"
+        "label": "Période personnalisée"
       }
     },
     "groups": {
@@ -4311,7 +4301,7 @@
       "colError": "Sélectionnez au moins une colonne",
       "table": "Tableau",
       "chart": "Graphique",
-      "summary": "{count} {noun} · {range} 2026",
+      "summary": "{count} {noun} · {range}",
       "metric": "Indicateur",
       "total": "Total · {count} {noun}",
       "noColumns": "Sélectionnez au moins une colonne pour voir le rapport.",

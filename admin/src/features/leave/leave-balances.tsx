@@ -136,7 +136,7 @@ export function LeaveBalances() {
                   </div>
                 );
               })}
-              <div className="w-[88px] flex-none px-2"><Button size="sm" onClick={() => setAdjusting({ name: p.name, type: types[0], days: "", reason: "", tried: false })}>{t("adjust")}</Button></div>
+              <div className="w-[88px] flex-none px-2"><Button size="sm" disabled={!types[0]} onClick={() => types[0] && setAdjusting({ name: p.name, type: types[0], days: "", reason: "", tried: false })}>{t("adjust")}</Button></div>
             </div>
           ))}
           {rows.length === 0 && <div className="px-4 py-12 text-center text-[13.5px] text-text-3">{t("empty")}</div>}
