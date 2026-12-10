@@ -11,7 +11,7 @@ Severity: B=Blocker, H=High, M=Medium, L=Low. Items marked (unverified) need DB-
 | M | Offline queue (location+event data) unencrypted in AsyncStorage | offline-queue.ts:94 | encrypt, or store in SecureStore-wrapped key/ SQLite+SQLCipher; purge on logout |
 | M | CORS single localhost default; `allow_headers=*`; cookie SameSite=Strict needs same site | config.py:28,31; main.py:71 | explicit prod origins; document domain layout |
 | M | No certificate pinning, no root/jailbreak detection | not found in mobile/src | decide per threat model; at least attestation |
-| M | Tenant isolation proven only by tests I could not run | tests/test_security_matrix.py | run in CI against Postgres; add per-endpoint matrix generated from OpenAPI |
+| ~~M~~ | Tenant isolation: **verified in Phase 2.** Existing role sweep passes; new tests/test_tenant_isolation.py has company B's admin hit 70+ id routes with company A's real ids (employee, site, branch, schedule, record, leave type/request, alert, user, role, conversation): all 403/404, A's data unchanged; employee-to-colleague record access refused | tests/test_tenant_isolation.py | extend to shift, holiday, webhook, correction ids |
 | L | Docs disabled in prod (good) but docs path CSP check convoluted | main.py:86 | simplify |
 | ok | No `.env` ever committed; no key-pattern hits in tree; Argon2id; EdDSA; refresh rotation; SecureStore for tokens | git ls-files; security.py | keep; add gitleaks to CI |
 

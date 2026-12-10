@@ -57,7 +57,7 @@ backend-test-isolated: ## pytest on throwaway Postgres/Redis on TEST_PG_PORT/TES
 	@# The image runs its init script on a socket-only temporary server, then restarts. Checking over TCP and for the
 	@# app role only succeeds on the final server.
 	@until docker exec $(ISO_PG) psql -h 127.0.0.1 -U staffsync -d staffsync -tAc "select 1 from pg_roles where rolname='staffsync_app'" 2>/dev/null | grep -q 1; do sleep 1; done
-	cd $(BACKEND) && TEST_PG_PORT=$(TEST_PG_PORT) TEST_REDIS_PORT=$(TEST_REDIS_PORT) uv run pytest && status=0 || status=$$?; \
+	cd $(BACKEND) && TEST_PG_PORT=$(TEST_PG_PORT) TEST_REDIS_PORT=$(TEST_REDIS_PORT) uv run pytest $(PYTEST_ARGS) && status=0 || status=$$?; \
 	  cd .. &&$(MAKE) --no-print-directory clean-isolated; exit $$status
 
 clean-isolated: ## remove the throwaway test containers
