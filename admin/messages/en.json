@@ -4559,5 +4559,22 @@
     "deleteTitle": "Delete this message?",
     "deleteBody": "It disappears for everyone in the conversation.",
     "actionFailed": "Couldn’t change the message. Try again."
+  },
+  "loadErrors": {
+    "title": "Couldn’t load {areas}.",
+    "retry": "Retry",
+    "areas": {
+      "org": "the organization",
+      "schedule": "the schedule",
+      "leaveTypes": "leave types",
+      "leave": "leave requests",
+      "settings": "settings",
+      "billing": "billing",
+      "sessions": "your sessions",
+      "reports": "saved reports",
+      "users": "users and roles",
+      "today": "today’s attendance",
+      "history": "attendance history"
+    }
   }
 }

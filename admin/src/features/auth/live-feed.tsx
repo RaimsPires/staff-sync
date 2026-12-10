@@ -5,6 +5,7 @@ import { loadHistory, loadToday } from "@/services/attendance";
 import { loadLeave } from "@/services/leave";
 import { connectLive } from "@/services/realtime";
 import { useAuth } from "@/store/auth";
+import { track } from "@/store/load-errors";
 import { useLiveFeed } from "@/store/live-feed";
 
 const POLL_MS = 10_000;
@@ -25,10 +26,10 @@ export function LiveFeed() {
     let debounce: ReturnType<typeof setTimeout> | undefined;
     let leaveDebounce: ReturnType<typeof setTimeout> | undefined;
     const reload = () => {
-      if (attendance && !useLiveFeed.getState().paused) loadToday().catch(() => undefined);
+      if (attendance && !useLiveFeed.getState().paused) void track("today", loadToday);
     };
     reload();
-    if (attendance) loadHistory().catch(() => undefined);
+    if (attendance) void track("history", loadHistory);
     const stop = connectLive(
       (m) => {
         if (m.type === "leave") {

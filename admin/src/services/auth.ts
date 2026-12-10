@@ -9,6 +9,7 @@ import { installScheduleRemote, loadSchedule } from "@/services/schedule";
 import { installSettingsRemote, loadSettings } from "@/services/settings";
 import { installUsersRemote, loadUsers } from "@/services/users";
 import { useAuth, type CompanyBrief, type Me } from "@/store/auth";
+import { track } from "@/store/load-errors";
 import { useSession } from "@/store/session";
 import type { Role, Scope } from "@/types/auth";
 
@@ -64,21 +65,21 @@ export async function loadMe(): Promise<Me> {
     useSession.getState().hydrate(role, scope);
     installOrgRemotes();
     clearDemoData();
-    await loadOrg().catch(() => undefined);
+    await track("org", loadOrg);
     installScheduleRemote();
-    if (me.permissions.includes("schedules.view")) await loadSchedule().catch(() => undefined);
+    if (me.permissions.includes("schedules.view")) await track("schedule", loadSchedule);
     installLeaveRemote();
-    await loadLeaveTypes().catch(() => undefined);
-    if (me.permissions.includes("leave.view")) await loadLeave().catch(() => undefined);
+    await track("leaveTypes", loadLeaveTypes);
+    if (me.permissions.includes("leave.view")) await track("leave", loadLeave);
     installSettingsRemote();
-    await loadSettings().catch(() => undefined);
-    if (me.permissions.includes("billing.manage")) await loadBilling().catch(() => undefined);
+    await track("settings", loadSettings);
+    if (me.permissions.includes("billing.manage")) await track("billing", loadBilling);
     hydrateProfile();
-    void loadSessions().catch(() => undefined);
+    void track("sessions", loadSessions);
     installReportsRemote();
-    if (me.permissions.includes("reports.view")) await loadSavedReports().catch(() => undefined);
+    if (me.permissions.includes("reports.view")) await track("reports", loadSavedReports);
     installUsersRemote();
-    if (me.permissions.includes("users.manage") || me.permissions.includes("roles.manage")) await loadUsers().catch(() => undefined);
+    if (me.permissions.includes("users.manage") || me.permissions.includes("roles.manage")) await track("users", loadUsers);
   }
   return me;
 }

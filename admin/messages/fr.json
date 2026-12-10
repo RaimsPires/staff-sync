@@ -4559,5 +4559,22 @@
     "deleteTitle": "Supprimer ce message ?",
     "deleteBody": "Il disparaît pour tous les participants de la conversation.",
     "actionFailed": "Impossible de modifier le message. Réessayez."
+  },
+  "loadErrors": {
+    "title": "Impossible de charger {areas}.",
+    "retry": "Réessayer",
+    "areas": {
+      "org": "l’organisation",
+      "schedule": "le planning",
+      "leaveTypes": "les types de congé",
+      "leave": "les demandes de congé",
+      "settings": "les paramètres",
+      "billing": "la facturation",
+      "sessions": "vos sessions",
+      "reports": "les rapports enregistrés",
+      "users": "les utilisateurs et rôles",
+      "today": "les présences du jour",
+      "history": "l’historique des présences"
+    }
   }
 }
