@@ -794,6 +794,12 @@ msgstr "Numéro d'employé, e-mail ou téléphone déjà utilisé."
 msgid "Deactivate the employee first"
 msgstr "Désactivez d'abord l'employé."
 
+msgid "Reactivate the employee first"
+msgstr "Réactivez d'abord l'employé."
+
+msgid "Employee already active"
+msgstr "Cet employé est déjà actif."
+
 msgid "Employee number has been reused; change it before restoring"
 msgstr "Ce numéro d'employé a été réutilisé ; modifiez-le avant la restauration."
 

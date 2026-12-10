@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { clockIn } from "@/services/attendance";
 import { employeeUuidOfNo, loadOrg } from "@/services/org";
@@ -81,8 +81,15 @@ export async function eraseEmployee(no: string, password: string): Promise<void>
   await loadOrg();
 }
 
-export async function inviteEmployee(no: string): Promise<void> {
-  await api.post(`/employees/${uuid(no)}/invite`);
+/** Send the sign-in details again. "alreadyActive": the person has signed in and chosen a password, so there is nothing to resend. */
+export async function inviteEmployee(no: string): Promise<"sent" | "alreadyActive"> {
+  try {
+    await api.post(`/employees/${uuid(no)}/invite`);
+    return "sent";
+  } catch (e) {
+    if (e instanceof ApiError && e.code === "ALREADY_ACTIVE") return "alreadyActive";
+    throw e;
+  }
 }
 
 // --- activity and notes -----------------------------------------------------------------------------------

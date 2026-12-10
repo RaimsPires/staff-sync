@@ -1678,6 +1678,7 @@
     "reactivated": "{name} réactivé(e)",
     "actionFailed": "Impossible de terminer cette action. Réessayez.",
     "inviteResent": "Invitation renvoyée à {name}",
+    "alreadyActive": "{name} s’est déjà connecté et a choisi son mot de passe. Il n’y a pas d’invitation à renvoyer.",
     "deviceReset": "Appareil de {name} réinitialisé",
     "deactivated": "{name} désactivé(e)",
     "filters": {
@@ -1909,7 +1910,8 @@
       "toasts": {
         "badge": "Nouveau badge et PIN générés",
         "failed": "La demande a échoué.",
-        "invited": "Invitation envoyée à {name}"
+        "invited": "Invitation envoyée à {name}",
+        "alreadyActive": "{name} s’est déjà connecté et a choisi son mot de passe. Il n’y a pas d’invitation à renvoyer."
       },
       "menu": {
         "edit": "Modifier l’employé",

@@ -746,6 +746,12 @@ msgstr ""
 msgid "Deactivate the employee first"
 msgstr ""
 
+msgid "Reactivate the employee first"
+msgstr ""
+
+msgid "Employee already active"
+msgstr ""
+
 msgid "Employee number has been reused; change it before restoring"
 msgstr ""
 

@@ -1678,6 +1678,7 @@
     "reactivated": "{name} reactivated",
     "actionFailed": "Couldn’t complete that. Try again.",
     "inviteResent": "Invite resent to {name}",
+    "alreadyActive": "{name} has already signed in and set a password. There is no invitation to resend.",
     "deviceReset": "{name}’s device was reset",
     "deactivated": "{name} deactivated",
     "filters": {
@@ -1909,7 +1910,8 @@
       "toasts": {
         "badge": "New badge and PIN generated",
         "failed": "Couldn’t complete the request.",
-        "invited": "Invitation sent to {name}"
+        "invited": "Invitation sent to {name}",
+        "alreadyActive": "{name} has already signed in and set a password. There is no invitation to resend."
       },
       "menu": {
         "edit": "Edit employee",
