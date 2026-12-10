@@ -2,8 +2,6 @@
 
 import re
 
-import pytest
-
 from tests.helpers import make_employee, seed_org, signup_owner
 
 
@@ -66,11 +64,6 @@ async def test_owner_can_still_replace_both_lists(client, mailbox):
     assert r.json()["managers"] == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="EmployeeRepository.scope counts an employee linked to an in-scope site as visible, so Y (branch B) is visible to a branch-A caller through "
-    "its link to S itself and set_employees still removes it. Needs a decision on what 'out of scope' means for a site's own links.",
-)
 async def test_scoped_caller_keeps_out_of_scope_site_links(client, mailbox):
     admin = await signup_owner(client, mailbox)
     ids = await seed_org(admin)  # branch A (HQ) with site S
@@ -84,3 +77,17 @@ async def test_scoped_caller_keeps_out_of_scope_site_links(client, mailbox):
     assert r.status_code == 200, r.text
     assert await _site_ids_of(admin, x.id) == [ids["site_id"]]
     assert await _site_ids_of(admin, y.id) == [ids["site_id"]]
+
+
+async def test_site_scoped_caller_manages_the_full_list_of_their_site(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    b = await admin.post("/branches", {"name": "North", "code": "NO"})
+    assert b.status_code == 201, b.text
+    x = await make_employee(admin, mailbox, ids, smartphone=False, no="E-X", name="Xavier X", phone="+237670000011")
+    y = await make_employee(admin, mailbox, {"branch_id": b.json()["id"], "site_id": ids["site_id"]}, smartphone=False, no="E-Y", name="Yvonne Y", phone="+237670000012")
+    h = await dashboard_user(client, admin, mailbox, "sitemgr@example.com", ["sites.view", "sites.manage", "employees.view"], scope_type="sites", scope_ids=[ids["site_id"]])
+    r = await client.put(f"/sites/{ids['site_id']}/employees", headers=h, json={"ids": [x.id]})
+    assert r.status_code == 200, r.text
+    assert await _site_ids_of(admin, x.id) == [ids["site_id"]]
+    assert await _site_ids_of(admin, y.id) == []
