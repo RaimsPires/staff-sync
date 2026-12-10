@@ -24,6 +24,7 @@ Last updated: 2026-12-10 (reordered for the fastest path to production)
 Customers must never see demo data, and nothing they type may be silently lost.
 
 ### 1a. Demo data out of production
+
 - [ ] Remove or hide admin demo data in production builds (first part done: c560510)
 - [ ] Static demo data (alerts, live feed, reports, users, audit) may still show next to real data
 - [ ] Still demo-only screens, wire or hide each: SSO buttons, forgot password, sign-up/onboarding, invite page, profile (password/2FA/sessions), settings, plans/billing, users and roles, audit, reports, alerts, dashboard, live, attendance, schedules, leave
@@ -34,6 +35,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Settings "Billing" and "Danger zone" cards are demo; wire or hide
 
 ### 1b. Buttons that pretend to work (wire or hide)
+
 - [ ] Approving a non-flagged record does nothing on the server; add backend support or remove the action
 - [ ] Dashboard attention panel actions (clear flag, close missing check-out, remind, notify uncovered) change local state only
 - [ ] Live board "remind" bulk action is a toast; row "call" shows a made-up number
@@ -44,6 +46,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Leave attachment viewer is a mock (no admin download endpoint)
 
 ### 1c. Edits that are silently lost or saved wrong
+
 - [ ] A failed background save reloads everything and drops other unsaved edits
 - [ ] Settings with no server field reset on reload (company address, date/time format, week start, overtime rules, "ignore missing check-out", payroll export, per-city holiday calendar, extra SMS roles); hide them. Webhook event "schedule published" is dropped
 - [ ] "Missing check-out: ignore" is saved as "flag for review"
@@ -55,6 +58,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Revoking removes the person's roles, so they vanish and "Restore" cannot work
 
 ### 1d. Wrong business results
+
 - [ ] Publishing a schedule sends `confirm_conflicts: true`, so leave/holiday/overlap conflicts are published silently; show `/schedules/validate` results first
 - [ ] Approved leave overlapping a draft shift is not applied when the schedule is published
 - [ ] Backend: site-manager role is skipped for users who already have another role
@@ -91,6 +95,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 ## Step 5: after launch, features and polish
 
 ### Employees, sites and branches
+
 - [ ] Employee CSV import, badge and PIN wired in the admin
 - [ ] Issuing a badge switches the employee to "no smartphone" mode (no invitation possible until reverted)
 - [ ] Employee attendance rate shows 0; "invited" status not read from the API
@@ -102,6 +107,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] `ss_auth` cookie is only a presence marker; the real auth check is client-side (the API checks every call, so this is cosmetic)
 
 ### Sign-in, users and roles
+
 - [ ] Wizard plan step only records the choice; the wizard can't resume if the browser is closed halfway
 - [ ] Sign-in form counts attempts in the browser (display only; the server enforces the real lockout)
 - [ ] Invited person's name comes from the email address
@@ -111,22 +117,26 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Backup codes can't be regenerated without turning 2FA off and on
 
 ### Billing and settings
+
 - [ ] Plan names/prices/features are the admin's own copy; monthly vs yearly not read back (after Stripe is set up)
 - [ ] Sync delay and accuracy limits must be whole numbers the server accepts (errors show as a toast)
 
 ### Leave
+
 - [ ] Approval stage is inferred; "stage date" and "cancelled on" not available
 - [ ] No holiday calendar in the demo DB; leave inbox limited to the latest 200 requests
 - [ ] Half days: only the start half is shown
 - [ ] No live updates for leave: a request approved elsewhere shows only after reload
 
 ### Schedules
+
 - [ ] Overnight shifts are cut at midnight; resizing them is ignored
 - [ ] A shift cannot be unassigned; employee groups don't exist on the server
 - [ ] Planner loads one fixed window; no live updates for schedules
 - [ ] Planner identifies people by name (two employees with the same name get confused)
 
 ### Dashboard, live board and attendance
+
 - [ ] Trend chart only shows days with data; "vs yesterday" changes are flat
 - [ ] Past days cover the current month only; unrecorded absences undercount "expected"
 - [ ] Attendance page covers the current month only; export uses loaded rows only
@@ -137,12 +147,14 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] "Add record" only lists employees with a shift today; evidence attachments not uploaded
 
 ### Alerts
+
 - [ ] Escalation targets need the users permission (Escalate hidden otherwise)
 - [ ] Reject has one server outcome ("absent" vs "invalid" kept locally); "resolved by" not returned
 - [ ] List shows distance wording only after opening detail; history empty; selfies not displayed; map pin bearing is made up
 - [ ] Uncovered-intervention alerts have no title/slot text
 
 ### Reports and audit
+
 - [ ] "Leave" report type removed (server has no leave report)
 - [ ] Audit log has no per-site data (filters removed, scope always "Company", "open target" is a toast); actor devices come from the user agent
 
