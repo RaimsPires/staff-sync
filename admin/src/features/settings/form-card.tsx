@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/store/settings";
 import type { SettingsValues } from "@/types/settings";
-import { type FieldSpec, type Group, type Option, type ScalarKey } from "./model";
+import { shown, type FieldSpec, type Group, type Option, type ScalarKey } from "./model";
 
 type Editable = Exclude<FieldSpec, { kind: "tog" }>;
 const isEditable = (f: FieldSpec): f is Editable => f.kind !== "tog";
@@ -41,12 +41,14 @@ function EditFieldsModal({ title, fields, onClose }: { title: string; fields: Ed
   const [tried, setTried] = useState(false);
   const locked = useLocked("settings");
 
-  const errors = Object.fromEntries(fields.map((f) => [f.key, validate(f, draft[f.key], tErr)]));
+  // A field that does not apply to the draft (e.g. the auto check-out time in "flag" mode) is neither shown nor saved.
+  const visible = fields.filter((f) => shown(f, draft));
+  const errors = Object.fromEntries(visible.map((f) => [f.key, validate(f, draft[f.key], tErr)]));
   const save = () => {
     if (locked) return;
     if (Object.values(errors).some(Boolean)) return setTried(true);
     const next: Partial<Record<ScalarKey, string | number>> = {};
-    fields.forEach((f) => { next[f.key] = f.kind === "num" ? Number(draft[f.key]) : draft[f.key]; });
+    visible.forEach((f) => { next[f.key] = f.kind === "num" ? Number(draft[f.key]) : draft[f.key]; });
     patch(next as Partial<SettingsValues>);
     toast(t("saved"));
     onClose();
@@ -56,7 +58,7 @@ function EditFieldsModal({ title, fields, onClose }: { title: string; fields: Ed
     <Modal open onClose={onClose} title={title} className="max-w-[460px]" footer={<><Button onClick={onClose}>{t("cancel")}</Button><Button variant="primary" onClick={save} disabled={locked}>{t("save")}</Button></>}>
       <fieldset disabled={locked} className="m-0 flex flex-col gap-3.5 border-0 p-0">
         <LockedHint locked={locked} />
-        {fields.map((f) => {
+        {visible.map((f) => {
           const err = tried ? errors[f.key] : "";
           const set = (v: string) => setDraft((d) => ({ ...d, [f.key]: v }));
           return (
@@ -108,7 +110,7 @@ export function FormCard({ group }: { group: Group }) {
         </div>
         {editable.length > 0 && <Button size="sm" onClick={() => setEditing(true)} disabled={locked}>{t("edit")}</Button>}
       </div>
-      {group.fields.map((f, i) => (
+      {group.fields.filter((f) => shown(f, values)).map((f, i) => (
         <div key={f.key} className={cn("grid grid-cols-[minmax(180px,1fr)_minmax(220px,1.2fr)] items-center gap-x-6 gap-y-2 px-[18px] py-[13px]", i > 0 && "border-t border-border")}>
           <div>
             <div className="text-[13.5px] font-medium">{tField(`${f.key}.label`)}</div>

@@ -3,6 +3,7 @@ import { api } from "@/lib/api";
 import { polygonAreaM2 } from "@/lib/geo";
 import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
 import { employeesRemote, useEmployees } from "@/store/employees";
+import { useLeave } from "@/store/leave";
 import { sitesRemote, useSites } from "@/store/sites";
 import type { Geofence, LatLng } from "@/types/domain";
 import type { AppStatus, Contract, Employee, EmployeeDraft, EmployeeStatus, JobTitle } from "@/types/employee";
@@ -278,7 +279,9 @@ export function installOrgRemotes(): void {
       if (Object.keys(body).length) rememberSites([await api.patch<ApiSite>(`/sites/${id}`, body, ifMatch("site", id))]);
     },
     async saveBranch(b, isNew) {
-      const body = { name: b.name, code: b.code, address: b.address || null, timezone: b.timezone, holiday_calendar_id: b.holidayCalendarId, leave_levels: b.leaveLevels };
+      // The calendar picker is shown only when the calendars are loaded (leave-view permission); otherwise leave the field out.
+      const calendarShown = useLeave.getState().calendars.length > 0;
+      const body = { name: b.name, code: b.code, address: b.address || null, timezone: b.timezone, leave_levels: b.leaveLevels, ...(calendarShown ? { holiday_calendar_id: b.holidayCalendarId } : {}) };
       return toBranch(isNew ? await api.post<ApiBranch>("/branches", body) : await api.patch<ApiBranch>(`/branches/${b.id}`, body));
     },
     async retireBranch(id, mode, moveTo) {
