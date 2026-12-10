@@ -41,14 +41,14 @@ Customers must never see demo data, and nothing they type may be silently lost.
 
 ### 1b. Buttons that pretend to work (wire or hide)
 
-- [ ] Approving a non-flagged record does nothing on the server; add backend support or remove the action
+- [x] Approving a non-flagged record does nothing on the server; add backend support or remove the action: the server already approves non-flagged records (27f438a); the toasts now use the server's processed count and say "Nothing to approve" at zero (6774a6c) (browser check pending)
 - [x] Dashboard attention panel actions (clear flag, close missing check-out, remind, notify uncovered) change local state only: buttons are gated by the permissions the server checks, and toasts say what happened ("No one to remind", "No managers on this site to notify", "Accept check-in") (bb26aee) (browser check pending)
 - [x] Live board "remind" bulk action is a toast; row "call" shows a made-up number: "remind" calls `POST /attendance/remind`; "call" removed (daa68d1) (browser check pending)
 - [x] Alert call/message buttons are toasts: removed (daa68d1) (browser check pending)
 - [x] Other toast-only controls removed: audit "open target", employee call/message/email, settings logo and profile photo upload, SSO "Test connection", sign-in "notify admin", invite decline/report/new-link, onboarding "save and continue later", SSO sign-up and logo picker, help menu, "book a call", "contact sales", setup-call link, add-record evidence upload, attendance saved views, branch-admin picker (daa68d1, 2a06af3, 888b31e) (browser check pending)
 - [x] "Resend invitation" is only a toast (no endpoint): already real end to end, `POST /users/{id}/resend-invite`, test `test_resending_an_invitation_replaces_the_old_link` (27f438a)
-- [ ] "Notify the employee" switch in the leave drawer is not sent
-- [ ] Sign-up wizard team-step CSV import imports nothing
+- [x] "Notify the employee" switch in the leave drawer is not sent: switch removed; the server always notifies the employee in the app (in-app and push), and the drawer says so (25e43af) (browser check pending)
+- [x] Sign-up wizard team-step CSV import imports nothing: CSV mode removed, a note points to the Employees import, and the invited count covers only people actually invited (bceda77) (browser check pending)
 - [x] Leave attachment viewer is a mock (no admin download endpoint): the drawer lists real download links, shows an error when they fail and refreshes them every 4 min (bb26aee) (browser check pending)
 
 ### 1c. Edits that are silently lost or saved wrong
@@ -57,10 +57,10 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [x] Settings with no server field reset on reload (company address, date/time format, week start, overtime rules, "ignore missing check-out", payroll export, per-city holiday calendar, extra SMS roles); hide them. Webhook event "schedule published" is dropped: all removed; the SMS roles are stored, so they stay; auto check-out time shown only in auto mode (2af2c1c, 4766090) (browser check pending)
 - [x] "Missing check-out: ignore" is saved as "flag for review": "ignore" option removed (2af2c1c) (browser check pending)
 - [x] Profile "Edit details": email, phone, time zone don't persist: inputs removed, email and phone shown read-only from `/me` (2af2c1c) (browser check pending)
-- [ ] Not saved: site break minutes (branch holiday calendar and approval levels now saved: 2af2c1c, 4766090; branch admins picker removed: daa68d1)
-- [ ] Employee: PIN lost on edit; plan limit hardcoded 20; `access` always "employee"
-- [ ] Creating/editing leave types and allowances in Settings is still local
-- [ ] A custom role's scope is not saved
+- [x] Not saved: site break minutes (branch holiday calendar and approval levels now saved: 2af2c1c, 4766090; branch admins picker removed: daa68d1): the site's default break is saved (`default_break_min`, 0–480, migration 0006) and pre-fills new schedules; the editor input is capped at 480 (55f6128, 5ee3181) (browser check pending)
+- [x] Employee: PIN lost on edit; plan limit hardcoded 20; `access` always "employee": the one-time kiosk PIN is shown after create, and an edit that switches someone to no smartphone issues a badge and shows the PIN; access, scope, leave policy and starting balances removed from the editor (link to Users & roles, note about Adjust balance on the profile Leave tab) (4201cdf, 0f97d13); plan limit already read from the plan (`useSeatLimit`, 7184f30) (browser check pending)
+- [x] Creating/editing leave types and allowances in Settings is still local: already saved to the server (`POST`/`PATCH`/`DELETE /leave/types`); no code change
+- [x] A custom role's scope is not saved: scope picker removed from the role editor; scope is chosen per person when the role is assigned (bbaea4b, 0f97d13) (browser check pending)
 - [ ] Revoking removes the person's roles, so they vanish and "Restore" cannot work
 - [x] Custom role with "manage sites" but not "view employees": saving a site in the site editor sends an empty employee list and wipes that site's assignments (`site-editor.tsx` + `PUT /sites/{id}/employees`). No built-in role is affected; fix before custom roles ship: `PUT /sites/{id}/employees` needs `employees.view`, `PUT /sites/{id}/managers` needs `users.manage`, branch-scoped callers keep other branches' site links; the site editor hides and never sends lists it can't load, and maps staff by employee id. Tests in `backend/tests/test_site_members.py` (481643f, 479c60e, ab8def1) (browser check pending)
 - [ ] Site edits, saved-report create and leave decisions still reload with a plain loader after a successful write: a failed reload reports the save as failed, and retrying a saved-report create makes a duplicate. Route the reloads through `track(...)` like users/settings/leave types (d94edbf)
@@ -72,6 +72,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Mobile legal links swallow `openURL` failures
 - [ ] The root layout sends the `Legal` message namespace to every client page (~5–6 KB gz). Omit `Legal.terms`/`Legal.privacy` from the provider
 - [ ] The Missing check-out card shows no buttons for viewers without `attendance.edit`
+- [ ] Employees CSV import drops the one-time kiosk PIN for people with no smartphone
 
 ### 1d. Wrong business results
 
@@ -123,6 +124,8 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] A shared schedule can't be edited from one person's profile; device tab has no login history (server keeps none)
 - [ ] Site detail: map positions are approximate, managers without a dashboard account can't be removed, "arrival time" is a monthly average
 - [ ] Sites page headcounts are filled once at sign-in and go stale
+- [ ] Give dashboard access from the employee profile
+- [ ] Switching an employee to no smartphone always issues a new kiosk PIN (the admin can't see whether one already exists); an older PIN stops working
 - [ ] `ss_auth` cookie is only a presence marker; the real auth check is client-side (the API checks every call, so this is cosmetic)
 
 ### Sign-in, users and roles
@@ -146,6 +149,10 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] No holiday calendar in the demo DB; leave inbox limited to the latest 200 requests
 - [ ] Half days: only the start half is shown
 - [ ] No live updates for leave: a request approved elsewhere shows only after reload
+- [ ] Per-employee leave policies and starting balances
+- [ ] Leave carry-over and accrual have no backend logic
+- [ ] No restore UI for deleted leave types
+- [ ] Leave type names are not separate in EN/FR (one name is written to both)
 
 ### Schedules
 
@@ -153,6 +160,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] A shift cannot be unassigned; employee groups don't exist on the server
 - [ ] Planner loads one fixed window; no live updates for schedules
 - [ ] Planner identifies people by name (two employees with the same name get confused)
+- [ ] Schedule form break pre-fill is computed when the form opens; if sites load later it stays at 30 (minor)
 
 ### Dashboard, live board and attendance
 
