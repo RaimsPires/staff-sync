@@ -128,18 +128,19 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
 
   // --- actions ---
   /** Run a server change; on failure show why and leave the screen as it was. */
-  const run = async (action: () => Promise<void>, done: () => void) => {
+  const run = async <T,>(action: () => Promise<T>, done: (result: T) => void) => {
+    let result: T;
     try {
-      await action();
+      result = await action();
     } catch (e) {
       toast(e instanceof Error ? e.message : t("toasts.failed"), "bad");
       return;
     }
-    done();
+    done(result);
   };
   const approveFlag = () => run(() => reviewFlag(record.id, "approved", "Flag approved from the record"), () => toast(t("toasts.flagApproved")));
   const rejectFlag = () => run(() => reviewFlag(record.id, "rejected", "Fraud confirmed from the record"), () => toast(t("toasts.fraudConfirmed"), "bad"));
-  const approveRecord = () => run(() => approveRecords([record.id]), () => toast(t("toasts.approved")));
+  const approveRecord = () => run(() => approveRecords([record.id]), (count) => toast(count ? t("toasts.approved") : t("toasts.nothingToApprove")));
   const checkInBehalf = () => {
     const time = clockIn(new Date().toISOString(), (useSites.getState().sites.find((x) => x.id === record.site)?.timezone ?? "UTC"));
     return run(() => proxyCheck(record.id, "in", { time, reason: "Checked in from the record", note: "" }), () => toast(t("toasts.checkedIn", { name: record.name, time })));

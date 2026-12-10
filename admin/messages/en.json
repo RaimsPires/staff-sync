@@ -1300,7 +1300,8 @@
       "approved": "{count, plural, one {# record approved} other {# records approved}}",
       "absent": "{count} marked absent",
       "leaveSkipped": "leave days skipped",
-      "failed": "Couldn’t complete the action. Try again."
+      "failed": "Couldn’t complete the action. Try again.",
+      "nothingToApprove": "Nothing to approve"
     },
     "emptyCompany": {
       "title": "No attendance yet",
@@ -1476,7 +1477,8 @@
       "checkedIn": "{name} checked in at {time}",
       "deleted": "Record deleted",
       "updated": "Record updated — change saved to history",
-      "failed": "Couldn’t complete the action. Try again."
+      "failed": "Couldn’t complete the action. Try again.",
+      "nothingToApprove": "Nothing to approve"
     },
     "fields": {
       "checkIn": "Check-in",

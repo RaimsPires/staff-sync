@@ -308,12 +308,13 @@ export async function createRecord(input: { empRowId: number; siteId?: string; d
   await refresh();
 }
 
-/** Approve records (bulk). */
-export async function approveRecords(ids: number[], reason = "Approved from the attendance page"): Promise<void> {
+/** Approve records (bulk). Resolves to how many the server approved: rows without a record, or already approved, are not counted. */
+export async function approveRecords(ids: number[], reason = "Approved from the attendance page"): Promise<number> {
   const recordIds = ids.map((id) => refs.get(id)?.recordId).filter((x): x is string => !!x);
-  if (!recordIds.length) return;
-  await api.post("/attendance/bulk", { action: "approve", record_ids: recordIds, shift_ids: [], reason });
+  if (!recordIds.length) return 0;
+  const { processed } = await api.post<{ processed: number }>("/attendance/bulk", { action: "approve", record_ids: recordIds, shift_ids: [], reason });
   await refresh();
+  return processed ?? 0;
 }
 
 /** Mark records absent: by record where one exists, otherwise by shift. */

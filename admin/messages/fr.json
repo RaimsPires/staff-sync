@@ -1300,7 +1300,8 @@
       "approved": "{count, plural, one {# pointage approuvé} other {# pointages approuvés}}",
       "absent": "{count, plural, one {# marqué absent} other {# marqués absents}}",
       "leaveSkipped": "congés ignorés",
-      "failed": "Action impossible. Réessayez."
+      "failed": "Action impossible. Réessayez.",
+      "nothingToApprove": "Rien à approuver"
     },
     "emptyCompany": {
       "title": "Aucune présence pour l’instant",
@@ -1476,7 +1477,8 @@
       "checkedIn": "{name} pointé(e) à {time}",
       "deleted": "Pointage supprimé",
       "updated": "Pointage mis à jour — modification enregistrée",
-      "failed": "Action impossible. Réessayez."
+      "failed": "Action impossible. Réessayez.",
+      "nothingToApprove": "Rien à approuver"
     },
     "fields": {
       "checkIn": "Arrivée",
