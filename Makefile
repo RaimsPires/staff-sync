@@ -54,9 +54,9 @@ backend-test-isolated: ## pytest on throwaway Postgres/Redis on TEST_PG_PORT/TES
 	  -p 127.0.0.1:$(TEST_PG_PORT):5432 -v "$(CURDIR)/$(BACKEND)/docker/01-app-role.sql:/docker-entrypoint-initdb.d/01-app-role.sql:ro" \
 	  postgis/postgis:16-3.4 >/dev/null
 	docker run -d --name $(ISO_REDIS) -p 127.0.0.1:$(TEST_REDIS_PORT):6379 redis:7 >/dev/null
-	@until docker exec $(ISO_PG) pg_isready -U staffsync -d staffsync >/dev/null 2>&1; do sleep 1; done
-	@# pg_isready answers before the init script has created the app role; wait for it too.
-	@until docker exec $(ISO_PG) psql -U staffsync -d staffsync -tAc "select 1 from pg_roles where rolname='staffsync_app'" 2>/dev/null | grep -q 1; do sleep 1; done
+	@# The image runs its init script on a socket-only temporary server, then restarts. Checking over TCP and for the
+	@# app role only succeeds on the final server.
+	@until docker exec $(ISO_PG) psql -h 127.0.0.1 -U staffsync -d staffsync -tAc "select 1 from pg_roles where rolname='staffsync_app'" 2>/dev/null | grep -q 1; do sleep 1; done
 	cd $(BACKEND) && TEST_PG_PORT=$(TEST_PG_PORT) TEST_REDIS_PORT=$(TEST_REDIS_PORT) uv run pytest && status=0 || status=$$?; \
 	  cd .. &&$(MAKE) --no-print-directory clean-isolated; exit $$status
 
@@ -78,7 +78,8 @@ secrets: ## gitleaks over the full git history
 audit: audit-backend audit-admin audit-mobile ## dependency audits (informational, like CI)
 
 audit-backend:
-	-cd $(BACKEND) && uvx pip-audit
+	-cd $(BACKEND) && uv export --frozen --no-dev --no-hashes --no-emit-project > .audit-reqs.txt \
+	  && uvx pip-audit -r .audit-reqs.txt --no-deps --disable-pip; rm -f .audit-reqs.txt
 
 audit-admin:
 	-cd $(ADMIN) && yarn audit --level high

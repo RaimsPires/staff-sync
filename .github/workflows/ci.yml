@@ -88,6 +88,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: cd backend && uv sync --frozen && uvx pip-audit
+      - run: cd backend && uv export --frozen --no-dev --no-hashes --no-emit-project > reqs.txt && uvx pip-audit -r reqs.txt --no-deps --disable-pip
       - run: cd admin && yarn audit --level high
       - run: cd mobile && yarn audit --level high

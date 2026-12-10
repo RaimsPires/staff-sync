@@ -488,6 +488,8 @@ async def test_publishing_a_schedule_marks_shifts_inside_approved_leave_as_on_le
     emp = await make_employee(admin, mailbox, ids)
     lt = await leave_type(admin)
     day = date.today() + timedelta(days=2)
+    while day.weekday() >= 5:  # leave on a weekend has no working days and is refused
+        day += timedelta(days=1)
     req = (await emp.post("/me/leave/requests", {"leave_type_id": lt, "start_date": day.isoformat(), "end_date": day.isoformat()})).json()
     assert (await admin.post(f"/leave/requests/{req['id']}/approve", {})).status_code == 200
     body = {"type": "recurring", "site_id": ids["site_id"], "title": "Daily", "days_of_week": [0, 1, 2, 3, 4, 5, 6], "start_time": "08:00", "end_time": "17:00",
