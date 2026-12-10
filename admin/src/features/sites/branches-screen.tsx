@@ -13,12 +13,14 @@ import { useToast } from "@/components/ui/toast";
 import { TIMEZONES_EU } from "@/data/sites";
 import { cn } from "@/lib/utils";
 import { useAccess } from "@/store/use-access";
+import { useLeave } from "@/store/leave";
 import { useSites } from "@/store/sites";
 import type { ManagedBranch, ManagedSite } from "@/types/site";
 
 const card = "rounded-xl border border-border bg-surface shadow-card";
-const HOLIDAYS = ["fr", "alsace", "be", "custom"] as const;
-const WORKFLOWS = ["default", "single", "two", "auto"] as const;
+/** Leave approval choices: the company policy (null), or one or two levels for this branch. */
+const WORKFLOWS = [["default", null], ["single", 1], ["two", 2]] as const;
+const workflowOf = (levels: ManagedBranch["leaveLevels"]) => WORKFLOWS.find(([, l]) => l === levels)?.[0] ?? "default";
 
 const sum = (sites: ManagedSite[], k: "employees" | "expected" | "present") => sites.reduce((a, s) => a + s[k], 0);
 const tone = (rate: number) => (rate >= 93 ? "var(--ok-dot)" : rate >= 85 ? "var(--warn-dot)" : "var(--bad-dot)");
@@ -112,6 +114,7 @@ function BranchDetail({ branch, canManage, locked, onEdit, onRetire, onRestore }
   const t = useTranslations("Sites.branches");
   const allSites = useSites((s) => s.sites);
   const sites = allSites.filter((s) => s.branchId === branch.id && s.active);
+  const calendarName = useLeave((s) => s.calendars.find((c) => c.id === branch.holidayCalendarId)?.name);
   const max = Math.max(1, ...sites.map((s) => s.employees));
   const stats = [
     { k: "rate", v: branch.archived ? "—" : `${branch.rate}%`, c: branch.rate >= 93 ? "text-ok" : branch.rate >= 85 ? "text-warn" : "text-text-3", hint: t("stats.thisMonth") },
@@ -125,7 +128,7 @@ function BranchDetail({ branch, canManage, locked, onEdit, onRetire, onRestore }
         <div className="min-w-0 flex-[1_1_260px]">
           <div className="flex items-center gap-2.5"><h2 className="m-0 text-[20px] font-semibold tracking-tight">{branch.name}</h2><span className="rounded-md bg-neutral-bg px-2 py-0.5 font-mono text-[12px] text-neutral">{branch.code}</span>{branch.archived && <span className="rounded-md bg-warn-bg px-2 py-0.5 text-[12px] font-medium text-warn">{t("archivedTag")}</span>}</div>
           <div className="mt-1 text-[13px] text-text-2">{branch.address}</div>
-          <div className="mt-1.5 flex flex-wrap gap-x-4 text-[12.5px] text-text-3"><span>{branch.timezone}</span><span>{t(`holidays.${branch.holidays}.name`)}</span><span>{t(`workflows.${branch.workflow}.name`)}</span></div>
+          <div className="mt-1.5 flex flex-wrap gap-x-4 text-[12.5px] text-text-3"><span>{branch.timezone}</span>{calendarName && <span>{calendarName}</span>}<span>{t(`workflows.${workflowOf(branch.leaveLevels)}.name`)}</span></div>
         </div>
         {canManage && (
           <div className="flex gap-2">
@@ -176,8 +179,9 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
   const toast = useToast();
   const branches = useSites((s) => s.branches);
   const saveBranch = useSites((s) => s.saveBranch);
+  const calendars = useLeave((s) => s.calendars);
   const isNew = target === "new";
-  const [d, setD] = useState<ManagedBranch>(() => (target === "new" ? { id: "", name: "", code: "", address: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, holidays: "fr", workflow: "default", rate: 0, archived: false } : { ...target }));
+  const [d, setD] = useState<ManagedBranch>(() => (target === "new" ? { id: "", name: "", code: "", address: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, holidayCalendarId: null, leaveLevels: null, rate: 0, archived: false } : { ...target }));
   const [tried, setTried] = useState(false);
   const locked = useLocked("org");
   const others = branches.filter((b) => b.id !== d.id);
@@ -215,8 +219,13 @@ function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new
         </div>
         <TextField label={t("address")} value={d.address} onChange={(e) => setD({ ...d, address: e.target.value })} error={err("address")} />
         <SelectField label={t("timezone")} value={d.timezone} onChange={(e) => setD({ ...d, timezone: e.target.value })}>{TIMEZONES_EU.map((z) => <option key={z}>{z}</option>)}</SelectField>
-        <SelectField label={t("holidays")} value={d.holidays} onChange={(e) => setD({ ...d, holidays: e.target.value as ManagedBranch["holidays"] })} hint={tb(`holidays.${d.holidays}.count`)}>{HOLIDAYS.map((h) => <option key={h} value={h}>{tb(`holidays.${h}.name`)}</option>)}</SelectField>
-        <SelectField label={t("workflow")} value={d.workflow} onChange={(e) => setD({ ...d, workflow: e.target.value as ManagedBranch["workflow"] })} hint={tb(`workflows.${d.workflow}.hint`)}>{WORKFLOWS.map((w) => <option key={w} value={w}>{tb(`workflows.${w}.name`)}</option>)}</SelectField>
+        {calendars.length > 0 && (
+          <SelectField label={t("holidays")} value={d.holidayCalendarId ?? ""} onChange={(e) => setD({ ...d, holidayCalendarId: e.target.value || null })}>
+            <option value="">{t("noCalendar")}</option>
+            {calendars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </SelectField>
+        )}
+        <SelectField label={t("workflow")} value={workflowOf(d.leaveLevels)} onChange={(e) => setD({ ...d, leaveLevels: WORKFLOWS.find(([w]) => w === e.target.value)?.[1] ?? null })} hint={tb(`workflows.${workflowOf(d.leaveLevels)}.hint`)}>{WORKFLOWS.map(([w]) => <option key={w} value={w}>{tb(`workflows.${w}.name`)}</option>)}</SelectField>
       </fieldset>
     </Modal>
   );

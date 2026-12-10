@@ -43,7 +43,7 @@ export async function loadSessions(): Promise<void> {
   useProfile.setState({ sessions: rows.map((r) => ({ id: r.id, device: deviceOf(r.user_agent), place: r.ip ?? "—", when: whenOf(r.last_used_at ?? r.created_at), current: r.current })) });
 }
 
-/** Save the name and language (the server has no field for email, phone or time zone here). */
+/** Save the name and language, the personal details `/me` accepts. */
 export async function saveDetails(p: { name: string; lang: "en" | "fr" }): Promise<void> {
   await api.patch("/me", { full_name: p.name, locale: p.lang });
   const me = useAuth.getState().me;

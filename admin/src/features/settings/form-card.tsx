@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/store/settings";
 import type { SettingsValues } from "@/types/settings";
-import { EMAIL, type FieldSpec, type Group, type Option, type ScalarKey } from "./model";
+import { type FieldSpec, type Group, type Option, type ScalarKey } from "./model";
 
 type Editable = Exclude<FieldSpec, { kind: "tog" }>;
 const isEditable = (f: FieldSpec): f is Editable => f.kind !== "tog";
@@ -23,17 +23,13 @@ export function useOptionLabel() {
 }
 
 function validate(f: Editable, raw: string, tr: (k: string, v?: Record<string, number>) => string): string {
-  if (f.kind === "text") {
-    if (f.required && !raw.trim()) return tr("required");
-    if (f.mail && !EMAIL.test(raw)) return tr("email");
-    if (f.url && !/^https?:\/\//.test(raw)) return tr("url");
-  }
+  if (f.kind === "text" && f.required && !raw.trim()) return tr("required");
   if (f.kind === "num" && (raw === "" || Number.isNaN(+raw) || +raw < f.min || +raw > f.max)) return tr("range", { min: f.min, max: f.max });
   return "";
 }
 
 /** Dialog that edits a group of text, number, time and select settings together. */
-export function EditFieldsModal({ title, fields, onClose }: { title: string; fields: Editable[]; onClose: () => void }) {
+function EditFieldsModal({ title, fields, onClose }: { title: string; fields: Editable[]; onClose: () => void }) {
   const t = useTranslations("Settings");
   const tField = useTranslations("Settings.fields");
   const tUnit = useTranslations("Settings.units");

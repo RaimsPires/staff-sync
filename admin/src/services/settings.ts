@@ -97,7 +97,7 @@ async function pushValues(p: Partial<SettingsValues>): Promise<void> {
   if (p.sync !== undefined) attendance.max_sync_delay_h = p.sync;
   if (p.miss !== undefined || p.autoOut !== undefined) {
     const s = useSettings.getState().values;
-    // The server has one switch: close open shifts at a time ("auto") or leave them for review. "Ignore" is kept as review.
+    // The server has one switch: close open shifts at a time ("auto") or leave them for review ("flag").
     attendance.auto_checkout_time = (p.miss ?? s.miss) === "auto" ? (p.autoOut ?? s.autoOut) : null;
   }
   const jobs: Promise<unknown>[] = [];

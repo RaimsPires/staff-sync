@@ -2493,40 +2493,18 @@
         "employees": "Employés",
         "site": "Site"
       },
-      "holidays": {
-        "fr": {
-          "name": "France (national)",
-          "count": "11 jours fériés"
-        },
-        "alsace": {
-          "name": "France – Alsace-Moselle",
-          "count": "13 jours fériés"
-        },
-        "be": {
-          "name": "Belgique (national)",
-          "count": "10 jours fériés"
-        },
-        "custom": {
-          "name": "Calendrier personnalisé",
-          "count": "Dates gérées dans Paramètres"
-        }
-      },
       "workflows": {
         "default": {
           "name": "Par défaut de l’entreprise",
           "hint": "Utilise les règles de validation de l’entreprise."
         },
         "single": {
-          "name": "Administrateur d’agence seul",
-          "hint": "Une validation par un administrateur d’agence."
+          "name": "Un niveau",
+          "hint": "Une validation par un responsable de site ou d’agence."
         },
         "two": {
-          "name": "Administrateur d’agence, puis RH",
-          "hint": "Deux étapes : administrateur d’agence, puis RH."
-        },
-        "auto": {
-          "name": "Validation auto jusqu’à 2 jours",
-          "hint": "Les demandes plus longues vont à un administrateur d’agence."
+          "name": "Deux niveaux",
+          "hint": "Deux étapes : responsable, puis RH."
         }
       },
       "form": {
@@ -2542,6 +2520,7 @@
         "address": "Adresse",
         "timezone": "Fuseau horaire",
         "holidays": "Calendrier des jours fériés",
+        "noCalendar": "Aucun calendrier",
         "workflow": "Circuit de validation des congés",
         "errors": {
           "nameRequired": "Le nom est obligatoire",
@@ -3309,7 +3288,7 @@
       },
       "leave": {
         "label": "Politique de congés",
-        "desc": "Types de congés, circuit de validation et jours fériés."
+        "desc": "Types de congés et circuit de validation."
       },
       "notif": {
         "label": "Notifications",
@@ -3317,7 +3296,7 @@
       },
       "integ": {
         "label": "Intégrations",
-        "desc": "Export de paie, accès API, webhooks et authentification unique."
+        "desc": "Accès API et webhooks."
       },
       "billing": {
         "label": "Facturation",
@@ -3338,29 +3317,18 @@
         "sub": "Valeurs par défaut des nouveaux sites. Chaque site peut les modifier."
       },
       "checkout": {
-        "title": "Départ et heures supplémentaires"
+        "title": "Départ"
       },
       "verification": {
         "title": "Vérification"
       },
       "workflow": {
         "title": "Circuit de validation"
-      },
-      "holidays": {
-        "title": "Jours fériés par agence",
-        "sub": "Les jours fériés sont exclus de la durée des congés."
-      },
-      "payroll": {
-        "title": "Export de paie"
       }
     },
     "fields": {
       "name": {
         "label": "Nom de l’entreprise"
-      },
-      "addr": {
-        "label": "Adresse",
-        "hint": "Adresse du siège."
       },
       "tz": {
         "label": "Fuseau horaire par défaut",
@@ -3369,16 +3337,6 @@
       "lang": {
         "label": "Langue",
         "hint": "Langue du tableau de bord et des e-mails."
-      },
-      "dfmt": {
-        "label": "Format de date"
-      },
-      "tfmt": {
-        "label": "Format de l’heure"
-      },
-      "wk": {
-        "label": "La semaine commence le",
-        "hint": "Influe sur les plannings et les calendriers."
       },
       "grace": {
         "label": "Délai de grâce avant retard",
@@ -3394,13 +3352,6 @@
       },
       "miss": {
         "label": "Gestion des départs manquants"
-      },
-      "ot": {
-        "label": "Règle des heures supplémentaires"
-      },
-      "otApp": {
-        "label": "Validation des heures supplémentaires",
-        "hint": "Elles restent en attente jusqu’à validation d’un responsable."
       },
       "gps": {
         "label": "Précision GPS minimale",
@@ -3426,92 +3377,16 @@
       },
       "wf": {
         "label": "Niveaux de validation"
-      },
-      "hLyon": {
-        "label": "Lyon"
-      },
-      "hParis": {
-        "label": "Paris Nord"
-      },
-      "hMrs": {
-        "label": "Marseille"
-      },
-      "pay": {
-        "label": "Format d’export",
-        "hint": "Utilisé par les exports de feuilles de temps et d’heures supplémentaires."
-      },
-      "paySplit": {
-        "label": "Isoler les heures supplémentaires dans une colonne"
-      },
-      "sso": {
-        "label": "Fournisseur"
-      },
-      "ssoDom": {
-        "label": "Domaine e-mail",
-        "hint": "Les personnes de ce domaine utilisent l’authentification unique."
-      },
-      "ssoUrl": {
-        "label": "URL des métadonnées"
-      },
-      "ssoForce": {
-        "label": "Imposer l’authentification unique",
-        "hint": "Désactive la connexion par mot de passe pour ce domaine."
       }
     },
     "options": {
-      "tfmt": {
-        "24h": "24 heures (14:30)",
-        "12h": "12 heures (2:30 PM)"
-      },
-      "wk": {
-        "monday": "Lundi",
-        "sunday": "Dimanche",
-        "saturday": "Samedi"
-      },
       "miss": {
         "flag": "Signaler pour examen",
-        "auto": "Départ automatique en fin de service",
-        "ignore": "Ignorer"
-      },
-      "ot": {
-        "daily8": "Par jour, au-delà de 8 heures",
-        "weekly40": "Par semaine, au-delà de 40 heures",
-        "approval": "Uniquement si validées"
+        "auto": "Départ automatique en fin de service"
       },
       "wf": {
         "one": "Un niveau — responsable de site ou d’agence",
         "two": "Deux niveaux — responsable, puis RH"
-      },
-      "hLyon": {
-        "fr": "France (national)",
-        "alsace": "France – Alsace-Moselle",
-        "be": "Belgique (national)",
-        "custom": "Calendrier personnalisé"
-      },
-      "hParis": {
-        "fr": "France (national)",
-        "alsace": "France – Alsace-Moselle",
-        "be": "Belgique (national)",
-        "custom": "Calendrier personnalisé"
-      },
-      "hMrs": {
-        "fr": "France (national)",
-        "alsace": "France – Alsace-Moselle",
-        "be": "Belgique (national)",
-        "custom": "Calendrier personnalisé"
-      },
-      "pay": {
-        "silae": "Silae",
-        "payfit": "PayFit",
-        "adp": "ADP",
-        "csv": "CSV générique",
-        "xlsx": "Excel"
-      },
-      "sso": {
-        "none": "Non configuré",
-        "google": "Google Workspace",
-        "entra": "Microsoft Entra ID",
-        "saml": "SAML 2.0 générique"
       }
     },
     "units": {
@@ -3521,8 +3396,6 @@
     },
     "errors": {
       "required": "Obligatoire",
-      "email": "Saisissez un e-mail valide",
-      "url": "Saisissez une URL valide",
       "range": "Saisissez un nombre de {min} à {max}"
     },
     "colors": {
@@ -3667,15 +3540,9 @@
         "checkinCreated": "Pointage créé",
         "leaveRequested": "Congé demandé",
         "leaveApproved": "Congé approuvé",
-        "employeeDeactivated": "Employé désactivé",
-        "schedulePublished": "Planning publié"
+        "employeeDeactivated": "Employé désactivé"
       },
       "failed": "Enregistrement impossible. Réessayez."
-    },
-    "sso": {
-      "title": "Authentification unique",
-      "sub": "Permettez à vos équipes de se connecter avec votre fournisseur d’identité.",
-      "edit": "Modifier"
     },
     "billing": {
       "title": "Offre et consommation",
@@ -3748,8 +3615,7 @@
       "name": "Nom complet",
       "email": "E-mail",
       "phone": "Téléphone",
-      "language": "Langue",
-      "timezone": "Fuseau horaire"
+      "language": "Langue"
     },
     "access": {
       "title": "Votre rôle et vos accès",
@@ -3765,12 +3631,8 @@
     "edit": {
       "title": "Modifier les informations personnelles",
       "name": "Nom complet",
-      "email": "E-mail",
-      "phone": "Téléphone",
       "language": "Langue",
-      "timezone": "Fuseau horaire",
-      "required": "Obligatoire",
-      "emailInvalid": "Saisissez un e-mail valide"
+      "required": "Obligatoire"
     },
     "password": {
       "title": "Mot de passe",

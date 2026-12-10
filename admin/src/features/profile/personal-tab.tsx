@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
 import { controlClass } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
-import { TIMEZONES } from "@/data/settings";
 import { setLocale } from "@/i18n/actions";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
@@ -18,12 +17,11 @@ import { useAccess } from "@/store/use-access";
 import { useScopeText } from "@/features/users/model";
 
 const card = "overflow-hidden rounded-xl border border-border bg-surface shadow-card";
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function useProfileIdentity() {
   const { me } = useAccess();
   const details = useProfile((s) => s.details);
-  return { ...details, name: details.name ?? me.name, email: details.email ?? me.email };
+  return { ...details, name: details.name ?? me.name, email: me.email };
 }
 
 function EditDetails({ onClose }: { onClose: () => void }) {
@@ -35,36 +33,32 @@ function EditDetails({ onClose }: { onClose: () => void }) {
   const [, startTransition] = useTransition();
   const setDetails = useProfile((s) => s.setDetails);
   const current = useProfileIdentity();
-  const [d, setD] = useState({ name: current.name, email: current.email, phone: current.phone, lang: current.lang, tz: current.tz });
+  const [d, setD] = useState({ name: current.name, lang: current.lang });
   const [tried, setTried] = useState(false);
-  const errors = { name: d.name.trim() ? "" : t("required"), email: EMAIL.test(d.email) ? "" : t("emailInvalid") };
+  const nameError = d.name.trim() ? "" : t("required");
   const set = (p: Partial<typeof d>) => setD((x) => ({ ...x, ...p }));
 
   const save = async () => {
-    if (errors.name || errors.email) return setTried(true);
+    if (nameError) return setTried(true);
     try {
       await saveDetails({ name: d.name.trim(), lang: d.lang as "en" | "fr" });
     } catch (e) {
       return toast(e instanceof Error ? e.message : tc("saveFailed"), "bad");
     }
-    setDetails({ ...d, name: d.name.trim() });
+    setDetails({ name: d.name.trim(), lang: d.lang });
     toast(tc("saved"));
     onClose();
     if (d.lang !== locale) startTransition(async () => { await setLocale(d.lang as Locale); router.refresh(); });
   };
-  const field = (label: string, key: "name" | "email" | "phone") => (
-    <label className="flex flex-col gap-1.5 text-[12.5px] font-medium text-text-2">
-      {label}
-      <input value={d[key]} onChange={(e) => set({ [key]: e.target.value })} aria-invalid={tried && key in errors && !!errors[key as keyof typeof errors]} className={controlClass(tried && key in errors && !!errors[key as keyof typeof errors])} />
-      {tried && key in errors && errors[key as keyof typeof errors] && <span className="text-[12px] font-normal text-bad">{errors[key as keyof typeof errors]}</span>}
-    </label>
-  );
   return (
     <Modal open onClose={onClose} title={t("title")} className="max-w-[460px]" footer={<><Button onClick={onClose}>{tc("cancel")}</Button><Button variant="primary" onClick={save}>{tc("save")}</Button></>}>
       <div className="flex flex-col gap-3.5">
-        {field(t("name"), "name")}{field(t("email"), "email")}{field(t("phone"), "phone")}
+        <label className="flex flex-col gap-1.5 text-[12.5px] font-medium text-text-2">
+          {t("name")}
+          <input value={d.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={tried && !!nameError} className={controlClass(tried && !!nameError)} />
+          {tried && nameError && <span className="text-[12px] font-normal text-bad">{nameError}</span>}
+        </label>
         <label className="flex flex-col gap-1.5 text-[12.5px] font-medium text-text-2">{t("language")}<select value={d.lang} onChange={(e) => set({ lang: e.target.value as "en" | "fr" })} className={controlClass()}><option value="en">English</option><option value="fr">Français</option></select></label>
-        <label className="flex flex-col gap-1.5 text-[12.5px] font-medium text-text-2">{t("timezone")}<select value={d.tz} onChange={(e) => set({ tz: e.target.value })} className={controlClass()}>{TIMEZONES.map((z) => <option key={z.value} value={z.value}>{z.label}</option>)}</select></label>
       </div>
     </Modal>
   );
@@ -78,7 +72,7 @@ export function PersonalTab() {
   const who = useProfileIdentity();
   const [editing, setEditing] = useState(false);
   const canSettings = perms.admin || perms.settings;
-  const rows: [string, string][] = [[t("details.name"), who.name], [t("details.email"), who.email], [t("details.phone"), who.phone || "—"], [t("details.language"), who.lang === "fr" ? "Français" : "English"], [t("details.timezone"), TIMEZONES.find((z) => z.value === who.tz)?.label ?? who.tz]];
+  const rows: [string, string][] = [[t("details.name"), who.name], [t("details.email"), who.email], [t("details.phone"), who.phone || "—"], [t("details.language"), who.lang === "fr" ? "Français" : "English"]];
   const access: [string, string, string][] = [
     [t("access.role"), tRoles(`${role}.name`), "text-text"],
     [t("access.scope"), scopeText.label({ kind: scope.kind, ids: scope.id ? [scope.id] : [] }), "text-text"],

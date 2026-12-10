@@ -11,7 +11,7 @@ export interface AttendanceRules {
   /** Minutes before the shift end that still count as a normal departure. */
   early: number;
   /** What happens to a shift with an arrival but no departure. */
-  miss: "flag" | "auto" | "ignore";
+  miss: "flag" | "auto";
   /** Time a missing departure is closed at when `miss` is "auto". */
   autoOut: string;
 }
@@ -36,9 +36,9 @@ function earlyBy(r: AttendanceRecord): number | null {
  * keep the status they were given.
  */
 export function applyRules(r: AttendanceRecord, rules: AttendanceRules): AttendanceRecord {
-  if (r.status === "missing" && !r.fraud && rules.miss !== "flag") {
-    // "auto" closes the shift at the configured time; "ignore" leaves it as a normal day without a departure.
-    return { ...r, status: "ontime", ...(rules.miss === "auto" ? { out: rules.autoOut } : {}) };
+  if (r.status === "missing" && !r.fraud && rules.miss === "auto") {
+    // "auto" closes the shift at the configured time.
+    return { ...r, status: "ontime", out: rules.autoOut };
   }
   if (r.fraud || (r.flag && !r.cleared)) return r;
   if (r.status !== "ontime" && r.status !== "late" && r.status !== "early") return r;

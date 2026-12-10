@@ -16,6 +16,8 @@ interface ApiBranch {
   code: string;
   address: string | null;
   timezone: string;
+  holiday_calendar_id: string | null;
+  leave_levels: number | null;
   status: string;
 }
 
@@ -70,7 +72,7 @@ const toLngLat = ([lat, lng]: LatLng): [number, number] => [lng, lat];
 const hhmm = (t: string | null, fallback: string) => (t ? t.slice(0, 5) : fallback);
 
 export function toBranch(b: ApiBranch): ManagedBranch {
-  return { id: b.id, name: b.name, code: b.code, address: b.address ?? "", timezone: b.timezone, holidays: "custom", workflow: "default", rate: 0, archived: b.status !== "active" };
+  return { id: b.id, name: b.name, code: b.code, address: b.address ?? "", timezone: b.timezone, holidayCalendarId: b.holiday_calendar_id, leaveLevels: b.leave_levels === 1 || b.leave_levels === 2 ? b.leave_levels : null, rate: 0, archived: b.status !== "active" };
 }
 
 export function toSite(s: ApiSite): ManagedSite {
@@ -276,7 +278,7 @@ export function installOrgRemotes(): void {
       if (Object.keys(body).length) rememberSites([await api.patch<ApiSite>(`/sites/${id}`, body, ifMatch("site", id))]);
     },
     async saveBranch(b, isNew) {
-      const body = { name: b.name, code: b.code, address: b.address || null, timezone: b.timezone };
+      const body = { name: b.name, code: b.code, address: b.address || null, timezone: b.timezone, holiday_calendar_id: b.holidayCalendarId, leave_levels: b.leaveLevels };
       return toBranch(isNew ? await api.post<ApiBranch>("/branches", body) : await api.patch<ApiBranch>(`/branches/${b.id}`, body));
     },
     async retireBranch(id, mode, moveTo) {

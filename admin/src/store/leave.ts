@@ -28,6 +28,8 @@ interface LeaveState {
   balances: Record<string, BalanceRow>;
   /** Public holidays by `YYYY-MM-DD` with their names. */
   holidays: Record<string, string>;
+  /** The company's holiday calendars, which branches pick from. */
+  calendars: { id: string; name: string }[];
   /** Applies a decision to one or more requests and records it in each approval trail. */
   decide: (ids: string[], decision: Decision, actor: string, comment?: string) => void;
 }
@@ -43,6 +45,7 @@ export const useLeave = create<LeaveState>((set) => ({
   requests: [],
   balances: {},
   holidays: {},
+  calendars: [],
   decide: (ids, decision, actor, comment = "") => {
     const remote = leaveRemote.current;
     remote?.decide(ids, decision, comment).catch((e: unknown) => {

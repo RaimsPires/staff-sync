@@ -8,11 +8,10 @@ export interface NotifRule {
 }
 
 export interface SettingsValues {
-  name: string; addr: string; tz: string; lang: "en" | "fr"; dfmt: string; tfmt: "24h" | "12h"; wk: "monday" | "sunday" | "saturday";
-  grace: number; early: number; autoOut: string; miss: "flag" | "auto" | "ignore"; ot: "daily8" | "weekly40" | "approval"; otApp: boolean;
+  name: string; tz: string; lang: "en" | "fr";
+  grace: number; early: number; autoOut: string; miss: "flag" | "auto";
   gps: number; mock: boolean; selfie: boolean; qr: boolean; offline: boolean; sync: number;
-  wf: "one" | "two"; hLyon: string; hParis: string; hMrs: string;
-  pay: "silae" | "payfit" | "adp" | "csv" | "xlsx"; paySplit: boolean; sso: "none" | "google" | "entra" | "saml"; ssoDom: string; ssoUrl: string; ssoForce: boolean;
+  wf: "one" | "two";
   notif: Record<NotifEvent, NotifRule>;
 }
 

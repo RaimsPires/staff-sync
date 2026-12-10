@@ -36,8 +36,10 @@ export interface ManagedBranch {
   code: string;
   address: string;
   timezone: string;
-  holidays: "fr" | "alsace" | "be" | "custom";
-  workflow: "default" | "single" | "two" | "auto";
+  /** Holiday calendar of the branch (from `/holidays/calendars`), or none. */
+  holidayCalendarId: string | null;
+  /** Leave approval levels for the branch; null uses the company policy. */
+  leaveLevels: 1 | 2 | null;
   /** Attendance rate this month, 0 for a branch without data. */
   rate: number;
   archived: boolean;

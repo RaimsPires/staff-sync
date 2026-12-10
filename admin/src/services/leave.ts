@@ -119,28 +119,28 @@ export async function loadBalances(year: number): Promise<void> {
   useLeave.setState((s) => ({ balances: { ...s.balances, ...toBalances(rows) } }));
 }
 
-/** Public holidays of the year, across the company's holiday calendars. */
-async function loadHolidays(year: number): Promise<Record<string, string>> {
+/** The company's holiday calendars and their public holidays of the year. */
+async function loadHolidays(year: number): Promise<{ calendars: { id: string; name: string }[]; holidays: Record<string, string> }> {
   try {
-    const calendars = await api.get<{ id: string }[]>("/holidays/calendars");
+    const calendars = await api.get<{ id: string; name: string }[]>("/holidays/calendars");
     const lists = await Promise.all(calendars.map((c) => api.get<{ date: string; name: string }[]>("/holidays", { params: { calendar_id: c.id, year } })));
-    return Object.fromEntries(lists.flat().map((h) => [h.date, h.name]));
+    return { calendars, holidays: Object.fromEntries(lists.flat().map((h) => [h.date, h.name])) };
   } catch {
-    return {};
+    return { calendars: [], holidays: {} };
   }
 }
 
 /** Replace the demo requests with the company's real ones, plus balances and holidays. */
 export async function loadLeave(): Promise<void> {
   const year = new Date().getFullYear();
-  const [requests, thisYear, nextYear, holidays] = await Promise.all([
+  const [requests, thisYear, nextYear, { calendars, holidays }] = await Promise.all([
     api.get<ApiLeave[]>("/leave/requests", { params: { limit: 200 } }),
     api.get<ApiBalances[]>("/leave/balances", { params: { year } }),
     api.get<ApiBalances[]>("/leave/balances", { params: { year: year + 1 } }),
     loadHolidays(year),
   ]);
   const balances = { ...toBalances(thisYear), ...toBalances(nextYear) };
-  useLeave.setState({ requests: requests.map((r) => toRequest(r, balances)), balances, holidays });
+  useLeave.setState({ requests: requests.map((r) => toRequest(r, balances)), balances, holidays, calendars });
 }
 
 /** The approval trail and rejection reason, which only the detail endpoint returns. */

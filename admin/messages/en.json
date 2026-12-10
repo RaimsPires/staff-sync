@@ -2493,40 +2493,18 @@
         "employees": "Employees",
         "site": "Site"
       },
-      "holidays": {
-        "fr": {
-          "name": "France (national)",
-          "count": "11 public holidays"
-        },
-        "alsace": {
-          "name": "France – Alsace-Moselle",
-          "count": "13 public holidays"
-        },
-        "be": {
-          "name": "Belgium (national)",
-          "count": "10 public holidays"
-        },
-        "custom": {
-          "name": "Custom calendar",
-          "count": "Dates managed in Settings"
-        }
-      },
       "workflows": {
         "default": {
           "name": "Company default",
           "hint": "Uses the company-wide approval rules."
         },
         "single": {
-          "name": "Branch admin only",
-          "hint": "One approval from a branch admin."
+          "name": "One level",
+          "hint": "One approval from a site or branch manager."
         },
         "two": {
-          "name": "Branch admin, then HR",
-          "hint": "Two steps: branch admin, then HR."
-        },
-        "auto": {
-          "name": "Auto-approve up to 2 days",
-          "hint": "Longer requests go to a branch admin."
+          "name": "Two levels",
+          "hint": "Two steps: manager, then HR."
         }
       },
       "form": {
@@ -2542,6 +2520,7 @@
         "address": "Address",
         "timezone": "Timezone",
         "holidays": "Holiday calendar",
+        "noCalendar": "No holiday calendar",
         "workflow": "Leave approval workflow",
         "errors": {
           "nameRequired": "Name is required",
@@ -3309,7 +3288,7 @@
       },
       "leave": {
         "label": "Leave policies",
-        "desc": "Leave types, approval workflow and public holidays."
+        "desc": "Leave types and approval workflow."
       },
       "notif": {
         "label": "Notifications",
@@ -3317,7 +3296,7 @@
       },
       "integ": {
         "label": "Integrations",
-        "desc": "Payroll export, API access, webhooks and single sign-on."
+        "desc": "API access and webhooks."
       },
       "billing": {
         "label": "Billing",
@@ -3338,29 +3317,18 @@
         "sub": "Defaults for new sites. Sites can override them."
       },
       "checkout": {
-        "title": "Check-out & overtime"
+        "title": "Check-out"
       },
       "verification": {
         "title": "Verification"
       },
       "workflow": {
         "title": "Approval workflow"
-      },
-      "holidays": {
-        "title": "Public holidays by branch",
-        "sub": "Holidays are excluded from leave duration."
-      },
-      "payroll": {
-        "title": "Payroll export"
       }
     },
     "fields": {
       "name": {
         "label": "Company name"
-      },
-      "addr": {
-        "label": "Address",
-        "hint": "Registered address."
       },
       "tz": {
         "label": "Default timezone",
@@ -3369,16 +3337,6 @@
       "lang": {
         "label": "Language",
         "hint": "Dashboard and email language."
-      },
-      "dfmt": {
-        "label": "Date format"
-      },
-      "tfmt": {
-        "label": "Time format"
-      },
-      "wk": {
-        "label": "Week starts on",
-        "hint": "Affects schedules and calendars."
       },
       "grace": {
         "label": "Grace period for lateness",
@@ -3394,13 +3352,6 @@
       },
       "miss": {
         "label": "Missing check-out handling"
-      },
-      "ot": {
-        "label": "Overtime rule"
-      },
-      "otApp": {
-        "label": "Overtime needs approval",
-        "hint": "Overtime stays pending until a manager approves."
       },
       "gps": {
         "label": "Minimum GPS accuracy",
@@ -3426,92 +3377,16 @@
       },
       "wf": {
         "label": "Approval levels"
-      },
-      "hLyon": {
-        "label": "Lyon"
-      },
-      "hParis": {
-        "label": "Paris Nord"
-      },
-      "hMrs": {
-        "label": "Marseille"
-      },
-      "pay": {
-        "label": "Export format",
-        "hint": "Used by timesheet and overtime exports."
-      },
-      "paySplit": {
-        "label": "Split overtime into its own column"
-      },
-      "sso": {
-        "label": "Provider"
-      },
-      "ssoDom": {
-        "label": "Email domain",
-        "hint": "People with this domain use SSO."
-      },
-      "ssoUrl": {
-        "label": "Metadata URL"
-      },
-      "ssoForce": {
-        "label": "Require SSO",
-        "hint": "Disables password sign-in for this domain."
       }
     },
     "options": {
-      "tfmt": {
-        "24h": "24-hour (14:30)",
-        "12h": "12-hour (2:30 PM)"
-      },
-      "wk": {
-        "monday": "Monday",
-        "sunday": "Sunday",
-        "saturday": "Saturday"
-      },
       "miss": {
         "flag": "Flag for review",
-        "auto": "Auto check-out at shift end",
-        "ignore": "Ignore"
-      },
-      "ot": {
-        "daily8": "Daily, over 8 hours",
-        "weekly40": "Weekly, over 40 hours",
-        "approval": "Only when approved"
+        "auto": "Auto check-out at shift end"
       },
       "wf": {
         "one": "One level — site or branch manager",
         "two": "Two levels — manager, then HR"
-      },
-      "hLyon": {
-        "fr": "France (national)",
-        "alsace": "France – Alsace-Moselle",
-        "be": "Belgium (national)",
-        "custom": "Custom calendar"
-      },
-      "hParis": {
-        "fr": "France (national)",
-        "alsace": "France – Alsace-Moselle",
-        "be": "Belgium (national)",
-        "custom": "Custom calendar"
-      },
-      "hMrs": {
-        "fr": "France (national)",
-        "alsace": "France – Alsace-Moselle",
-        "be": "Belgium (national)",
-        "custom": "Custom calendar"
-      },
-      "pay": {
-        "silae": "Silae",
-        "payfit": "PayFit",
-        "adp": "ADP",
-        "csv": "Generic CSV",
-        "xlsx": "Excel"
-      },
-      "sso": {
-        "none": "Not configured",
-        "google": "Google Workspace",
-        "entra": "Microsoft Entra ID",
-        "saml": "Generic SAML 2.0"
       }
     },
     "units": {
@@ -3521,8 +3396,6 @@
     },
     "errors": {
       "required": "Required",
-      "email": "Enter a valid email",
-      "url": "Enter a valid URL",
       "range": "Enter a number from {min} to {max}"
     },
     "colors": {
@@ -3667,15 +3540,9 @@
         "checkinCreated": "Check-in created",
         "leaveRequested": "Leave requested",
         "leaveApproved": "Leave approved",
-        "employeeDeactivated": "Employee deactivated",
-        "schedulePublished": "Schedule published"
+        "employeeDeactivated": "Employee deactivated"
       },
       "failed": "Couldn’t save. Try again."
-    },
-    "sso": {
-      "title": "Single sign-on",
-      "sub": "Let people sign in with your identity provider.",
-      "edit": "Edit"
     },
     "billing": {
       "title": "Plan & usage",
@@ -3748,8 +3615,7 @@
       "name": "Full name",
       "email": "Email",
       "phone": "Phone",
-      "language": "Language",
-      "timezone": "Timezone"
+      "language": "Language"
     },
     "access": {
       "title": "Your role & access",
@@ -3765,12 +3631,8 @@
     "edit": {
       "title": "Edit personal details",
       "name": "Full name",
-      "email": "Email",
-      "phone": "Phone",
       "language": "Language",
-      "timezone": "Timezone",
-      "required": "Required",
-      "emailInvalid": "Enter a valid email"
+      "required": "Required"
     },
     "password": {
       "title": "Password",
