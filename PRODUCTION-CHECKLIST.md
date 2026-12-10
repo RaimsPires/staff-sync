@@ -7,7 +7,7 @@ Details and evidence: `docs/production-readiness/` (audit) and `INTEGRATION-STAT
 
 **Speed rule:** for a screen or button that shows fake data or does nothing, *hide it in production* now and build it after launch. "Wire or hide" below means: wire it if the API already supports it, otherwise hide it.
 
-Last updated: 2026-12-10 (reordered for the fastest path to production)
+Last updated: 2026-12-10 (admin demo data and fake controls removed on `feat/admin-no-demo-data`, browser check pending; post-launch items added)
 
 ## Step 0: needs you (start these now, they run in parallel with my work)
 
@@ -18,6 +18,7 @@ Last updated: 2026-12-10 (reordered for the fastest path to production)
 - [ ] Decide on `xlsx` in the admin: SheetJS tarball, switch to exceljs, or accept the risk
 - [ ] Decide on billing at launch: give Stripe keys and prices, or launch without paid plans (then the billing screens get hidden)
 - [ ] Decide on single sign-on at launch: configure Google/Microsoft, or hide the SSO buttons
+- [ ] Give the real Terms, Privacy and Status URLs: they are `href="#"` today on the sign-in, sign-up and invite screens
 
 ## Step 1: no fake data, no lost data (P0, I can do all of this)
 
@@ -25,21 +26,22 @@ Customers must never see demo data, and nothing they type may be silently lost.
 
 ### 1a. Demo data out of production
 
-- [ ] Remove or hide admin demo data in production builds (first part done: c560510)
-- [ ] Static demo data (alerts, live feed, reports, users, audit) may still show next to real data
-- [ ] Still demo-only screens, wire or hide each: SSO buttons, forgot password, sign-up/onboarding, invite page, profile (password/2FA/sessions), settings, plans/billing, users and roles, audit, reports, alerts, dashboard, live, attendance, schedules, leave
-- [ ] Saved views and the "Paris late" default view are demo data; filters still offer demo branch codes
-- [ ] Employee profile's leave tab and the employee workspace are still demo data
-- [ ] Dashboard other-day figures are made up (`dayFactor`); remove them
-- [ ] Old demo page `/invite?state=` still exists; remove it
-- [ ] Settings "Billing" and "Danger zone" cards are demo; wire or hide
+- [x] Remove or hide admin demo data in production builds: demo company deleted, stores start empty, company data cleared on switch and sign-out (c560510, 7184f30, 3e154f7, 04fb8ed) (browser check pending)
+- [x] Static demo data (alerts, live feed, reports, users, audit) may still show next to real data: seeds deleted; invented leave and record trails removed, record drawer loads real detail (7184f30, 577c8cf, ac4a477, 6b0cc93) (browser check pending)
+- [x] Still demo-only screens, wire or hide each: no screen reads demo data any more; failed loads show a lasting banner with Retry, edit forms stay locked until their data loads, managers see only what `/me` grants (c24019e, d897ef4, 8fc4f1e, 76c68c9, fdcdc53, 55c9615, e727ba6, 7184f30). SSO buttons on sign-in still wait on the Step 0 decision (browser check pending)
+- [x] Saved views and the "Paris late" default view are demo data; filters still offer demo branch codes: saved views removed, no demo branch codes left (daa68d1, 7184f30) (browser check pending)
+- [x] Employee profile's leave tab and the employee workspace are still demo data: demo leave and employee seeds deleted (7184f30) (browser check pending)
+- [x] Dashboard other-day figures are made up (`dayFactor`): already gone before this branch (27f438a)
+- [x] Old demo page `/invite?state=` still exists: already gone before this branch, only `/invite/[token]` remains (27f438a)
+- [x] Settings "Billing" and "Danger zone" cards are demo: billing card reads the real subscription and copes with none (7184f30) (browser check pending)
 
 ### 1b. Buttons that pretend to work (wire or hide)
 
 - [ ] Approving a non-flagged record does nothing on the server; add backend support or remove the action
 - [ ] Dashboard attention panel actions (clear flag, close missing check-out, remind, notify uncovered) change local state only
-- [ ] Live board "remind" bulk action is a toast; row "call" shows a made-up number
-- [ ] Alert call/message buttons are toasts
+- [x] Live board "remind" bulk action is a toast; row "call" shows a made-up number: "remind" calls `POST /attendance/remind`; "call" removed (daa68d1) (browser check pending)
+- [x] Alert call/message buttons are toasts: removed (daa68d1) (browser check pending)
+- [x] Other toast-only controls removed: audit "open target", employee call/message/email, settings logo and profile photo upload, SSO "Test connection", sign-in "notify admin", invite decline/report/new-link, onboarding "save and continue later", SSO sign-up and logo picker, help menu, "book a call", "contact sales", setup-call link, add-record evidence upload, attendance saved views, branch-admin picker (daa68d1, 2a06af3, 888b31e) (browser check pending)
 - [ ] "Resend invitation" is only a toast (no endpoint)
 - [ ] "Notify the employee" switch in the leave drawer is not sent
 - [ ] Sign-up wizard team-step CSV import imports nothing
@@ -48,10 +50,10 @@ Customers must never see demo data, and nothing they type may be silently lost.
 ### 1c. Edits that are silently lost or saved wrong
 
 - [ ] A failed background save reloads everything and drops other unsaved edits
-- [ ] Settings with no server field reset on reload (company address, date/time format, week start, overtime rules, "ignore missing check-out", payroll export, per-city holiday calendar, extra SMS roles); hide them. Webhook event "schedule published" is dropped
-- [ ] "Missing check-out: ignore" is saved as "flag for review"
-- [ ] Profile "Edit details": email, phone, time zone don't persist; hide them
-- [ ] Not saved: site break minutes, branch holidays/workflow/admins
+- [x] Settings with no server field reset on reload (company address, date/time format, week start, overtime rules, "ignore missing check-out", payroll export, per-city holiday calendar, extra SMS roles); hide them. Webhook event "schedule published" is dropped: all removed; the SMS roles are stored, so they stay; auto check-out time shown only in auto mode (2af2c1c, 4766090) (browser check pending)
+- [x] "Missing check-out: ignore" is saved as "flag for review": "ignore" option removed (2af2c1c) (browser check pending)
+- [x] Profile "Edit details": email, phone, time zone don't persist: inputs removed, email and phone shown read-only from `/me` (2af2c1c) (browser check pending)
+- [ ] Not saved: site break minutes (branch holiday calendar and approval levels now saved: 2af2c1c, 4766090; branch admins picker removed: daa68d1)
 - [ ] Employee: PIN lost on edit; plan limit hardcoded 20; `access` always "employee"
 - [ ] Creating/editing leave types and allowances in Settings is still local
 - [ ] A custom role's scope is not saved
@@ -63,6 +65,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Approved leave overlapping a draft shift is not applied when the schedule is published
 - [ ] Backend: site-manager role is skipped for users who already have another role
 - [ ] Attendance, live board, alerts and dashboard use a day-of-month model: breaks across month ends (first day of each month)
+- [ ] Fixed demo dates left: attendance filters use `DEMO_TODAY`, the add-record dialog limits its date to 1–15 Oct 2026, custom-range labels and the export date are built in October 2026, and a record's date is built from the current month
 
 ## Step 2: deployable (P0/P1 infrastructure)
 
@@ -70,6 +73,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Object storage (R2/S3) configured: without it selfie and proxy-photo uploads are skipped and the server stores a placeholder
 - [ ] Worker runs in production next to the API (`make worker` locally; pushes, webhooks, reminders, reports, retention all depend on it)
 - [ ] Set `FORWARDED_ALLOW_IPS` to the load balancer address
+- [ ] Security: backend `branches/service.py` accepts any `holiday_calendar_id` without checking that it belongs to the company; add the company check and a test
 - [ ] Sentry in backend, admin and mobile (after DSNs)
 - [ ] `eas.json` with dev / preview / production profiles (after the managed vs bare decision)
 - [ ] Staging environment, deploy and rollback runbook
@@ -143,8 +147,8 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Live board clock uses the first site's time zone for every site
 - [ ] Proxy check-ins from the dashboard show as "admin", not "proxy"
 - [ ] Job titles mapped best-effort (default "site technician")
-- [ ] Record notes and edit history only show for the current session
-- [ ] "Add record" only lists employees with a shift today; evidence attachments not uploaded
+- [x] Record notes and edit history only show for the current session: now read from `GET /attendance/{id}` (ac4a477, 6b0cc93) (browser check pending)
+- [ ] "Add record" only lists employees with a shift today (the evidence upload, which never reached the server, was removed: daa68d1)
 
 ### Alerts
 
@@ -156,7 +160,26 @@ Customers must never see demo data, and nothing they type may be silently lost.
 ### Reports and audit
 
 - [ ] "Leave" report type removed (server has no leave report)
-- [ ] Audit log has no per-site data (filters removed, scope always "Company", "open target" is a toast); actor devices come from the user agent
+- [ ] Audit log has no per-site data (filters removed, scope always "Company", "open target" removed: daa68d1); actor devices come from the user agent
+
+### Removed for launch, build later
+
+- [ ] Non-admin "all my sites" combined view for managers with several branches or sites
+- [ ] Show the extra sites a branch manager directly manages outside their branches
+- [ ] Logo upload
+- [ ] Profile photo upload
+- [ ] Contact links (call, message, email) on employees, alerts and the live board
+- [ ] Attendance saved views
+- [ ] Branch admins
+- [ ] Company address, date/time format and week start settings (need backend fields)
+- [ ] Overtime rules, and showing the stored overtime threshold
+- [ ] Payroll export
+- [ ] SSO setup
+- [ ] Help menu
+- [ ] SSO sign-up in onboarding
+- [ ] A screen to create holiday calendars
+- [ ] Backend routing that actually uses the notification matrix
+- [ ] "Book a setup call" and "contact sales", once there is a real destination
 
 ## Step 6: hardening and scale (P2)
 

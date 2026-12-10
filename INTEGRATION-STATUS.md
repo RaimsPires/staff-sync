@@ -55,15 +55,15 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 
 ### Admin
 - [x] MFA sign-in code step exists (`mfa-step.tsx`).
-- [ ] Still demo-only: SSO buttons, forgot password, sign-up/onboarding, invite page, profile (password/2FA/sessions), settings, plans/billing, users and roles, audit, reports, alerts, dashboard, live, attendance, schedules, leave.
+- [x] (resolved on `feat/admin-no-demo-data`: 7184f30, 3e154f7, 04fb8ed, c24019e, 76c68c9, e727ba6) Still demo-only: SSO buttons, forgot password, sign-up/onboarding, invite page, profile (password/2FA/sessions), settings, plans/billing, users and roles, audit, reports, alerts, dashboard, live, attendance, schedules, leave. No screen reads demo data now; sign-in SSO buttons wait on the SSO decision. (browser check pending)
 - [x] Site editor sends real manager user ids and assigned employees (`PUT /sites/{id}/managers|employees`).
 - [x] Site headcounts now come from `GET /attendance/live` counters (best effort; stays 0 without attendance permission).
 - [ ] CSV employee import, badge and PIN not wired.
-- [ ] **NEW** Static demo data (alerts, live feed, reports, users, audit) may still show next to real data.
+- [x] (resolved on `feat/admin-no-demo-data`: 7184f30, 3e154f7, 577c8cf, ac4a477, 6b0cc93) Static demo data (alerts, live feed, reports, users, audit) may still show next to real data. Seeds deleted, stores start empty. (browser check pending)
 - [ ] **NEW** Branch admins appear as "admin" in the workspace picker (login brief does not distinguish them).
 - [x] Login lockout: the server enforces it (5 failures lock 15 min, ACCOUNT_LOCKED); the admin counter is only a UX hint and also shows the server's lock.
 - [ ] **NEW** Employee `access` always "employee", attendance rate 0, plan limit hardcoded 20, "invited"/resend invite never calls the API, PIN lost on edit.
-- [ ] **NEW** Not saved: site break minutes, branch holidays/workflow/admins.
+- [ ] **NEW** Not saved: site break minutes. (Branch holiday calendar and approval levels now saved: 2af2c1c, 4766090; branch admins picker removed: daa68d1.)
 - [x] Employee list pages through everything; branch retirement and alert lists now too (only the first 200 were moved/shown).
 - [x] Employee, site and attendance edits send `If-Match`; a stale save is refused (409), the screen reloads and shows the server message. Live-board (today) rows have no version, so those edits are unchecked.
 - [ ] **NEW** A failed background save reloads everything, dropping other unsaved edits.
@@ -92,7 +92,7 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [x] **Backend bug found and fixed:** signing up with a phone number that another account already has returned a 500; it now answers `409 PHONE_TAKEN` (with a test and a French message).
 - [x] Removed demo rules from the wizard: personal email addresses (Gmail...) are no longer rejected, `000000` is no longer always "wrong", and the password rule is 10 characters like the server.
 - [ ] **NEW** Single sign-on (Google/Microsoft) buttons on sign-in, sign-up and the invitation page show "not available yet" (the server has none configured).
-- [ ] **NEW** CSV import in the wizard's team step doesn't import anything (the file isn't kept); use Employees → Import once the workspace is open. The old demo page at `/invite` (with `?state=`) still exists and shows a sample invitation.
+- [ ] **NEW** CSV import in the wizard's team step doesn't import anything (the file isn't kept); use Employees → Import once the workspace is open. (The old demo page at `/invite?state=` is gone: 27f438a.)
 - [ ] **NEW** The wizard's plan step only records the choice; the 30-day trial starts automatically and checkout happens later in Settings → Plans. The wizard can't resume if the browser is closed halfway (the progress is in memory; the account itself exists, so signing in continues).
 - [ ] **NEW** The sign-in form's lockout display still counts attempts in the browser; the server's own lockout is reported as "locked".
 
@@ -101,11 +101,11 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [ ] **NEW** The "Leave" report type is gone (the server has no leave report); the leave screens have their own calendar and balances.
 - [x] Scheduled report emails are sent: worker cron `reports` runs `run_due` every hour at :10 (checked 2026-12-10). The "next delivery" date is still only computed in the browser.
 - [x] Audit log (`services/audit.ts`): real entries from `GET /audit-logs` (date range on the server, up to 500 newest entries; actor, action and type filtered in the browser). Server actions are grouped into the screen's categories; ones without a category show their own text.
-- [ ] **NEW** The audit log has no per-site data, so the branch and site filters were removed, "scope" always reads "Company", and the "open target" link is still a toast. Different actors' "devices" are derived from the browser's user agent.
+- [ ] **NEW** The audit log has no per-site data, so the branch and site filters were removed, "scope" always reads "Company", and the "open target" link was removed (daa68d1). Different actors' "devices" are derived from the browser's user agent.
 - [x] Billing/plans: subscription, trial end, seat usage and seat limits come from `GET /billing` and `/billing/plans`; "change plan" starts a Stripe checkout, "Manage payment" opens the Stripe portal, invoices come from Stripe; the fake card form is gone; "Export data" and "Delete company" call the server (the export is only queued, see backend stubs).
 - [ ] **NEW** Billing needs Stripe keys and prices. Without them the screens say billing isn't set up (verified: checkout answers `PRICE_NOT_CONFIGURED`, portal/invoices `BILLING_NOT_CONFIGURED`). The plan cards' names/prices/features are still the admin's own copy; only seat limits come from the server (UI "Business" = server "growth", "Enterprise" = "scale"). Yearly vs monthly is not read back from the server.
 - [x] My profile (`services/profile.ts`): name and language save to the server; password change (wrong current password is reported); two-factor setup with a real QR/secret, code check and one-time backup codes, turning it off with the password; active sessions list and sign-out; notification choices are saved and read back (backend: `/me` now returns `notification_prefs`). Verified with curl including a real TOTP code.
-- [ ] **NEW** Email, phone and time zone in "Edit details" don't persist (no server field on `/me`); backup codes can't be regenerated without turning two-factor off and on again.
+- [ ] **NEW** (fixed on `feat/admin-no-demo-data`: 2af2c1c, inputs removed (browser check pending)) Email, phone and time zone in "Edit details" don't persist (no server field on `/me`). Still open: backup codes can't be regenerated without turning two-factor off and on again.
 
 ### Users & roles findings
 - [x] Users & roles on the API (`services/users.ts`): roles (create/edit/delete custom roles, built-in roles read-only), dashboard users (invite, change role and scope, revoke). Verified with curl, including the permission round trip and that system roles can't be deleted.
@@ -119,9 +119,9 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 ### Settings findings
 - [x] Settings on the API (`services/settings.ts`): company name/timezone/language, attendance rules (grace, early leave, auto check-out, GPS accuracy, block mock location, default selfie/QR, offline, max sync delay), approval levels, notification rules, leave types (create/edit/delete), API keys (secret shown once), webhooks (create/enable/delete). Changes apply immediately and roll back with a toast if the server refuses. The client's late/early rules now use the server's grace period instead of a local default.
 - [x] Verified against a scratch API: company, attendance, leave policy and notification PATCHes, leave type create/edit/delete, API key create/revoke, webhook create/toggle/delete all succeeded with the exact bodies the admin sends.
-- [ ] **NEW** No server field for: company address, date/time format, week start, overtime rules, "ignore missing check-out", payroll export, SSO, holiday calendar per city, or the SMS-channel roles beyond the five listed; those stay local and reset on reload. The webhook event "schedule published" has no server event and is dropped.
-- [ ] **NEW** Server rules that differ from the screen: "Missing check-out: ignore" is saved as "flag for review"; the max sync delay and accuracy limits must be whole numbers within what the server accepts (errors show as a toast).
-- [ ] **NEW** The Settings "Billing" and "Danger zone" cards are still demo (billing and company deletion are not wired).
+- [x] (resolved on `feat/admin-no-demo-data`: 2af2c1c, 4766090, fields removed; post-launch items in the checklist (browser check pending)) No server field for: company address, date/time format, week start, overtime rules, "ignore missing check-out", payroll export, SSO, holiday calendar per city, or the SMS-channel roles beyond the five listed; those stay local and reset on reload. The webhook event "schedule published" has no server event and is dropped.
+- [ ] **NEW** Server rules that differ from the screen: "Missing check-out: ignore" is saved as "flag for review" (fixed on `feat/admin-no-demo-data`: option removed, 2af2c1c (browser check pending)); still open: the max sync delay and accuracy limits must be whole numbers within what the server accepts (errors show as a toast).
+- [x] (resolved on `feat/admin-no-demo-data`: 7184f30 (browser check pending)) The Settings "Billing" and "Danger zone" cards are still demo (billing and company deletion are not wired).
 
 ### Leave findings
 - [x] Leave on the API (`services/leave.ts`): requests inbox (all statuses), approve / reject / request changes / cancel approved (single and bulk), approval trail and rejection reason (loaded when a request is opened), real "shifts affected" from the coverage endpoint, balances per employee/type/year with adjustments, leave types, public holidays. Approved leave and holidays now feed the planner's conflict checks. Verified with curl: approve, reject (comment in timeline), request changes, bulk, cancel, adjust.
@@ -131,7 +131,7 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [ ] **NEW** The approval stage shown ("awaiting site manager" vs "HR") is inferred from status and levels; "stage date" and "cancelled on" are not available from the list endpoint.
 - [ ] **NEW** The demo DB has no holiday calendar, so no holidays show. Balances are loaded for this year and next, and per year when you browse the balances view. The inbox is limited to the latest 200 requests.
 - [ ] **NEW** Half days: only the start half (morning/afternoon) is shown.
-- [ ] **NEW** The employee profile's leave tab and the employee workspace are still demo data.
+- [x] (resolved on `feat/admin-no-demo-data`: demo seeds deleted, 7184f30 (browser check pending)) The employee profile's leave tab and the employee workspace are still demo data.
 - [ ] **NEW** Planner leave conflicts use a module-level calendar rebuilt when leave changes; fine for display, but a request approved elsewhere shows only after the next reload (no live push for leave yet; the WebSocket sends leave events that nothing reads).
 - [ ] **NEW** The e2e leave test left Amina with approved/rejected/cancelled/changes-requested requests and a balance adjustment (+2); re-seed before the real-phone test.
 
@@ -163,7 +163,7 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [ ] **NEW** Alert reject has one outcome on the server ("absent" vs "invalid" in the UI is kept locally only); "resolved by" is not returned by the API, so the resolved banner has no name after a reload.
 - [ ] **NEW** Alert list shows distance-based wording only after the detail is opened (the list endpoint has no distance); previous-check-ins history is empty (API gives only a count of past flags); selfie images are not displayed (URLs not used yet); the map pin is placed from distance with a made-up bearing, not the real check-in point.
 - [ ] **NEW** Uncovered-intervention alerts have no title/slot text from the API, only the reasons.
-- [ ] **NEW** Call/message buttons on an alert are still toasts.
+- [x] (removed on `feat/admin-no-demo-data`: daa68d1 (browser check pending)) Call/message buttons on an alert are still toasts.
 - [ ] **NEW** The e2e alert test deleted and re-created Amina's check-in today (flagged, then approved); Amina is bound to device `e2e-device-0001`.
 
 ### Step 3b findings
@@ -171,17 +171,17 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [x] Live board now updates by WebSocket (`services/realtime.ts`, `features/auth/live-feed.tsx`): a push triggers a debounced reload; reconnects with a fresh ticket and backoff; falls back to 10 s polling while disconnected. Pausing the board stops reloads. (User note in `OTADD.md`: live services should use WebSocket.)
 - [x] Flag toast restored: `loadToday` reports rows that became flagged between reads.
 - [ ] **NEW** Live board clock uses the first site's time zone for every site.
-- [ ] **NEW** Live board "remind" bulk action is still a toast only; row "call" shows a made-up number (`phone + 10 + id`).
-- [ ] **NEW** `DEMO_TODAY/MONTH/YEAR` now follow the real date, but the screens still work on a day-of-month number inside the current month (breaks across month ends) and the dashboard's other-day figures are still fabricated (`dayFactor`).
+- [x] (resolved on `feat/admin-no-demo-data`: daa68d1 (browser check pending)) Live board "remind" bulk action is still a toast only; row "call" shows a made-up number (`phone + 10 + id`). Remind calls `POST /attendance/remind`; call removed.
+- [ ] **NEW** `DEMO_TODAY/MONTH/YEAR` now follow the real date, but the screens still work on a day-of-month number inside the current month (breaks across month ends) and the dashboard's other-day figures are still fabricated (`dayFactor`). (`dayFactor` is gone: 27f438a. Still open: attendance filters, add-record dialog and custom-range labels use `DEMO_TODAY` / fixed October 2026 dates.)
 - [ ] **NEW** Proxy check-ins made from the dashboard are stored with method `admin`, so they show as "admin", not "proxy".
 - [ ] **NEW** Job titles are mapped from the employee's title to the board's job list best-effort (default "site technician").
 - [x] Attendance page on the API (`services/attendance.ts`): past days of the current month (`loadHistory`), edit times/status (PATCH, or a manual record when the row has none yet), delete, notes, manual record, flag approve/reject (via the record's alert), bulk absent. Verified with curl: edit, note, manual create, list, delete.
 - [ ] **NEW** Approving a non-flagged record does nothing on the server: `POST /attendance/bulk {action: approve}` returned `processed: 0`. The "approved by" state exists only in the UI; the success toast still shows. Needs a decision (backend support for record approval, or remove the UI action).
 - [ ] **NEW** Flag review (`reviewFlag`) was not exercised: no flagged record existed to test with.
-- [ ] **NEW** Record drawer notes and edit history only show for the current session; they are not read back from the server.
+- [x] (resolved on `feat/admin-no-demo-data`: ac4a477, 6b0cc93 (browser check pending)) Record drawer notes and edit history only show for the current session; they are not read back from the server.
 - [ ] **NEW** The attendance page only covers the current month (one-month day-number model); earlier months are not reachable. Export still uses the loaded rows only.
-- [ ] **NEW** "Add record" can only pick employees who have a shift today (it lists today's board rows); attachments (evidence files) are not uploaded.
-- [ ] **NEW** Saved views and the "Paris late" default view are demo data; the filters still offer demo branch codes.
+- [ ] **NEW** "Add record" can only pick employees who have a shift today (it lists today's board rows); the evidence upload, which never reached the server, was removed (daa68d1).
+- [x] (resolved on `feat/admin-no-demo-data`: saved views removed, daa68d1 (browser check pending)) Saved views and the "Paris late" default view are demo data; the filters still offer demo branch codes.
 - [ ] **NEW** Dashboard "attention panel" actions (clear flag, close missing check-out, remind, unscheduled, uncovered) still change local state only.
 
 ### Design findings (step 3b)
@@ -320,3 +320,10 @@ Still open after this session (needs a person, an account or a device):
 - Prod readiness P1 (push token): registration was only on the first-run setup screen; now on every signed-in launch/reconnect and OS token rotation, never prompting. New backend DELETE /devices/me/push-token (only from the bound phone, idempotent) called on sign-out so a signed-out employee's notifications stop reaching the phone; backend test added. Mobile: 90 passed. Blocked on `eas init` for a projectId.
 - Prod readiness P1 (admin If-Match + paging): admin/src/lib/versions.ts tracks the version of employees, sites and attendance records from list/edit responses and sends If-Match; on 409 VERSION_CONFLICT it reloads then shows the server's message. Fixed single-page reads: retiring a branch moved only its first 200 employees; alerts lists showed only the first 200. Backend test for the stale-edit flow. Admin typecheck/lint/i18n/build green; backend 155 passed.
 - Tracking: PRODUCTION-CHECKLIST.md now mirrors every open item here (Feature gaps section); closed 4 stale items (scheduled report emails are sent hourly, messages.mo committed, demo exports removed, housekeeping).
+
+## Admin demo data removed 2026-12-10 (branch `feat/admin-no-demo-data`, browser check pending)
+- The demo company is deleted and every store starts empty; company data is cleared on company switch and sign-out; invented leave and record trails are gone and the record drawer loads real detail with loading and error states (7184f30, 3e154f7, 04fb8ed, 577c8cf, ac4a477, 6b0cc93).
+- Failed loads show a lasting banner with Retry (c24019e, d897ef4, 8fc4f1e); edit forms stay locked until their data has loaded (76c68c9, fdcdc53, 55c9615); branch and site managers see only the branches and sites `/me` grants, and the demo identity is gone (e727ba6).
+- Buttons that only showed a toast are removed, including the help menu, onboarding SSO and logo controls, and the setup-call link (daa68d1, 2a06af3, 888b31e).
+- Settings and profile fields the server can't store are removed; the branch holiday calendar and approval levels are now saved to the server (2af2c1c, 4766090).
+- Checked per task with typecheck, lint, i18n and build. The browser click-through has not run yet. Removed features to build later, the legal/status URLs, the `holiday_calendar_id` company check and the remaining fixed October 2026 dates are now in PRODUCTION-CHECKLIST.md.
