@@ -1,6 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { File } from 'expo-file-system';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { createEncryptedStorage, keychainCipher } from '@/core/security/encrypted-storage';
 
 import { repos } from './index';
 import { AppError } from './repositories/types';
@@ -18,11 +21,30 @@ export type QueuedProxy = { id: string; employeeName: string; input: Omit<ProxyI
 /** Everything waiting to sync, for badges and counters. */
 export const selectPending = (s: { events: unknown[]; notes: unknown[]; proxies: unknown[] }) => s.events.length + s.notes.length + s.proxies.length;
 
+/** Deletes a photo taken for a queued item once it is no longer needed. Missing files are fine. */
+function discardPhoto(uri: string | undefined) {
+  if (!uri) return;
+  try {
+    new File(uri).delete();
+  } catch {
+    // Already gone, or outside the app's sandbox: nothing to clean up.
+  }
+}
+
+const key = keychainCipher('staffsync.offline-queue-key');
+const EMPTY = { events: [] as CheckEvent[], notes: [] as QueuedNote[], proxies: [] as QueuedProxy[] };
+
 type QueueState = {
   events: CheckEvent[];
   notes: QueuedNote[];
   proxies: QueuedProxy[];
+  /** The user whose actions these are; another user signing in on this phone never replays them. */
+  ownerId: string | null;
   syncing: boolean;
+  /** Called when a user signs in: wipes a queue left by someone else, then takes ownership. */
+  claim: (userId: string) => Promise<void>;
+  /** Wipes everything queued, their photos, and the encryption key (sign-out). */
+  clear: () => Promise<void>;
   enqueue: (event: CheckEvent) => void;
   enqueueNote: (note: QueuedNote) => void;
   enqueueProxy: (proxy: QueuedProxy) => void;
@@ -31,8 +53,8 @@ type QueueState = {
 };
 
 /**
- * Check-ins taken without network. Holds GPS points and timestamps only,
- * never credentials. Each event carries a `clientEventId` so replays are idempotent.
+ * Check-ins taken without network. Holds GPS points, timestamps and photo paths, never credentials;
+ * stored encrypted, owned by one user, wiped on sign-out. Each event carries a `clientEventId` so replays are idempotent.
  */
 export const useOfflineQueue = create<QueueState>()(
   persist(
@@ -40,7 +62,22 @@ export const useOfflineQueue = create<QueueState>()(
       events: [],
       notes: [],
       proxies: [],
+      ownerId: null,
       syncing: false,
+      async claim(userId) {
+        await whenHydrated();
+        const { ownerId } = get();
+        if (ownerId !== null && ownerId !== userId) await get().clear();
+        set({ ownerId: userId });
+      },
+      async clear() {
+        const { events, proxies } = get();
+        events.forEach((e) => discardPhoto(e.selfieUri));
+        proxies.forEach((p) => discardPhoto(p.input.photoUri));
+        set({ ...EMPTY, ownerId: null });
+        await useOfflineQueue.persist.clearStorage();
+        await key.forgetKey();
+      },
       enqueue: (event) =>
         set((s) =>
           s.events.some((e) => e.clientEventId === event.clientEventId) ? s : { events: [...s.events, event] },
@@ -69,9 +106,13 @@ export const useOfflineQueue = create<QueueState>()(
               await repos.manager.proxyCheck({ ...(p.input as ProxyInput), clientEventId: p.id });
               syncedProxies += 1;
               set((s) => ({ proxies: s.proxies.filter((x) => x.id !== p.id) }));
+              discardPhoto(p.input.photoUri);
             } catch (e) {
               // The server answered with a decision (e.g. not scheduled): retrying cannot change it, so drop it.
-              if (e instanceof AppError) set((s) => ({ proxies: s.proxies.filter((x) => x.id !== p.id) }));
+              if (e instanceof AppError) {
+                set((s) => ({ proxies: s.proxies.filter((x) => x.id !== p.id) }));
+                discardPhoto(p.input.photoUri);
+              }
             }
           }
           if (events.length === 0) return { synced: syncedNotes + syncedProxies, remaining: get().notes.length + get().proxies.length };
@@ -81,6 +122,7 @@ export const useOfflineQueue = create<QueueState>()(
           const answered = events.filter((e) => results[e.clientEventId] !== undefined);
           const synced = answered.filter((e) => !(results[e.clientEventId] instanceof Error)).length;
           set((s) => ({ events: s.events.filter((e) => results[e.clientEventId] === undefined) }));
+          answered.forEach((e) => discardPhoto(e.selfieUri));
           return { synced: synced + syncedNotes + syncedProxies, remaining: events.length - answered.length + get().notes.length + get().proxies.length };
         } catch {
           return { synced: 0, remaining: get().events.length + get().notes.length + get().proxies.length };
@@ -91,8 +133,19 @@ export const useOfflineQueue = create<QueueState>()(
     }),
     {
       name: 'staffsync.offline-queue',
-      storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ events, notes, proxies }) => ({ events, notes, proxies }),
+      // Encrypted at rest: GPS points, notes and photo paths of employees.
+      storage: createJSONStorage(() => createEncryptedStorage(AsyncStorage, key.cipher)),
+      partialize: ({ events, notes, proxies, ownerId }) => ({ events, notes, proxies, ownerId }),
     },
   ),
 );
+
+function whenHydrated(): Promise<void> {
+  if (useOfflineQueue.persist.hasHydrated()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const unsubscribe = useOfflineQueue.persist.onFinishHydration(() => {
+      unsubscribe();
+      resolve();
+    });
+  });
+}

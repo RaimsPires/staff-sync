@@ -4,6 +4,7 @@ import { repos, type Session } from '@/data';
 import type { Company, UserProfile } from '@/domain';
 import { SecureKeys, secureStorage } from '@/core/security/secure-storage';
 import { setOnSignedOut, storeTokens } from '@/data/http/client';
+import { useOfflineQueue } from '@/data/offline-queue';
 
 type Status = 'restoring' | 'signed_out' | 'needs_company' | 'needs_setup' | 'signed_in';
 
@@ -38,6 +39,7 @@ export const useSession = create<SessionState>()((set) => ({
     if (!tokens) return set({ status: 'signed_out' });
     try {
       const user = await repos.profile.get();
+      await useOfflineQueue.getState().claim(user.id);
       const setupDone = (await secureStorage.get(SETUP_FLAG)) === '1';
       set({ user, status: setupDone ? 'signed_in' : 'needs_setup' });
     } catch {
@@ -48,6 +50,8 @@ export const useSession = create<SessionState>()((set) => ({
 
   async begin(session, companies) {
     await persist(session);
+    // A queue left by another user on this phone is wiped, never replayed under this account.
+    await useOfflineQueue.getState().claim(session.user.id);
     set({ user: session.user, companies, status: companies.length > 1 ? 'needs_company' : 'needs_setup' });
     if (companies.length <= 1 && (await secureStorage.get(SETUP_FLAG)) === '1') set({ status: 'signed_in' });
   },
@@ -69,6 +73,8 @@ export const useSession = create<SessionState>()((set) => ({
     // Keep the device id: the account stays bound to this phone.
     await storeTokens(null);
     await secureStorage.remove(SETUP_FLAG);
+    // The logout dialog already warned about unsynced items; nothing of this user stays on the phone.
+    await useOfflineQueue.getState().clear();
     set({ status: 'signed_out', user: null, companies: [] });
   },
 }));
