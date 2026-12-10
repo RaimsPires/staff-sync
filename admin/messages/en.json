@@ -763,7 +763,6 @@
           "confirm": "Cancel request"
         }
       },
-      "notify": "Notify {name}",
       "toasts": {
         "approve": "Request approved",
         "reject": "Request rejected",
@@ -798,7 +797,8 @@
         "failed": "Couldn’t send your recommendation"
       },
       "noHistory": "No other leave on record.",
-      "noReason": "No reason given."
+      "noReason": "No reason given.",
+      "appNotice": "{name} will be notified in the app."
     },
     "calendar": {
       "scale": "Time scale",

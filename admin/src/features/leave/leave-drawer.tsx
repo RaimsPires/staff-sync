@@ -42,7 +42,6 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
   const [mode, setMode] = useState<Decision | null>(null);
   const [advice, setAdvice] = useState<"approve" | "reject" | null>(null);
   const [text, setText] = useState("");
-  const [notify, setNotify] = useState(true);
   const [files, setFiles] = useState<{ key: string; url: string }[]>([]);
   const [filesError, setFilesError] = useState(false);
   useEscape(true, onClose);
@@ -122,7 +121,7 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
   const go = () => {
     if (!mode || (needText && tooShort)) return;
     decide([r.id], mode, me.name, text.trim());
-    toast(`${t(`toasts.${mode}`)}${notify ? ` · ${t("toasts.notified", { name: first })}` : ""}`, mode === "reject" || mode === "cancel" ? "bad" : "ok");
+    toast(`${t(`toasts.${mode}`)} · ${t("toasts.notified", { name: first })}`, mode === "reject" || mode === "cancel" ? "bad" : "ok");
     setMode(null);
     setText("");
   };
@@ -240,7 +239,7 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
             <>
               <div className="text-[13.5px] font-semibold">{t(`modes.${mode}.title`)}</div>
               <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} autoFocus placeholder={t(`modes.${mode}.placeholder`, { name: first })} className="resize-y rounded-[9px] border border-solid border-border-strong bg-surface p-2.5 text-[13px] text-text outline-none focus:border-accent" />
-              <label className="flex cursor-pointer items-center gap-2 text-[13px] text-text-2"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="m-0 size-4 accent-accent" />{t("notify", { name: first })}</label>
+              <p className="m-0 text-[12.5px] text-text-3">{t("appNotice", { name: first })}</p>
               <div className="flex justify-end gap-2">
                 <button onClick={() => { setMode(null); setText(""); }} className="h-9 rounded-[9px] border border-solid border-border-strong bg-surface px-3.5 text-[13px] text-text">{t("cancel")}</button>
                 <button onClick={go} disabled={needText && tooShort} className={cn("flex h-9 items-center gap-1.5 rounded-[9px] border-0 px-4 text-[13px] font-medium text-white disabled:opacity-45", mode === "approve" ? "bg-ok-dot" : mode === "changes" ? "bg-accent" : "bg-bad-dot")}>{mode === "approve" && <Check size={14} />}{t(`modes.${mode}.confirm`)}</button>

@@ -763,7 +763,6 @@
           "confirm": "Annuler la demande"
         }
       },
-      "notify": "Prévenir {name}",
       "toasts": {
         "approve": "Demande approuvée",
         "reject": "Demande refusée",
@@ -798,7 +797,8 @@
         "failed": "Impossible d’envoyer votre recommandation"
       },
       "noHistory": "Aucun autre congé enregistré.",
-      "noReason": "Aucun motif indiqué."
+      "noReason": "Aucun motif indiqué.",
+      "appNotice": "{name} sera prévenu(e) dans l’application."
     },
     "calendar": {
       "scale": "Échelle de temps",
