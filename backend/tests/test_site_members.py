@@ -208,3 +208,64 @@ async def test_create_site_with_managers_is_guarded(client, mailbox):
     body["manager_ids"] = []
     r = await client.post("/sites", headers=h, json=body)
     assert r.status_code == 201, r.text
+
+
+SITE_MANAGER_PERMS = ["attendance.view", "attendance.proxy_checkin", "alerts.view", "employees.view", "sites.view", "schedules.view", "leave.view", "leave.recommend"]
+
+
+async def _branch_b_with_site(admin) -> tuple[str, str]:
+    b = await admin.post("/branches", {"name": "North", "code": "NO"})
+    assert b.status_code == 201, b.text
+    s = await admin.post("/sites", {"name": "Site N", "code": "N", "branch_id": b.json()["id"], "geofence": {"type": "circle", "center": [9.78, 4.06], "radius_m": 100}, "timezone": "Africa/Douala"})
+    assert s.status_code == 201, s.text
+    return b.json()["id"], s.json()["id"]
+
+
+async def test_linking_someone_with_wider_powers_onto_a_new_site_needs_those_powers(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)  # branch A
+    branch_b, site_n = await _branch_b_with_site(admin)
+    _, ba_id = await system_role_user(client, admin, mailbox, "ba@example.com", "branch_admin", "branches", [ids["branch_id"]])
+    h = await dashboard_user(client, admin, mailbox, "lead@example.com", ["sites.manage", *SITE_MANAGER_PERMS], scope_type="branches", scope_ids=[branch_b])
+    r = await client.put(f"/sites/{site_n}/managers", headers=h, json={"ids": [ba_id]})
+    assert r.status_code == 403, r.text
+    assert r.json()["code"] == "PRIVILEGE_ESCALATION"
+    assert (await admin.get(f"/sites/{site_n}")).json()["managers"] == []
+    assert len(await _roles_of(admin, ba_id)) == 1
+
+
+async def test_owner_links_a_branch_admin_onto_another_branchs_site(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    _, site_n = await _branch_b_with_site(admin)
+    _, ba_id = await system_role_user(client, admin, mailbox, "ba@example.com", "branch_admin", "branches", [ids["branch_id"]])
+    r = await admin.put(f"/sites/{site_n}/managers", {"ids": [ba_id]})
+    assert r.status_code == 200, r.text
+    assert [m["user_id"] for m in r.json()["managers"]] == [ba_id]
+    assert len(await _roles_of(admin, ba_id)) == 1
+
+
+async def test_deactivated_employee_cannot_be_manager(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = await make_employee(admin, mailbox, ids)
+    emp_uid = (await emp.get("/me")).json()["id"]
+    assert (await admin.post(f"/employees/{emp.id}/deactivate")).status_code == 200
+    r = await admin.put(f"/sites/{ids['site_id']}/managers", {"ids": [emp_uid]})
+    assert r.status_code == 400, r.text
+    assert r.json()["code"] == "VALIDATION"
+    assert (await admin.get(f"/sites/{ids['site_id']}")).json()["managers"] == []
+
+
+async def test_refused_add_keeps_the_removed_manager(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = await make_employee(admin, mailbox, ids)
+    emp_uid = (await emp.get("/me")).json()["id"]
+    assert (await admin.put(f"/sites/{ids['site_id']}/managers", {"ids": [emp_uid]})).status_code == 200
+    _, viewer_id = await system_role_user(client, admin, mailbox, "viewer@example.com", "viewer")
+    r = await admin.put(f"/sites/{ids['site_id']}/managers", {"ids": [viewer_id]})
+    assert r.status_code == 409, r.text
+    assert r.json()["code"] == "HAS_OTHER_ROLE"
+    assert [m["user_id"] for m in (await admin.get(f"/sites/{ids['site_id']}")).json()["managers"]] == [emp_uid]
+    assert "Site manager" in (await emp.get("/me")).json()["roles"]
