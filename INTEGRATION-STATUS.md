@@ -99,7 +99,7 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 ### Reports, audit, billing and profile findings
 - [x] Reports (`services/reports.ts`): the numbers come from `POST /reports/preview` (columns are the server's: records, hours, overtime, late count/minutes, absences, flags, proxy); saved reports and their schedule are stored on the server; date presets (this month, last month, 7 days, last quarter) are computed from today. Backend: the report definition now also takes `branch_ids`, `employee_ids` and `range_key` (with a test). CSV/Excel/PDF export still happens in the browser from the loaded rows.
 - [ ] **NEW** The "Leave" report type is gone (the server has no leave report); the leave screens have their own calendar and balances.
-- [ ] **NEW** Scheduled report emails are stored but never sent (no worker job); the "next delivery" date is only computed in the browser.
+- [x] Scheduled report emails are sent: worker cron `reports` runs `run_due` every hour at :10 (checked 2026-12-10). The "next delivery" date is still only computed in the browser.
 - [x] Audit log (`services/audit.ts`): real entries from `GET /audit-logs` (date range on the server, up to 500 newest entries; actor, action and type filtered in the browser). Server actions are grouped into the screen's categories; ones without a category show their own text.
 - [ ] **NEW** The audit log has no per-site data, so the branch and site filters were removed, "scope" always reads "Company", and the "open target" link is still a toast. Different actors' "devices" are derived from the browser's user agent.
 - [x] Billing/plans: subscription, trial end, seat usage and seat limits come from `GET /billing` and `/billing/plans`; "change plan" starts a Stripe checkout, "Manage payment" opens the Stripe portal, invoices come from Stripe; the fake card form is gone; "Export data" and "Delete company" call the server (the export is only queued, see backend stubs).
@@ -145,7 +145,7 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [ ] **NEW** Approved leave that overlaps a draft shift is not applied when the schedule is published (the shift stays "scheduled" instead of "on leave").
 - [ ] **NEW** The planner loads one fixed window when you sign in; navigating beyond it, or other admins' changes, do not appear until reload. No live updates for schedules yet.
 - [ ] **NEW** The planner identifies people by name, so two employees with the same name would be confused.
-- [ ] **NEW** `fr/LC_MESSAGES/messages.mo` is now compiled in the tree (untracked); `tests/test_security_matrix.py` has an old import-order lint error.
+- [x] `messages.mo` is committed and `ruff check src tests` is clean (checked 2026-12-10).
 
 ### Dashboard findings
 - [x] Dashboard on real data: KPIs, map, punctuality, methods and the activity list are counted from the day's records (today = live board, other days of the month = loaded history); trend and the "vs yesterday" change come from `GET /dashboard/overview`; the "updated N s ago" indicator and pause use the real feed; the simulated event stream (`use-live-feed.ts`) is gone.
@@ -155,7 +155,7 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [ ] **NEW** Trend shows only days that have data; on a fresh DB that is just today, so the chart and its change are nearly empty until history builds up. Other KPI "vs yesterday" changes are flat (only expected/present come from the API).
 - [ ] **NEW** Past days only cover the current month and only rows that exist as records; a day whose absences were never recorded shows too few "expected".
 - [ ] **NEW** The Sites page headcounts (expected/present/late...) are filled once at sign-in and go stale; they are not refreshed by the live feed.
-- [ ] **NEW** `data/live.ts` still holds unused demo exports (`UNSCHEDULED`, `UNCOVERED`, `STREAM_POOL`, `BOARD_EVENTS`, `METHOD_SPLIT`, `QR_RECORD_IDS`) (no code reads them any more except their own definitions); remove in the cleanup phase. Fixed: attendance and live board no longer label records 5 and 11 as QR check-ins (a demo rule).
+- [x] (removed in c560510) `data/live.ts` held unused demo exports (`UNSCHEDULED`, `UNCOVERED`, `STREAM_POOL`, `BOARD_EVENTS`, `METHOD_SPLIT`, `QR_RECORD_IDS`) (no code reads them any more except their own definitions); remove in the cleanup phase. Fixed: attendance and live board no longer label records 5 and 11 as QR check-ins (a demo rule).
 
 ### Alerts findings
 - [x] Alerts page on the API (`services/alerts.ts`): list, lazy detail (evidence, device, notes), approve/reject, bulk resolve, notes, escalate. Verified with curl: a mock-location, out-of-fence check-in raised a high alert; list, detail, note, escalate and approve all worked.
@@ -188,9 +188,9 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [ ] **NEW** Attendance, live board, alerts and dashboard screens are built on a fixed demo date (`DEMO_TODAY = 15 Oct 2026` in `data/live.ts`), a simulated clock starting at 10:42, numeric record/employee ids and a "day of October" `date` field. They can't just be fed API data; each needs its data layer reworked (real dates, string ids). Approach: start with the live board (rows match `/attendance/live`), then dashboard, then attendance table/drawer, then alerts.
 
 ### Housekeeping
-- [ ] **NEW** `.vscode/settings.json` shows as modified (not by me).
-- [ ] **NEW** Background API (`:8000`, log `/tmp/api.log`) and Docker containers are left running.
-- [ ] Nothing is committed.
+- [x] `.vscode/settings.json` no longer modified (tree clean, 2026-12-10).
+- [x] (stale) Background API and containers note from an earlier session.
+- [x] Work is committed on `integration/all-branches`.
 
 ## 3. Next steps, in order
 1. **Unblock device testing:** reset the two fake device bindings, re-run the seed from scratch, confirm it end to end.
@@ -319,3 +319,4 @@ Still open after this session (needs a person, an account or a device):
 - Prod readiness P1 (mobile offline queue): queue now encrypted at rest (AES-256-GCM, key in Keychain/Keystore), owned by one user (another user's queue is wiped at sign-in instead of being replayed under the wrong account), wiped with photos and key on sign-out, selfie/proxy photo files deleted after the server answers. Tests: 88 passed (9 new). Needs a device check: native AES does not run under Jest.
 - Prod readiness P1 (push token): registration was only on the first-run setup screen; now on every signed-in launch/reconnect and OS token rotation, never prompting. New backend DELETE /devices/me/push-token (only from the bound phone, idempotent) called on sign-out so a signed-out employee's notifications stop reaching the phone; backend test added. Mobile: 90 passed. Blocked on `eas init` for a projectId.
 - Prod readiness P1 (admin If-Match + paging): admin/src/lib/versions.ts tracks the version of employees, sites and attendance records from list/edit responses and sends If-Match; on 409 VERSION_CONFLICT it reloads then shows the server's message. Fixed single-page reads: retiring a branch moved only its first 200 employees; alerts lists showed only the first 200. Backend test for the stale-edit flow. Admin typecheck/lint/i18n/build green; backend 155 passed.
+- Tracking: PRODUCTION-CHECKLIST.md now mirrors every open item here (Feature gaps section); closed 4 stale items (scheduled report emails are sent hourly, messages.mo committed, demo exports removed, housekeeping).
