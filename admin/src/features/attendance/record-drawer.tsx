@@ -554,7 +554,7 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
         }
       >
         <div className="flex flex-col gap-3">
-          <p className="m-0 text-[13px] text-text-2 text-pretty">{t("delete.description", { name: record.name, day })}</p>
+          <p className="m-0 text-[13px] text-text-2 text-pretty">{t("delete.description", { name: record.name, date: format.dateTime(view.date, { day: "numeric", month: "long", year: "numeric" }) })}</p>
           <label className="flex flex-col gap-1.5 text-[12.5px] font-medium">
             {t("edit.reason")}
             <input

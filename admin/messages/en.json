@@ -717,13 +717,6 @@
       "afternoonOff": "Afternoon off",
       "withAttachment": "with attachment",
       "reasonFrom": "Reason from {name}",
-      "reasons": {
-        "annual": "Planned holiday with family.",
-        "rtt": "Taking a reduced-hours day.",
-        "sick": "Unwell, doctor’s note attached.",
-        "family": "Family event.",
-        "unpaid": "Personal matter, unpaid leave requested."
-      },
       "download": "Download",
       "attachmentFile": "Attachment {n}",
       "balanceOf": "{type} balance",
@@ -833,7 +826,8 @@
         },
         "failed": "Couldn’t send your recommendation"
       },
-      "noHistory": "No other leave on record."
+      "noHistory": "No other leave on record.",
+      "noReason": "No reason given."
     },
     "calendar": {
       "scale": "Time scale",
@@ -1403,7 +1397,7 @@
       "scheduledHint": "Scheduled {sched}",
       "willBe": "status will be {status}",
       "overlapTitle": "Overlaps an existing record",
-      "overlapDescription": "Existing record {range} at {site} on {day} Oct. Edit that record instead of adding a second one.",
+      "overlapDescription": "Existing record {range} at {site} on {date}. Edit that record instead of adding a second one.",
       "openExisting": "Open existing record",
       "reason": "Reason",
       "reasonPlaceholder": "e.g. Employee had no phone, confirmed by the site manager",
@@ -1542,7 +1536,7 @@
     "delete": {
       "action": "Delete",
       "title": "Delete this record?",
-      "description": "The record for {name} on {day} Oct will be removed from reports and payroll exports. The deletion stays visible in the audit log.",
+      "description": "The record for {name} on {date} will be removed from reports and payroll exports. The deletion stays visible in the audit log.",
       "placeholder": "e.g. Duplicate entry",
       "confirm": "Delete record"
     },

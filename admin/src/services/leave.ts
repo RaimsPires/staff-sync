@@ -78,6 +78,8 @@ function toRequest(a: ApiLeave, balances: Record<string, BalanceRow>): LeaveRequ
   const name = a.employee_name ?? emp?.name ?? "—";
   const log = (a.timeline ?? []).filter((t) => ACTION[t.action]).map((t) => ({ kind: ACTION[t.action], who: t.actor ?? "", comment: t.comment ?? "" }));
   const rejected = [...(a.timeline ?? [])].reverse().find((t) => t.action === "rejected");
+  // `approver` is the policy label ("Site manager, then HR"), not a person: the recommender comes from the timeline.
+  const recommended = [...(a.timeline ?? [])].reverse().find((t) => t.action === "recommended");
   const canDecide = useAuth.getState().me?.permissions.includes("leave.approve") ?? false;
   return {
     id: a.id, name, role: alertRoleOf(emp?.title), site: emp?.siteIds[0] ?? "", type: a.leave_type_id, from: a.start_date, to: a.end_date, days: a.days,
@@ -85,7 +87,8 @@ function toRequest(a: ApiLeave, balances: Record<string, BalanceRow>): LeaveRequ
     stage: stageOf(a), stageBy: a.approver ?? undefined, note: a.status === "recommended" ? "recommended" : undefined, submitted: a.created_at, status: statusOf(a.status),
     half: a.start_half === "afternoon" ? "PM" : a.start_half === "morning" ? "AM" : undefined, waitingOnMe: WAITING.includes(a.status) && canDecide,
     rejection: rejected?.comment ?? undefined,
-    recommendation: a.recommendation === "approve" || a.recommendation === "reject" ? { decision: a.recommendation, comment: a.recommendation_comment ?? "" } : undefined,
+    reason: a.reason?.trim() || undefined,
+    recommendation: a.recommendation === "approve" || a.recommendation === "reject" ? { decision: a.recommendation, comment: a.recommendation_comment ?? "", by: recommended?.actor ?? undefined } : undefined,
     log,
   };
 }

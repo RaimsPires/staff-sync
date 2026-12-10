@@ -717,13 +717,6 @@
       "afternoonOff": "Après-midi libre",
       "withAttachment": "avec pièce jointe",
       "reasonFrom": "Motif de {name}",
-      "reasons": {
-        "annual": "Vacances prévues en famille.",
-        "rtt": "Prise d’une journée de RTT.",
-        "sick": "Souffrant, arrêt de travail joint.",
-        "family": "Événement familial.",
-        "unpaid": "Raison personnelle, congé sans solde demandé."
-      },
       "download": "Télécharger",
       "attachmentFile": "Pièce jointe {n}",
       "balanceOf": "Solde {type}",
@@ -833,7 +826,8 @@
         },
         "failed": "Impossible d’envoyer votre recommandation"
       },
-      "noHistory": "Aucun autre congé enregistré."
+      "noHistory": "Aucun autre congé enregistré.",
+      "noReason": "Aucun motif indiqué."
     },
     "calendar": {
       "scale": "Échelle de temps",
@@ -1403,7 +1397,7 @@
       "scheduledHint": "Prévu {sched}",
       "willBe": "statut calculé : {status}",
       "overlapTitle": "Chevauche un pointage existant",
-      "overlapDescription": "Pointage existant {range} à {site} le {day} oct. Modifiez-le plutôt que d’en créer un second.",
+      "overlapDescription": "Pointage existant {range} à {site} le {date}. Modifiez-le plutôt que d’en créer un second.",
       "openExisting": "Ouvrir le pointage existant",
       "reason": "Motif",
       "reasonPlaceholder": "ex. L’employé n’avait pas de téléphone, confirmé par le chef de site",
@@ -1542,7 +1536,7 @@
     "delete": {
       "action": "Supprimer",
       "title": "Supprimer ce pointage ?",
-      "description": "Le pointage de {name} du {day} oct. sera retiré des rapports et de la paie. L’action reste visible dans le journal d’audit.",
+      "description": "Le pointage de {name} du {date} sera retiré des rapports et de la paie. L’action reste visible dans le journal d’audit.",
       "placeholder": "ex. Doublon",
       "confirm": "Supprimer"
     },

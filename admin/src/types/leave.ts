@@ -47,7 +47,9 @@ export interface LeaveRequest {
   /** Waiting for the current user's decision. */
   waitingOnMe: boolean;
   rejection?: string;
-  /** The site manager's opinion, when one was given. */
-  recommendation?: { decision: "approve" | "reject"; comment: string };
+  /** The employee's own reason, as sent with the request. */
+  reason?: string;
+  /** The site manager's opinion, when one was given; `by` is who gave it, when the timeline names them. */
+  recommendation?: { decision: "approve" | "reject"; comment: string; by?: string };
   log: LeaveLogEntry[];
 }

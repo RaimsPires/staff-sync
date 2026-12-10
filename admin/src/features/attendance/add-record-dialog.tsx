@@ -1,7 +1,7 @@
 "use client";
 
 import { Paperclip, Search, TriangleAlert, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ export function AddRecordDialog({
 function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; actor: string; onClose: () => void; onOpenRecord: (id: number) => void }) {
   const org = useOrg();
   const t = useTranslations("Attendance.add");
+  const format = useFormatter();
   const tStatus = useTranslations("Status");
   const tJobs = useTranslations("Data.jobs");
   const tKinds = useTranslations("Drawer.kinds");
@@ -248,7 +249,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
               <TriangleAlert size={15} /> {t("overlapTitle")} <StatusChip status={overlap.status} className="ml-1" />
             </div>
             <div className="text-[12.5px]">
-              {t("overlapDescription", { range: overlap.in ? `${overlap.in}–${overlap.out || "…"}` : tStatus(overlap.status), site: org.siteById(overlap.site).name, day })}{" "}
+              {t("overlapDescription", { range: overlap.in ? `${overlap.in}–${overlap.out || "…"}` : tStatus(overlap.status), site: org.siteById(overlap.site).name, date: format.dateTime(new Date(`${date}T00:00:00Z`), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) })}{" "}
               <a href="#" onClick={(e) => { e.preventDefault(); onClose(); onOpenRecord(overlap.id); }} className="font-medium text-inherit underline">
                 {t("openExisting")}
               </a>

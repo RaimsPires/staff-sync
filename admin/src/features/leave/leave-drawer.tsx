@@ -113,7 +113,7 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
     ...(oneLevel ? [] : r.stage === "site"
       ? [{ tone: "warn" as const, mark: "2", who: org.managerOf(r.site), action: t("trail.awaitingRecommendation"), role: t("trail.siteManager"), when: t("trail.currentStep"), comment: "" }]
       : r.recommendation
-        ? [{ tone: r.recommendation.decision === "approve" ? ("ok" as const) : ("bad" as const), mark: r.recommendation.decision === "approve" ? "✓" : "×", who: r.stageBy ?? "", action: t(r.recommendation.decision === "approve" ? "trail.recommended" : "trail.notRecommended"), role: t("trail.siteManager"), when: "", comment: r.recommendation.comment }]
+        ? [{ tone: r.recommendation.decision === "approve" ? ("ok" as const) : ("bad" as const), mark: r.recommendation.decision === "approve" ? "✓" : "×", who: r.recommendation.by ?? "", action: t(r.recommendation.decision === "approve" ? "trail.recommended" : "trail.notRecommended"), role: t("trail.siteManager"), when: "", comment: r.recommendation.comment }]
         : []),
     ...(r.status === "approved" ? [{ tone: "ok" as const, mark: "✓", who: r.stageBy ?? "", action: t("trail.approved"), role: "HR", when: r.log.length ? t("trail.justNow") : t("trail.decided"), comment: "" }]
       : r.status === "rejected" ? [{ tone: "bad" as const, mark: "×", who: r.stageBy ?? "", action: t("trail.rejected"), role: "HR", when: r.log.length ? t("trail.justNow") : t("trail.decided"), comment: r.rejection ?? "" }]
@@ -147,7 +147,7 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
                 <div key={k} className="bg-surface px-3 py-2.5"><dt className="text-[11.5px] text-text-3">{t(`facts.${k}`)}</dt><dd className="m-0 mt-0.5 text-[13px] font-medium">{v}</dd></div>
               ))}
             </dl>
-            <div className="rounded-[10px] border border-border bg-surface-2 px-3 py-2.5 text-[13px]"><div className="mb-0.5 text-[11.5px] text-text-3">{t("reasonFrom", { name: first })}</div>{t(`reasons.${r.type}`)}</div>
+            <div className="rounded-[10px] border border-border bg-surface-2 px-3 py-2.5 text-[13px]"><div className="mb-0.5 text-[11.5px] text-text-3">{t("reasonFrom", { name: first })}</div>{r.reason ?? <span className="text-text-3">{t("noReason")}</span>}</div>
             {files.length > 0 && (
               <div className="flex flex-col gap-1.5">
                 {files.map((f, i) => (
