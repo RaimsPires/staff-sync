@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { fromBackendPerms, SCOPE_KIND, toBackendPerms } from "@/lib/access-catalog";
 import { useAuth } from "@/store/auth";
 import { usersRemote, useUsers } from "@/store/users";
@@ -48,7 +48,13 @@ function toUser(u: ApiUser, meId: string | undefined): DashboardUser {
 /** Read the company's roles and dashboard users (what the signed-in user may manage). */
 export async function loadUsers(): Promise<void> {
   const meId = useAuth.getState().me?.id;
-  const [roles, users] = await Promise.all([api.get<ApiRole[]>("/roles").catch(() => null), api.get<ApiUser[]>("/users").catch(() => null)]);
+  // A 403 only means this user may manage roles but not users (or the reverse): keep that half as it is. Anything
+  // else (server down, 5xx) is a failed load and must reach the caller.
+  const unlessForbidden = (e: unknown) => {
+    if (e instanceof ApiError && e.status === 403) return null;
+    throw e;
+  };
+  const [roles, users] = await Promise.all([api.get<ApiRole[]>("/roles").catch(unlessForbidden), api.get<ApiUser[]>("/users").catch(unlessForbidden)]);
   useUsers.setState((s) => ({
     roles: roles ? roles.filter((r) => r.key !== "employee").map(toRole) : s.roles,
     users: users ? users.map((u) => toUser(u, meId)) : s.users,
