@@ -5,6 +5,7 @@ import { ArrowLeft, Download, LocateFixed, MapPin, Printer, Search, TriangleAler
 import { QRCodeSVG } from "qrcode.react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/store/auth";
+import { useLoaded } from "@/store/load-errors";
 import { useEmployees } from "@/store/employees";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -98,7 +99,10 @@ function Editor({ site }: { site: ManagedSite | null }) {
   // Lists the caller could not load stay untouched: no section, no PUT (an empty list would wipe them).
   const perms = useAuth((s) => s.me?.permissions ?? NO_PERMS);
   const canStaff = perms.includes("employees.view");
-  const canManagers = perms.includes("users.manage");
+  // Manager names map to user ids through the users store: until it has loaded (it loads after "org" and can fail on
+  // its own) the picker stays hidden and no managers PUT is sent.
+  const usersLoaded = useLoaded("users");
+  const canManagers = perms.includes("users.manage") && usersLoaded;
 
   const [f, setF] = useState<Form>(() => initial(site, defaults, site ? employees.filter((e) => e.siteIds.includes(site.id)).map((e) => e.id) : [], branches.find((b) => !b.archived)?.id ?? ""));
   const [tried, setTried] = useState(false);
@@ -197,7 +201,9 @@ function Editor({ site }: { site: ManagedSite | null }) {
     try {
       const id = await saveSite(saved);
       // The site call only carries the site itself; managers and assigned people are separate lists on the API.
-      const managerIds = canManagers ? f.managers.map((n) => users.find((u) => u.name === n)?.id).filter((x): x is string => !!x) : undefined;
+      const mapped = f.managers.map((n) => users.find((u) => u.name === n)?.id);
+      // One name that no longer matches a user (renamed, gone) would silently drop that manager: send nothing then.
+      const managerIds = canManagers && mapped.every((x): x is string => !!x) ? mapped : undefined;
       await setSiteMembers(id, { managerIds, employeeNos: canStaff ? f.assigned : undefined });
       toast(isNew ? tc("toasts.created", { name: saved.name }) : tc("toasts.updated"));
       router.push(`/sites/${id}`);
