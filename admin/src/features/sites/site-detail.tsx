@@ -16,9 +16,7 @@ import { useToast } from "@/components/ui/toast";
 import { DEMO_MONTH, DEMO_YEAR } from "@/data/live";
 import { geofenceMetrics, offsetMeters } from "@/lib/geo";
 import { formatTime, parseTime } from "@/lib/time";
-import { canLoadUsers } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/store/auth";
 import { useLoaded } from "@/store/load-errors";
 import { useAccess } from "@/store/use-access";
 import { useSites } from "@/store/sites";
@@ -29,9 +27,9 @@ import { setSiteEmployees, setSiteManager } from "@/services/org";
 import { useData } from "@/store/data";
 import { useEmployees } from "@/store/employees";
 import { useSchedule } from "@/store/schedule";
-import { useUsers } from "@/store/users";
 import { dateOf, TODAY_INDEX } from "@/features/schedules/model";
 import { SiteQrDialog } from "./site-qr-dialog";
+import { useManagerCandidates, useRefusalMessage } from "./use-manager-candidates";
 
 const card = "rounded-xl border border-border bg-surface shadow-card";
 const TABS = ["today", "employees", "schedule", "history", "managers", "settings"] as const;
@@ -339,26 +337,22 @@ function HistoryTab({ site }: { site: ManagedSite }) {
 function ManagersTab({ site }: { site: ManagedSite }) {
   const t = useTranslations("Sites.detail.managers");
   const toast = useToast();
-  const users = useUsers((st) => st.users);
   const [pick, setPick] = useState("");
   const orgLocked = useLocked("org");
-  const usersLoaded = useLoaded("users");
-  const permissions = useAuth((st) => st.me?.permissions);
-  // Managers are site data picked from the users list: both must have loaded. Users count only when this user may
-  // load them (`loadMe` skips the loader otherwise, so it would never arrive).
-  const usersLocked = !!permissions && canLoadUsers(permissions) && !usersLoaded;
-  // PUT /sites/{id}/managers needs users.manage: without it there are no add/remove controls (they would only 403).
-  const canManage = !!permissions?.includes("users.manage");
-  const locked = orgLocked || usersLocked || !canManage;
-  const list = site.managers.map((n) => ({ name: n, id: users.find((u) => u.name === n)?.id, phone: n === site.managers[0] ? site.phone || "—" : "—" }));
-  const pool = users.filter((u) => u.status === "active" && !site.managers.includes(u.name));
-  const change = async (userId: string | undefined, add: boolean, done: string) => {
+  // Managers are site data picked from a people list (users, or employees for those who can't read users): both must
+  // have loaded. Without the right to set managers there are no add/remove controls (they would only 403).
+  const { allowed: canManage, ready, candidates } = useManagerCandidates();
+  const refusalMessage = useRefusalMessage(site, candidates);
+  const listLocked = canManage && !ready;
+  const locked = orgLocked || !ready;
+  const list = site.managerIds.map((id, i) => ({ id, name: site.managers[i], phone: i === 0 ? site.phone || "—" : "—" }));
+  const pool = candidates.filter((c) => !site.managerIds.includes(c.id));
+  const change = async (userId: string, add: boolean, done: string) => {
     if (locked) return;
-    if (!userId) return toast(t("notAUser"), "bad");
     try {
       await setSiteManager(site.id, userId, add);
     } catch (e) {
-      return toast(e instanceof Error ? e.message : t("failed"), "bad");
+      return toast(refusalMessage(e) ?? (e instanceof Error ? e.message : t("failed")), "bad");
     }
     toast(done);
   };
@@ -366,8 +360,8 @@ function ManagersTab({ site }: { site: ManagedSite }) {
     <section className={cn(card, "px-[18px] py-4")}>
       <div className="mb-3 flex flex-wrap items-center gap-2.5">
         <h2 className="m-0 mr-auto text-[14.5px] font-semibold">{t("title")}</h2>
-        {/* The page header already explains an org lock; say it here when only the users are missing. */}
-        {canManage && <LockedHint locked={!orgLocked && usersLocked} className="basis-full" />}
+        {/* The page header already explains an org lock; say it here when only the people list is missing. */}
+        {canManage && <LockedHint locked={!orgLocked && listLocked} className="basis-full" />}
         {canManage && <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={locked} aria-label={t("add")} className="h-9 rounded-[9px] border border-solid border-border-strong bg-surface px-2.5 text-[13px] text-text">
           <option value="">{t("add")}</option>
           {pool.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -376,7 +370,7 @@ function ManagersTab({ site }: { site: ManagedSite }) {
       </div>
       {list.length === 0 && <div className="py-8 text-center text-[13px] text-text-3">{t("none")}</div>}
       {list.map((m, i) => (
-        <div key={m.name} className={cn("flex items-center gap-3 py-3", i > 0 && "border-t border-border")}>
+        <div key={m.id} className={cn("flex items-center gap-3 py-3", i > 0 && "border-t border-border")}>
           <Avatar name={m.name} size={38} />
           <div className="min-w-0 flex-1"><div className="text-[13.5px] font-medium">{m.name}</div><div className="text-[12px] text-text-3">{m.phone}</div></div>
           {canManage && <button onClick={() => void change(m.id, false, t("removed", { name: m.name }))} disabled={locked} aria-label={t("remove", { name: m.name })} className="grid size-8 place-items-center rounded-lg border border-solid border-border bg-transparent text-text-3 hover:text-bad disabled:cursor-not-allowed disabled:opacity-50"><X size={14} /></button>}

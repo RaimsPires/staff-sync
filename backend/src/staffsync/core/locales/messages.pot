@@ -746,6 +746,12 @@ msgstr ""
 msgid "Deactivate the employee first"
 msgstr ""
 
+msgid "Reactivate the employee first"
+msgstr ""
+
+msgid "Employee already active"
+msgstr ""
+
 msgid "Employee number has been reused; change it before restoring"
 msgstr ""
 
@@ -920,6 +926,9 @@ msgid "A role with this name already exists"
 msgstr ""
 
 msgid "System roles are locked"
+msgstr ""
+
+msgid "They already have another role; change it in Users & roles first"
 msgstr ""
 
 msgid "System roles cannot be deleted"

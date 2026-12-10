@@ -188,6 +188,9 @@ async def regenerate(ctx: RequestContext, s: Schedule, *, notify: bool = False) 
         users = dict((await ctx.session.exec(select(Employee.id, Employee.user_id).where(Employee.id.in_(changed)))).all())  # type: ignore[attr-defined]
         for emp, uid in users.items():
             push_in_app(ctx.session, ctx.company_id, uid, "schedule_change", N_("Your schedule changed"), s.title, href="/schedule")
+    if s.status == "published":
+        await ctx.session.flush()
+        await _apply_approved_leave(ctx, s)  # new or reactivated shifts inside approved leave start as 'on leave'
     return len(wanted)
 
 
@@ -205,7 +208,8 @@ async def _apply_approved_leave(ctx: RequestContext, s: Schedule) -> None:
     if not leaves:
         return
     tz = await site_tz(ctx, s.site_id)
-    shifts = (await ctx.session.exec(select(Shift).where(Shift.schedule_id == s.id, Shift.status == "scheduled", Shift.employee_id.in_(emps)))).all()  # type: ignore[attr-defined]
+    since = datetime.now(UTC) - timedelta(days=1)  # same window as regenerate: past shifts are never rewritten
+    shifts = (await ctx.session.exec(select(Shift).where(Shift.schedule_id == s.id, Shift.status == "scheduled", Shift.employee_id.in_(emps), Shift.starts_at >= since))).all()  # type: ignore[attr-defined]
     for sh in shifts:
         day = sh.starts_at.astimezone(tz).date()
         if any(lv.employee_id == sh.employee_id and lv.start_date <= day <= lv.end_date for lv in leaves):
@@ -225,9 +229,7 @@ async def publish(ctx: RequestContext, ids: list[UUID], notify: bool, confirm: b
         s.status = "published"
         ctx.session.add(s)
         await ctx.session.execute(sa_update(Shift).where(Shift.schedule_id == s.id, Shift.status == "draft").values(status="scheduled"))
-        n += await regenerate(ctx, s, notify=notify)
-        await ctx.session.flush()
-        await _apply_approved_leave(ctx, s)
+        n += await regenerate(ctx, s, notify=notify)  # also applies approved leave
         audit(ctx, "schedule.published", "schedule", s.id)
         emit(ctx.session, ctx.company_id, "SchedulePublished", {"id": str(s.id)})
     return {"published": len(rows), "shifts": n, "conflicts": all_conflicts}

@@ -181,3 +181,54 @@ async def test_a_person_who_already_has_a_password_gets_only_the_link_when_invit
     # the owner already exists with a password: a second invitation must not touch it
     assert not any("temporary password" in m.body for m in mailbox)
     assert (await client.post("/auth/login", json={"email": "owner@example.com", "password": "correct-horse-battery"})).status_code == 200
+
+
+async def test_invite_allowed_for_an_invited_employee(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = (await hire(admin, ids, mailbox, no="E-20", email="new@example.com", phone="+237670000120")).json()
+    assert emp["status"] == "invited"
+    mailbox.clear()
+    assert (await admin.post(f"/employees/{emp['id']}/invite", {})).status_code == 202
+    assert temp_password(mailbox[0])
+
+
+async def test_invite_allowed_while_temp_password_pending(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = (await hire(admin, ids, mailbox, no="E-21", email="pending@example.com", phone="+237670000121")).json()
+    first = temp_password(mailbox[0])
+    # signed in on the phone (now active) but never chose a password: the admin may still send a fresh one
+    v = await mobile_sign_in(client, mailbox, "+237670000121", first)
+    assert v.status_code == 200 and v.json()["needs_password"] is True
+    assert (await admin.get(f"/employees/{emp['id']}")).json()["status"] == "active"
+    mailbox.clear()
+    assert (await admin.post(f"/employees/{emp['id']}/invite", {})).status_code == 202
+    second = temp_password(mailbox[0])
+    assert second != first
+    assert (await client.post("/auth/login", json={"email": "pending@example.com", "password": first})).status_code == 401  # replaced
+    assert (await client.post("/auth/login", json={"email": "pending@example.com", "password": second})).status_code == 200
+
+
+async def test_invite_refused_for_active_employee(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = (await hire(admin, ids, mailbox, no="E-22", email="done@example.com", phone="+237670000122")).json()
+    v = await mobile_sign_in(client, mailbox, "+237670000122", temp_password(mailbox[0]))
+    h = {"authorization": f"Bearer {v.json()['tokens']['access_token']}"}
+    assert (await client.post("/me/password/initial", headers=h, json={"new_password": "Chosen-by-the-person-2"})).status_code == 204
+    mailbox.clear()
+    r = await admin.post(f"/employees/{emp['id']}/invite", {})
+    assert r.status_code == 409 and r.json()["code"] == "ALREADY_ACTIVE"
+    assert list(mailbox) == []  # nothing sent, and their own password is left alone
+
+
+async def test_invite_refused_for_deactivated_employee(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = (await hire(admin, ids, mailbox, no="E-23", email="gone@example.com", phone="+237670000123")).json()
+    assert (await admin.post(f"/employees/{emp['id']}/deactivate")).status_code == 200
+    mailbox.clear()
+    r = await admin.post(f"/employees/{emp['id']}/invite", {})
+    assert r.status_code == 409 and r.json()["code"] == "EMPLOYEE_DEACTIVATED"
+    assert list(mailbox) == []

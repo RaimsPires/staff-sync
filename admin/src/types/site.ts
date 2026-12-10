@@ -9,7 +9,10 @@ export interface ManagedSite {
   timezone: string;
   position: LatLng;
   geofence: Geofence;
+  /** Manager names, for display. */
   managers: string[];
+  /** Manager user ids, in the same order as `managers`: what the API takes. */
+  managerIds: string[];
   phone: string;
   /** Employees assigned to the site. */
   employees: number;

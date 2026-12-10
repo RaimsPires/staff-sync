@@ -25,7 +25,7 @@ const fieldClass = "h-9 rounded-[9px] border border-solid border-border-strong b
 
 // ---------------------------------------------------------------- schedule
 
-export function ScheduleTab({ emp, schedules, onSave, onRemove }: { emp: Employee; schedules: PersonSchedule[]; onSave: (s: { uuid?: string; days: number[]; start: string; end: string; site: string }) => Promise<void>; onRemove: (s: PersonSchedule) => Promise<void> }) {
+export function ScheduleTab({ emp, schedules, onSave, onRemove }: { emp: Employee; schedules: PersonSchedule[]; onSave: (s: { uuid?: string; days: number[]; start: string; end: string; site: string }) => Promise<boolean>; onRemove: (s: PersonSchedule) => Promise<void> }) {
   const org = useOrg();
   const t = useTranslations("Employees.profile.schedule");
   const td = useTranslations("Employees.profile.days");
@@ -40,12 +40,14 @@ export function ScheduleTab({ emp, schedules, onSave, onRemove }: { emp: Employe
     if (!draft) return;
     if (draft.days.length === 0) return setDraft({ ...draft, error: t("errors.days") });
     if (draft.end <= draft.start) return setDraft({ ...draft, error: t("errors.time") });
+    let published: boolean;
     try {
-      await onSave({ uuid: draft.isNew ? undefined : draft.uuid, days: draft.days, start: draft.start, end: draft.end, site: draft.site });
+      published = await onSave({ uuid: draft.isNew ? undefined : draft.uuid, days: draft.days, start: draft.start, end: draft.end, site: draft.site });
     } catch (e) {
       return fail(e);
     }
-    toast(t("saved"));
+    // Refused over conflicts: the conflicts dialog is open and says so; no success toast here.
+    if (published) toast(t("saved"));
     setDraft(null);
   };
   const shared = (s: PersonSchedule) => toast(t("shared", { count: s.sharedWith }), "info");

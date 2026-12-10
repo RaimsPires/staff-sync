@@ -1,5 +1,5 @@
 import { JOB_TITLES } from "@/data/employees";
-import { api, unlessForbidden } from "@/lib/api";
+import { api, ApiError, unlessForbidden } from "@/lib/api";
 import { polygonAreaM2 } from "@/lib/geo";
 import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
 import { employeesRemote, useEmployees } from "@/store/employees";
@@ -50,6 +50,7 @@ interface ApiSite {
 
 interface ApiEmployee {
   id: string;
+  user_id: string;
   full_name: string;
   employee_no: string;
   email: string | null;
@@ -86,7 +87,7 @@ export function toSite(s: ApiSite): ManagedSite {
   } else geofence = { kind: "circle", radius: s.radius_m ?? 100 };
   return {
     id: s.id, name: s.name, code: s.code, branchId: s.branch_id, address: s.address ?? "", timezone: s.timezone, position: toLatLng(s.center), geofence,
-    managers: s.managers.map((m) => m.name), phone: s.managers[0]?.phone ?? "", employees: s.employees_count,
+    managers: s.managers.map((m) => m.name), managerIds: s.managers.map((m) => m.user_id), phone: s.managers[0]?.phone ?? "", employees: s.employees_count,
     expected: 0, present: 0, late: 0, absent: 0, flagged: 0, leave: 0,
     requireSelfie: s.require_selfie, requireQr: s.require_qr, registeredDeviceOnly: s.device_binding, allowOffline: s.allow_offline, minAccuracy: s.min_accuracy_m,
     active: s.status === "active", hours: { start: hhmm(s.default_start, "08:00"), end: hhmm(s.default_end, "17:00"), breakMinutes: s.default_break_min ?? 30 },
@@ -100,7 +101,7 @@ const pick = <T extends string>(list: readonly T[], v: string | null, fallback: 
 
 export function toEmployee(e: ApiEmployee): Employee {
   return {
-    id: e.employee_no, name: e.full_name, branchId: e.branch_id, siteIds: e.site_ids, title: pick<JobTitle>(JOB_TITLES, e.job_title, "technician"),
+    id: e.employee_no, userId: e.user_id, name: e.full_name, branchId: e.branch_id, siteIds: e.site_ids, title: pick<JobTitle>(JOB_TITLES, e.job_title, "technician"),
     phone: e.phone ?? "—", email: e.email ?? undefined, app: e.has_smartphone ? pick(APP, e.app_status, "none") : "none", attendance: 0, status: pick(STATUS, e.status, "active"),
     contract: pick(CONTRACTS, e.contract_type, "cdi"), startDate: e.start_date ?? "", selfie: e.require_selfie ? "on" : "inherit",
   };
@@ -146,11 +147,32 @@ export async function setSiteManager(siteId: string, userId: string, add: boolea
   await loadOrg();
 }
 
-/** Set the full manager and employee lists of a site in one go (used by the site editor). */
+/**
+ * Set the full employee and manager lists of an existing site in one go (used by the site editor; a new site gets them in
+ * its create call). Employees go first, so a manager the server refuses (see `managerRefusal`) still leaves the staff
+ * saved; the organisation is re-read either way.
+ */
 export async function setSiteMembers(siteId: string, members: { managerIds?: string[]; employeeNos?: string[] }): Promise<void> {
-  if (members.managerIds) await api.put(`/sites/${siteId}/managers`, { ids: members.managerIds });
-  if (members.employeeNos) await api.put(`/sites/${siteId}/employees`, { ids: members.employeeNos.map(uuidOf) });
+  try {
+    if (members.employeeNos) await api.put(`/sites/${siteId}/employees`, { ids: members.employeeNos.map(uuidOf) });
+    if (members.managerIds) await api.put(`/sites/${siteId}/managers`, { ids: members.managerIds });
+  } catch (e) {
+    await loadOrg().catch(() => undefined);
+    throw e;
+  }
   await loadOrg();
+}
+
+/**
+ * Why the server refused a new site manager, if it did: `otherRole` (409 `HAS_OTHER_ROLE`: they hold another dashboard
+ * role, to change in Users & roles first) or `escalation` (403 `PRIVILEGE_ESCALATION`: they would get powers the caller
+ * lacks). `userId` is the refused person, when the error names one.
+ */
+export function managerRefusal(e: unknown): { kind: "otherRole" | "escalation"; userId?: string } | null {
+  if (!(e instanceof ApiError)) return null;
+  const kind = e.code === "HAS_OTHER_ROLE" ? "otherRole" : e.code === "PRIVILEGE_ESCALATION" ? "escalation" : null;
+  if (!kind) return null;
+  return { kind, userId: typeof e.extra.user_id === "string" ? e.extra.user_id : undefined };
 }
 
 /** Employee number ("E-001") for an API employee id, when known. */
@@ -279,8 +301,9 @@ export async function loadOrg(): Promise<void> {
 
 export function installOrgRemotes(): void {
   sitesRemote.current = {
-    async createSite(input) {
-      const body = { ...siteBody(input), employee_ids: [] as string[], manager_ids: [] as string[] };
+    async createSite(input, employeeNos) {
+      // Managers and staff go in the create itself: the server applies the manager rules in the same transaction.
+      const body = { ...siteBody(input), employee_ids: employeeNos.map(uuidOf), manager_ids: input.managerIds };
       const created = await api.post<ApiSite>("/sites", body);
       rememberSites([created]);
       return toSite(created);

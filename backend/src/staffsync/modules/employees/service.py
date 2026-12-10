@@ -214,9 +214,14 @@ async def send_invite(ctx: RequestContext, emp: Employee, user: User | None = No
 
 async def resend_invite(ctx: RequestContext, emp: Employee) -> None:
     """Send the sign-in details again. Someone who has not set a password of their own yet gets a fresh temporary one
-    (the earlier one stops working); anyone else just gets the plain invitation."""
+    (the earlier one stops working); anyone else just gets the plain invitation. An employee who has signed in and
+    chosen their own password is already set up, and a deactivated one must be reactivated first."""
+    if emp.status == "deactivated":
+        raise Conflict("Reactivate the employee first", code="EMPLOYEE_DEACTIVATED")
     user = await ctx.session.get(User, emp.user_id)
     assert user is not None
+    if emp.status == "active" and not user.must_change_password:
+        raise Conflict("Employee already active", code="ALREADY_ACTIVE")
     temporary = None
     if user.must_change_password or (user.password_hash is None and user.last_login_at is None):
         temporary = new_temporary_password()

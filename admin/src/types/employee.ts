@@ -9,6 +9,8 @@ export type Contract = "cdi" | "cdd" | "interim" | "intern" | "part";
 export interface Employee {
   /** "E-1042" */
   id: string;
+  /** The employee's user account; it is what makes them selectable as a site manager. */
+  userId?: string;
   name: string;
   branchId: string;
   /** Assigned sites; the first one is the default site. */

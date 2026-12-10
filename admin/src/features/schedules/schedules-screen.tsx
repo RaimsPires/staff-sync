@@ -12,7 +12,6 @@ import { useLeave } from "@/store/leave";
 import { useSchedule } from "@/store/schedule";
 import { useAccess } from "@/store/use-access";
 import { dragState } from "./drag-state";
-import { PublishConflictsDialog } from "./publish-conflicts-dialog";
 import { PublishDialog } from "./publish-dialog";
 import { ScheduleModal } from "./schedule-modal";
 import { ShiftDialog, draftOf, newDraft, type ShiftDraft } from "./shift-dialog";
@@ -412,8 +411,7 @@ export function SchedulesScreen() {
           toast(`${t(mode === "draft" ? "toasts.draftSaved" : "toasts.published")} · ${t("toasts.shifts", { count })}${notify ? ` · ${t("toasts.notified")}` : ""}`);
         }}
       />
-      <PublishConflictsDialog />
-      <PublishDialog summary={publishSummary} onClose={() => setPublishing(false)} onConfirm={(notify) => { const n = publishSummary?.employees ?? 0; publish(); setPublishing(false); toast(`${t("toasts.schedulePublished")}${notify ? ` · ${t("toasts.employeesNotified", { count: n })}` : ""}`); }} />
+      <PublishDialog summary={publishSummary} onClose={() => setPublishing(false)} onConfirm={(notify) => { const n = publishSummary?.employees ?? 0; setPublishing(false); void publish(notify).then((ok) => { if (ok) toast(`${t("toasts.schedulePublished")}${notify ? ` · ${t("toasts.employeesNotified", { count: n })}` : ""}`); }); }} />
     </div>
   );
 }

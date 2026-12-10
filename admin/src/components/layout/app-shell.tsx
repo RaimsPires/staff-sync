@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
+import { PublishConflictsDialog } from "@/features/schedules/publish-conflicts-dialog";
 import { useRoleText } from "@/features/users/model";
 import { usePreview } from "@/store/preview";
 import { useAccess } from "@/store/use-access";
@@ -30,6 +31,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
         <main className="flex-1 px-[18px] pb-10 pt-5 lg:px-7 lg:pb-12 lg:pt-6"><div key={pathname} className="animate-rise">{children}</div></main>
       </div>
+      {/* Any publish (planner, new-schedule form, employee profile) can be refused over conflicts: one dialog for all of them. */}
+      <PublishConflictsDialog />
     </div>
   );
 }

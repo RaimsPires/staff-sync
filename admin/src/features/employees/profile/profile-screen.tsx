@@ -81,8 +81,8 @@ function Profile({ id }: { id: string }) {
   };
   const resendInvite = async () => {
     try {
-      await inviteEmployee(emp.id);
-      toast(t("toasts.invited", { name: emp.name }));
+      if ((await inviteEmployee(emp.id)) === "alreadyActive") toast(t("toasts.alreadyActive", { name: emp.name }), "bad");
+      else toast(t("toasts.invited", { name: emp.name }));
     } catch (e) {
       toast(e instanceof Error ? e.message : t("toasts.failed"), "bad");
     }
@@ -125,7 +125,7 @@ function Profile({ id }: { id: string }) {
                     <button disabled={locked} onClick={() => { close(); setEditing(true); }} className={cn(item, "text-text disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.edit")}</button>
                     {emp.app === "installed" && <button onClick={() => { close(); setTab("device"); }} className={cn(item, "text-text")}>{t("menu.resetDevice")}</button>}
                     {emp.app === "none" && <button onClick={() => { close(); void newBadge(); }} className={cn(item, "text-text")}>{t("menu.badge")}</button>}
-                    {emp.app === "invited" && <button onClick={() => { close(); void resendInvite(); }} className={cn(item, "text-text")}>{t("menu.resendInvite")}</button>}
+                    {emp.app === "invited" && emp.status === "invited" && <button onClick={() => { close(); void resendInvite(); }} className={cn(item, "text-text")}>{t("menu.resendInvite")}</button>}
                     {emp.status === "deactivated"
                       ? <button disabled={locked} onClick={() => { close(); reactivate(); }} className={cn(item, "text-ok disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.reactivate")}</button>
                       : <button disabled={locked} onClick={() => { close(); setDeactivating(true); }} className={cn(item, "text-bad disabled:cursor-not-allowed disabled:opacity-50")}>{t("menu.deactivate")}</button>}
@@ -152,7 +152,7 @@ function Profile({ id }: { id: string }) {
         <ScheduleTab
           emp={emp}
           schedules={personal.value}
-          onSave={async (draft) => { await saveSchedule(emp.id, draft); personal.reload(); }}
+          onSave={async (draft) => { const saved = await saveSchedule(emp.id, draft); personal.reload(); return saved; }}
           onRemove={async (sch) => { await removeSchedule(sch.uuid); personal.reload(); }}
         />
       )}

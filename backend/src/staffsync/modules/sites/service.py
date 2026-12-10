@@ -21,7 +21,9 @@ from staffsync.modules.employees.models import Employee, EmployeeSite
 from staffsync.modules.sites import geo_queries as geo
 from staffsync.modules.sites.models import Site, SiteManager
 from staffsync.modules.sites.schemas import CircleIn, SiteCreate, SiteNearby, SiteRead, SiteUpdate
-from staffsync.modules.users_roles.models import Role, UserRole
+from staffsync.modules.users_roles.catalog import SITE_MANAGER
+from staffsync.modules.users_roles.models import Role, RolePermission, UserRole
+from staffsync.modules.users_roles.service import _cannot_exceed
 
 
 class SiteRepository(TenantRepository[Site]):
@@ -59,37 +61,74 @@ async def _check_branch(ctx: RequestContext, branch_id: UUID) -> Branch:
     return branch
 
 
-async def set_managers(ctx: RequestContext, site: Site, user_ids: list[UUID]) -> None:
+async def set_managers(ctx: RequestContext, site: Site, user_ids: list[UUID]) -> bool:
+    """Replace the site's managers -> whether the list changed. Only a change is checked: saving an unchanged list never
+    refuses, so an Owner already managing the site stays when a branch admin saves it. Every check runs before anything is written."""
     existing = (await ctx.session.exec(select(SiteManager).where(SiteManager.site_id == site.id))).all()
     previous = {m.user_id for m in existing}
-    for m in existing:
-        await ctx.session.delete(m)
-    await ctx.session.flush()
     wanted = list(dict.fromkeys(user_ids))
-    for uid in wanted:
-        user = await ctx.session.get(User, uid)
-        if user is None:
-            raise ValidationFailed("Unknown manager")
-        ctx.session.add(SiteManager(company_id=ctx.company_id, site_id=site.id, user_id=uid))
-    await _sync_manager_role(ctx, site, added=wanted, removed=[u for u in previous if u not in wanted])
-
-
-async def _sync_manager_role(ctx: RequestContext, site: Site, *, added: list[UUID], removed: list[UUID]) -> None:
-    """Managing a site grants the site-manager role scoped to it (what the phone's manager tabs need); unassigning takes it back."""
+    keep = set(wanted)
+    added = [u for u in wanted if u not in previous]
+    removed = [m for m in existing if m.user_id not in keep]
+    if not added and not removed:
+        return False
+    _cannot_exceed(ctx, SITE_MANAGER)
     role = (await ctx.session.exec(select(Role).where(Role.company_id == ctx.company_id, Role.key == "site_manager"))).first()
+    plans = {uid: await _manager_plan(ctx, site, uid, role) for uid in added}
+    for m in removed:
+        await ctx.session.delete(m)
+    for uid in added:
+        ctx.session.add(SiteManager(company_id=ctx.company_id, site_id=site.id, user_id=uid))
+    await _sync_manager_role(ctx, site, role, plans=plans, removed=[m.user_id for m in removed])
+    return True
+
+
+def _scope_covers(rows: list[UserRole], site: Site) -> bool:
+    """Whether the user's existing roles already reach this site, so a SiteManager link widens nothing."""
+    for r in rows:
+        if r.scope_type == "company" or (r.scope_type == "branches" and site.branch_id in r.scope_ids) or (r.scope_type == "sites" and site.id in r.scope_ids):
+            return True
+    return False
+
+
+async def _manager_plan(ctx: RequestContext, site: Site, uid: UUID, role: Role | None) -> tuple[str, UserRole | None]:
+    """How a newly added manager gets the site-manager powers -> ("extend", their site-manager role) | ("link", None) | ("grant", None).
+    Roles merge into one permission set over one combined scope, so a person whose roles lack those powers but who holds
+    another role is refused: giving them a second role would leak site-manager powers across that other role's scope."""
+    rows = (await ctx.session.exec(select(UserRole).where(UserRole.company_id == ctx.company_id, UserRole.user_id == uid))).all()
+    if not rows:
+        employee = (await ctx.session.exec(select(Employee.id).where(Employee.company_id == ctx.company_id, Employee.user_id == uid, Employee.status != "deactivated"))).first()
+        if employee is None:
+            raise ValidationFailed("Unknown manager")
+        return "grant", None
+    perms = set((await ctx.session.exec(select(RolePermission.permission).where(RolePermission.role_id.in_([r.role_id for r in rows])))).all())  # type: ignore[attr-defined]
+    mine = next((r for r in rows if role is not None and r.role_id == role.id), None)
+    if mine is None and not {p.value for p in SITE_MANAGER} <= perms:
+        raise Conflict("They already have another role; change it in Users & roles first", code="HAS_OTHER_ROLE", user_id=str(uid))
+    # A SiteManager link puts the site in their scope for ALL their merged permissions: a caller may only
+    # widen someone onto a new site with powers the caller holds too.
+    if not _scope_covers(rows, site):
+        _cannot_exceed(ctx, perms)
+    return ("extend", mine) if mine is not None else ("link", None)
+
+
+async def _sync_manager_role(ctx: RequestContext, site: Site, role: Role | None, *, plans: dict[UUID, tuple[str, UserRole | None]], removed: list[UUID]) -> None:
+    """Managing a site grants the site-manager role scoped to it (what the phone's manager tabs need), or extends its scope;
+    people whose roles already hold those powers get the link only. Unassigning takes the site back out of the role. Only a
+    site-scoped site-manager role is extended or shrunk: one scoped to the company or to branches already reaches the site
+    and is left alone (link only)."""
     if role is None:
         return
-    for uid in added:
-        rows = (await ctx.session.exec(select(UserRole).where(UserRole.company_id == ctx.company_id, UserRole.user_id == uid))).all()
-        mine = next((r for r in rows if r.role_id == role.id), None)
-        if mine is not None:
-            if site.id not in mine.scope_ids:
-                mine.scope_ids = [*mine.scope_ids, site.id]
-                ctx.session.add(mine)
-        elif not rows:  # never downgrade someone who already has another role
+    for uid, (how, mine) in plans.items():
+        if how == "extend" and mine is not None and mine.scope_type == "sites" and site.id not in mine.scope_ids:
+            mine.scope_ids = [*mine.scope_ids, site.id]
+            ctx.session.add(mine)
+        elif how == "grant":
             ctx.session.add(UserRole(company_id=ctx.company_id, user_id=uid, role_id=role.id, scope_type="sites", scope_ids=[site.id]))
     for uid in removed:
         for r in (await ctx.session.exec(select(UserRole).where(UserRole.company_id == ctx.company_id, UserRole.user_id == uid, UserRole.role_id == role.id))).all():
+            if r.scope_type != "sites":
+                continue
             left = [i for i in r.scope_ids if i != site.id]
             if left:
                 r.scope_ids = left
