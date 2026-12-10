@@ -7,7 +7,7 @@ Details and evidence: `docs/production-readiness/` (audit) and `INTEGRATION-STAT
 
 **Speed rule:** for a screen or button that shows fake data or does nothing, *hide it in production* now and build it after launch. "Wire or hide" below means: wire it if the API already supports it, otherwise hide it.
 
-Last updated: 2026-12-10 (admin demo data and fake controls removed on `feat/admin-no-demo-data`, browser check pending; post-launch items added)
+Last updated: 2026-12-10 (public terms/privacy/status pages, site staff and manager guard, and three 1b items closed on `feat/legal-status-and-1b`, browser check pending; legal and deploy follow-ups added)
 
 ## Step 0: needs you (start these now, they run in parallel with my work)
 
@@ -18,7 +18,11 @@ Last updated: 2026-12-10 (admin demo data and fake controls removed on `feat/adm
 - [ ] Decide on `xlsx` in the admin: SheetJS tarball, switch to exceljs, or accept the risk
 - [ ] Decide on billing at launch: give Stripe keys and prices, or launch without paid plans (then the billing screens get hidden)
 - [ ] Decide on single sign-on at launch: configure Google/Microsoft, or hide the SSO buttons
-- [ ] Give the real Terms, Privacy and Status URLs: they are `href="#"` today on the sign-in, sign-up and invite screens
+- [x] Give the real Terms, Privacy and Status URLs: built (draft) at `/terms`, `/privacy` and `/status` (en and fr, placeholders), linked from sign-in, invite and sign-up; mobile settings and login link to `/terms` and `/privacy` (13b7017, d31201e, 3213e68) (browser check pending)
+- [ ] Have a lawyer review /terms and /privacy and fill [Company legal name], [Registered address], [privacy contact email] and the sub-processors. Also review: the "agree to the Privacy Policy" wording (under GDPR you acknowledge a privacy notice, you don't agree to it); the firm commitments in the text (advance notice of sub-processor changes, advance notice of maintenance, a one-month reply); the governing law and courts placeholders; the Cameroon law citation
+- [ ] Set PUBLIC_API_URL in prod (local-storage file links use it)
+- [ ] Set EXPO_PUBLIC_WEB_URL for mobile builds
+- [ ] Add the dashboard origin to CORS_ORIGINS in prod. The public /status page calls /health/ready from the browser, and without it shows "Couldn't reach StaffSync"
 
 ## Step 1: no fake data, no lost data (P0, I can do all of this)
 
@@ -38,14 +42,14 @@ Customers must never see demo data, and nothing they type may be silently lost.
 ### 1b. Buttons that pretend to work (wire or hide)
 
 - [ ] Approving a non-flagged record does nothing on the server; add backend support or remove the action
-- [ ] Dashboard attention panel actions (clear flag, close missing check-out, remind, notify uncovered) change local state only
+- [x] Dashboard attention panel actions (clear flag, close missing check-out, remind, notify uncovered) change local state only: buttons are gated by the permissions the server checks, and toasts say what happened ("No one to remind", "No managers on this site to notify", "Accept check-in") (bb26aee) (browser check pending)
 - [x] Live board "remind" bulk action is a toast; row "call" shows a made-up number: "remind" calls `POST /attendance/remind`; "call" removed (daa68d1) (browser check pending)
 - [x] Alert call/message buttons are toasts: removed (daa68d1) (browser check pending)
 - [x] Other toast-only controls removed: audit "open target", employee call/message/email, settings logo and profile photo upload, SSO "Test connection", sign-in "notify admin", invite decline/report/new-link, onboarding "save and continue later", SSO sign-up and logo picker, help menu, "book a call", "contact sales", setup-call link, add-record evidence upload, attendance saved views, branch-admin picker (daa68d1, 2a06af3, 888b31e) (browser check pending)
-- [ ] "Resend invitation" is only a toast (no endpoint)
+- [x] "Resend invitation" is only a toast (no endpoint): already real end to end, `POST /users/{id}/resend-invite`, test `test_resending_an_invitation_replaces_the_old_link` (27f438a)
 - [ ] "Notify the employee" switch in the leave drawer is not sent
 - [ ] Sign-up wizard team-step CSV import imports nothing
-- [ ] Leave attachment viewer is a mock (no admin download endpoint)
+- [x] Leave attachment viewer is a mock (no admin download endpoint): the drawer lists real download links, shows an error when they fail and refreshes them every 4 min (bb26aee) (browser check pending)
 
 ### 1c. Edits that are silently lost or saved wrong
 
@@ -58,10 +62,16 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Creating/editing leave types and allowances in Settings is still local
 - [ ] A custom role's scope is not saved
 - [ ] Revoking removes the person's roles, so they vanish and "Restore" cannot work
-- [ ] Custom role with "manage sites" but not "view employees": saving a site in the site editor sends an empty employee list and wipes that site's assignments (`site-editor.tsx` + `PUT /sites/{id}/employees`). No built-in role is affected; fix before custom roles ship
+- [x] Custom role with "manage sites" but not "view employees": saving a site in the site editor sends an empty employee list and wipes that site's assignments (`site-editor.tsx` + `PUT /sites/{id}/employees`). No built-in role is affected; fix before custom roles ship: `PUT /sites/{id}/employees` needs `employees.view`, `PUT /sites/{id}/managers` needs `users.manage`, branch-scoped callers keep other branches' site links; the site editor hides and never sends lists it can't load, and maps staff by employee id. Tests in `backend/tests/test_site_members.py` (481643f, 479c60e, ab8def1) (browser check pending)
 - [ ] Site edits, saved-report create and leave decisions still reload with a plain loader after a successful write: a failed reload reports the save as failed, and retrying a saved-report create makes a duplicate. Route the reloads through `track(...)` like users/settings/leave types (d94edbf)
 - [ ] Custom role with "manage settings" but not "manage billing": Plans shows "Editing is off until this data loads" forever (buttons are correctly disabled; the message is wrong)
 - [ ] `loadBalances`, `loadLeaveDetail` and chat `loadConversations` don't drop results that land after a company switch (small impact; the other loaders do since d94edbf)
+- [ ] `POST /employees/{id}/invite` re-sends to already-active employees (no state check)
+- [ ] The branch_admin system role can no longer set site managers (`PUT /sites/{id}/managers` now needs `users.manage`)
+- [ ] A branch-scoped user who unticks another branch's employee in the site editor gets a silent no-op
+- [ ] Mobile legal links swallow `openURL` failures
+- [ ] The root layout sends the `Legal` message namespace to every client page (~5–6 KB gz). Omit `Legal.terms`/`Legal.privacy` from the provider
+- [ ] The Missing check-out card shows no buttons for viewers without `attendance.edit`
 
 ### 1d. Wrong business results
 
@@ -96,6 +106,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 
 - [ ] Justify or remove the mobile calendar permission
 - [ ] iOS privacy manifest, Play data-safety answers, privacy policy, data-retention doc, store assets
+- [ ] Store privacy-policy URL = <dashboard>/privacy
 - [ ] iOS App Attest, or a written risk acceptance
 
 **Launch here.** Everything below can follow after the first customers.
