@@ -208,7 +208,8 @@ async def _apply_approved_leave(ctx: RequestContext, s: Schedule) -> None:
     if not leaves:
         return
     tz = await site_tz(ctx, s.site_id)
-    shifts = (await ctx.session.exec(select(Shift).where(Shift.schedule_id == s.id, Shift.status == "scheduled", Shift.employee_id.in_(emps)))).all()  # type: ignore[attr-defined]
+    since = datetime.now(UTC) - timedelta(days=1)  # same window as regenerate: past shifts are never rewritten
+    shifts = (await ctx.session.exec(select(Shift).where(Shift.schedule_id == s.id, Shift.status == "scheduled", Shift.employee_id.in_(emps), Shift.starts_at >= since))).all()  # type: ignore[attr-defined]
     for sh in shifts:
         day = sh.starts_at.astimezone(tz).date()
         if any(lv.employee_id == sh.employee_id and lv.start_date <= day <= lv.end_date for lv in leaves):
