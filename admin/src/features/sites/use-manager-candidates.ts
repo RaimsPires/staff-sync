@@ -16,9 +16,10 @@ export interface ManagerCandidate {
 
 /**
  * Who the signed-in user may pick as a site manager. `allowed`: they may set managers at all (`canSetSiteManagers`).
- * `ready`: the list they pick from has loaded. People who can read users pick from the users list (the "users" load: it
- * comes after "org" and can fail on its own); the others, e.g. branch admins, pick from the employees they can see (the
- * "org" load).
+ * `ready`: the lists they pick from have loaded. Everyone picks from the employees they can see that have an account (the
+ * "org" load); people who can read users also get the active users (the "users" load: it comes after "org" and can fail
+ * on its own), since `/users` lists only people with a dashboard role and would leave plain employees out. One entry per
+ * user id; the users entry wins when both exist.
  */
 export function useManagerCandidates(): { allowed: boolean; ready: boolean; candidates: ManagerCandidate[] } {
   const perms = useAuth((s) => s.me?.permissions ?? NO_PERMS);
@@ -28,14 +29,15 @@ export function useManagerCandidates(): { allowed: boolean; ready: boolean; cand
   const orgLoaded = useLoaded("org");
   const allowed = canSetSiteManagers(perms);
   const fromUsers = canLoadUsers(perms);
-  const candidates = useMemo<ManagerCandidate[]>(
-    () =>
-      fromUsers
-        ? users.filter((u) => u.status === "active").map((u) => ({ id: u.id, name: u.name }))
-        : employees.filter((e) => e.userId && e.status !== "deactivated").map((e) => ({ id: e.userId as string, name: e.name })),
-    [fromUsers, users, employees],
-  );
-  return { allowed, ready: allowed && (fromUsers ? usersLoaded : orgLoaded), candidates };
+  const candidates = useMemo<ManagerCandidate[]>(() => {
+    const byId = new Map<string, ManagerCandidate>();
+    if (fromUsers) for (const u of users) if (u.status === "active") byId.set(u.id, { id: u.id, name: u.name });
+    for (const e of employees) {
+      if (e.userId && e.status !== "deactivated" && !byId.has(e.userId)) byId.set(e.userId, { id: e.userId, name: e.name });
+    }
+    return [...byId.values()];
+  }, [fromUsers, users, employees]);
+  return { allowed, ready: allowed && orgLoaded && (!fromUsers || usersLoaded), candidates };
 }
 
 /** Display name for a manager's user id: the site's own manager list first (it names people outside the picker), then the candidates. */

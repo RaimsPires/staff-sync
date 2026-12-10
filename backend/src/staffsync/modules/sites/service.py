@@ -61,9 +61,9 @@ async def _check_branch(ctx: RequestContext, branch_id: UUID) -> Branch:
     return branch
 
 
-async def set_managers(ctx: RequestContext, site: Site, user_ids: list[UUID]) -> None:
-    """Replace the site's managers. Only a change is checked: saving an unchanged list never refuses, so an Owner already
-    managing the site stays when a branch admin saves it. Every check runs before anything is written."""
+async def set_managers(ctx: RequestContext, site: Site, user_ids: list[UUID]) -> bool:
+    """Replace the site's managers -> whether the list changed. Only a change is checked: saving an unchanged list never
+    refuses, so an Owner already managing the site stays when a branch admin saves it. Every check runs before anything is written."""
     existing = (await ctx.session.exec(select(SiteManager).where(SiteManager.site_id == site.id))).all()
     previous = {m.user_id for m in existing}
     wanted = list(dict.fromkeys(user_ids))
@@ -71,7 +71,7 @@ async def set_managers(ctx: RequestContext, site: Site, user_ids: list[UUID]) ->
     added = [u for u in wanted if u not in previous]
     removed = [m for m in existing if m.user_id not in keep]
     if not added and not removed:
-        return
+        return False
     _cannot_exceed(ctx, SITE_MANAGER)
     role = (await ctx.session.exec(select(Role).where(Role.company_id == ctx.company_id, Role.key == "site_manager"))).first()
     plans = {uid: await _manager_plan(ctx, site, uid, role) for uid in added}
@@ -80,6 +80,7 @@ async def set_managers(ctx: RequestContext, site: Site, user_ids: list[UUID]) ->
     for uid in added:
         ctx.session.add(SiteManager(company_id=ctx.company_id, site_id=site.id, user_id=uid))
     await _sync_manager_role(ctx, site, role, plans=plans, removed=[m.user_id for m in removed])
+    return True
 
 
 def _scope_covers(rows: list[UserRole], site: Site) -> bool:
@@ -113,17 +114,21 @@ async def _manager_plan(ctx: RequestContext, site: Site, uid: UUID, role: Role |
 
 async def _sync_manager_role(ctx: RequestContext, site: Site, role: Role | None, *, plans: dict[UUID, tuple[str, UserRole | None]], removed: list[UUID]) -> None:
     """Managing a site grants the site-manager role scoped to it (what the phone's manager tabs need), or extends its scope;
-    people whose roles already hold those powers get the link only. Unassigning takes the site back out of the role."""
+    people whose roles already hold those powers get the link only. Unassigning takes the site back out of the role. Only a
+    site-scoped site-manager role is extended or shrunk: one scoped to the company or to branches already reaches the site
+    and is left alone (link only)."""
     if role is None:
         return
     for uid, (how, mine) in plans.items():
-        if how == "extend" and mine is not None and site.id not in mine.scope_ids:
+        if how == "extend" and mine is not None and mine.scope_type == "sites" and site.id not in mine.scope_ids:
             mine.scope_ids = [*mine.scope_ids, site.id]
             ctx.session.add(mine)
         elif how == "grant":
             ctx.session.add(UserRole(company_id=ctx.company_id, user_id=uid, role_id=role.id, scope_type="sites", scope_ids=[site.id]))
     for uid in removed:
         for r in (await ctx.session.exec(select(UserRole).where(UserRole.company_id == ctx.company_id, UserRole.user_id == uid, UserRole.role_id == role.id))).all():
+            if r.scope_type != "sites":
+                continue
             left = [i for i in r.scope_ids if i != site.id]
             if left:
                 r.scope_ids = left
