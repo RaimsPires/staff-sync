@@ -1,5 +1,6 @@
 import { api, ApiError } from "@/lib/api";
 import { markSignedIn, markSignedOut } from "@/lib/auth-cookie";
+import { canLoadUsers } from "@/lib/permissions";
 import { clearDemoData, installOrgRemotes, loadOrg } from "@/services/org";
 import { installLeaveRemote, loadLeave, loadLeaveTypes } from "@/services/leave";
 import { loadBilling } from "@/services/billing";
@@ -79,7 +80,7 @@ export async function loadMe(): Promise<Me> {
     installReportsRemote();
     if (me.permissions.includes("reports.view")) await track("reports", loadSavedReports);
     installUsersRemote();
-    if (me.permissions.includes("users.manage") || me.permissions.includes("roles.manage")) await track("users", loadUsers);
+    if (canLoadUsers(me.permissions)) await track("users", loadUsers);
   }
   return me;
 }

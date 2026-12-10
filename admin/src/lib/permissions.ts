@@ -30,6 +30,12 @@ export const ROLE_SITE = "pd";
 
 export const permissionsFor = (role: Role): Permissions => BY_ROLE[role];
 
+/**
+ * Whether `/me`'s permission list lets the user read users and roles. `loadMe` skips the users loader otherwise, so
+ * forms must not wait for it.
+ */
+export const canLoadUsers = (perms: string[]): boolean => perms.includes("users.manage") || perms.includes("roles.manage");
+
 /** Whether a role may open a page. The profile page is always allowed. */
 export function canAccess(p: Permissions, page: AdminPage): boolean {
   switch (page) {

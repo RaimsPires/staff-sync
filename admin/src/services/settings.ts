@@ -1,5 +1,6 @@
-import { api } from "@/lib/api";
+import { api, unlessForbidden } from "@/lib/api";
 import { loadLeaveTypes } from "@/services/leave";
+import { track } from "@/store/load-errors";
 import { settingsRemote, useSettings } from "@/store/settings";
 import type { ApiKey, LeaveTypeDef, NotifEvent, NotifRule, SettingsValues, Webhook } from "@/types/settings";
 
@@ -45,13 +46,15 @@ const fromRule = (r: NotifRule): ApiNotification => ({ channels: CHANNELS.filter
 
 /** Read the company's settings, API keys and webhooks into the settings store (the parts the user may see). */
 export async function loadSettings(): Promise<void> {
+  // A section the user may not read (403) stays as it is; any other failure fails the whole load, so the settings
+  // forms stay locked instead of unlocking over stale values.
   const [company, attendance, leave, notifications, keys, hooks] = await Promise.all([
     api.get<ApiCompany>("/company"),
-    api.get<ApiAttendance>("/settings/attendance").catch(() => null),
-    api.get<{ levels: number }>("/settings/leave-policy").catch(() => null),
-    api.get<Record<string, ApiNotification>>("/settings/notifications").catch(() => null),
-    api.get<{ id: string; name: string; prefix: string }[]>("/settings/api-keys").catch(() => null),
-    api.get<{ id: string; url: string; events: string[]; active: boolean }[]>("/webhooks").catch(() => null),
+    api.get<ApiAttendance>("/settings/attendance").catch(unlessForbidden),
+    api.get<{ levels: number }>("/settings/leave-policy").catch(unlessForbidden),
+    api.get<Record<string, ApiNotification>>("/settings/notifications").catch(unlessForbidden),
+    api.get<{ id: string; name: string; prefix: string }[]>("/settings/api-keys").catch(unlessForbidden),
+    api.get<{ id: string; url: string; events: string[]; active: boolean }[]>("/webhooks").catch(unlessForbidden),
   ]);
   const values: Partial<SettingsValues> = { name: company.name, tz: company.timezone, lang: company.locale === "fr" ? "fr" : "en" };
   if (attendance) {
@@ -73,6 +76,9 @@ export async function loadSettings(): Promise<void> {
 }
 
 // --- writing ------------------------------------------------------------------------------------------------
+
+/** Re-read the settings after a write. Never throws: a failed re-read shows in the load-error banner, not as a failed save. */
+const reloadSettings = () => track("settings", loadSettings);
 
 /** Send the changed UI settings to the sections that own them. */
 async function pushValues(p: Partial<SettingsValues>): Promise<void> {
@@ -123,7 +129,7 @@ export function installSettingsRemote(): void {
 
     async createKey(name) {
       const out = await api.post<{ key: string }>("/settings/api-keys", { name });
-      await loadSettings();
+      await reloadSettings();
       return out.key;
     },
     async revokeKey(id) {
@@ -134,7 +140,7 @@ export function installSettingsRemote(): void {
       const mapped = events.map((e) => WEBHOOK_EVENT[e]).filter(Boolean);
       if (!mapped.length) throw new Error("Pick at least one supported event");
       const out = await api.post<{ secret: string }>("/webhooks", { url, events: mapped, active: true });
-      await loadSettings();
+      await reloadSettings();
       return out.secret;
     },
     async toggleHook(id, on) {
@@ -144,6 +150,6 @@ export function installSettingsRemote(): void {
       await api.delete(`/webhooks/${id}`);
     },
 
-    reload: loadSettings,
+    reload: reloadSettings,
   };
 }

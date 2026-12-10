@@ -16,7 +16,10 @@ import { useToast } from "@/components/ui/toast";
 import { DEMO_MONTH, DEMO_YEAR } from "@/data/live";
 import { geofenceMetrics, offsetMeters } from "@/lib/geo";
 import { formatTime, parseTime } from "@/lib/time";
+import { canLoadUsers } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/store/auth";
+import { useLoaded } from "@/store/load-errors";
 import { useAccess } from "@/store/use-access";
 import { useSites } from "@/store/sites";
 import type { ManagedSite } from "@/types/site";
@@ -334,8 +337,11 @@ function ManagersTab({ site }: { site: ManagedSite }) {
   const users = useUsers((st) => st.users);
   const [pick, setPick] = useState("");
   const orgLocked = useLocked("org");
-  const usersLocked = useLocked("users");
-  // Managers are site data picked from the users list: both must have loaded.
+  const usersLoaded = useLoaded("users");
+  const permissions = useAuth((st) => st.me?.permissions);
+  // Managers are site data picked from the users list: both must have loaded. Users count only when this user may
+  // load them (`loadMe` skips the loader otherwise, so it would never arrive).
+  const usersLocked = !!permissions && canLoadUsers(permissions) && !usersLoaded;
   const locked = orgLocked || usersLocked;
   const list = site.managers.map((n) => ({ name: n, id: users.find((u) => u.name === n)?.id, phone: n === site.managers[0] ? site.phone || "—" : "—" }));
   const pool = users.filter((u) => u.status === "active" && !site.managers.includes(u.name));
