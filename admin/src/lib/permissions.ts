@@ -1,4 +1,4 @@
-import type { AdminPage, Identity, Permissions, Role, Scope } from "@/types/auth";
+import type { AdminPage, Permissions, Role, Scope } from "@/types/auth";
 
 const NONE: Permissions = {
   admin: false, edit: false, behalf: false, review: false, approve: false, recommend: false,
@@ -11,22 +11,10 @@ const BY_ROLE: Record<Role, Permissions> = {
   site: { ...NONE, behalf: true, recommend: true },
 };
 
-export const DEFAULT_SCOPE: Record<Role, Scope> = {
+/** The admin's default scope. Branch and site defaults come from the grant (see `defaultScope` in `lib/scope.ts`). */
+export const DEFAULT_SCOPE: { admin: Scope } = {
   admin: { kind: "company" },
-  branch: { kind: "branch", id: "pn" },
-  site: { kind: "site", id: "pd" },
 };
-
-/** Who the demo roles sign in as. */
-export const IDENTITY: Record<Role, Identity> = {
-  admin: { name: "Claire Vasseur", email: "claire@batiplus.fr" },
-  branch: { name: "Marc Olivier", email: "marc.olivier@batiplus.fr" },
-  site: { name: "Nadia Koné", email: "nadia.kone@batiplus.fr" },
-};
-
-/** The branch a branch manager runs and the site a site manager is assigned to in the demo. */
-export const ROLE_BRANCH = "pn";
-export const ROLE_SITE = "pd";
 
 export const permissionsFor = (role: Role): Permissions => BY_ROLE[role];
 

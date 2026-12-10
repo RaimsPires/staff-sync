@@ -9,6 +9,9 @@ export interface Scope {
   id?: string;
 }
 
+/** The branches and sites `/me` grants a branch or site manager. Empty for an admin, who sees everything. */
+export type Grant = { branchIds: string[]; siteIds: string[] };
+
 export interface Permissions {
   /** Super admin: everything, including billing and roles. */
   admin: boolean;

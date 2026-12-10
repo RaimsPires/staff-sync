@@ -1,6 +1,7 @@
 import { api, ApiError } from "@/lib/api";
 import { markSignedIn, markSignedOut } from "@/lib/auth-cookie";
 import { canLoadUsers } from "@/lib/permissions";
+import { defaultScope } from "@/lib/scope";
 import { clearDemoData, installOrgRemotes, loadOrg } from "@/services/org";
 import { installLeaveRemote, loadLeave, loadLeaveTypes } from "@/services/leave";
 import { loadBilling } from "@/services/billing";
@@ -12,7 +13,7 @@ import { installUsersRemote, loadUsers } from "@/services/users";
 import { useAuth, type CompanyBrief, type Me } from "@/store/auth";
 import { track, useLoadErrors } from "@/store/load-errors";
 import { useSession } from "@/store/session";
-import type { Role, Scope } from "@/types/auth";
+import type { Grant, Role, Scope } from "@/types/auth";
 
 /** "change": the password was given to them (a temporary one), so they must choose their own before anything else. */
 export type AuthResult = "ok" | "wrong" | "deactivated" | "locked" | "unverified" | "mfa" | "change" | "offline";
@@ -51,10 +52,11 @@ export async function authenticate(email: string, password: string): Promise<Aut
 }
 
 /** Role and data scope the UI uses, derived from what the backend says the user may reach. */
-export function accessFromMe(me: Me): { role: Role; scope: Scope } {
-  if (me.scope.all) return { role: "admin", scope: { kind: "company" } };
-  if (me.scope.branch_ids?.length) return { role: "branch", scope: { kind: "branch", id: me.scope.branch_ids[0] } };
-  return { role: "site", scope: { kind: "site", id: me.scope.site_ids?.[0] } };
+export function accessFromMe(me: Me): { role: Role; scope: Scope; grant: Grant } {
+  const grant: Grant = { branchIds: me.scope.branch_ids ?? [], siteIds: me.scope.site_ids ?? [] };
+  if (me.scope.all) return { role: "admin", scope: defaultScope("admin", grant), grant };
+  const role: Role = grant.branchIds.length ? "branch" : "site";
+  return { role, scope: defaultScope(role, grant), grant };
 }
 
 /** Fetch `/me` and apply it to the stores. */
@@ -62,8 +64,8 @@ export async function loadMe(): Promise<Me> {
   const me = await api.get<Me>("/me");
   useAuth.getState().setMe(me);
   if (me.company_id) {
-    const { role, scope } = accessFromMe(me);
-    useSession.getState().hydrate(role, scope);
+    const { role, scope, grant } = accessFromMe(me);
+    useSession.getState().hydrate(role, scope, grant);
     installOrgRemotes();
     clearDemoData();
     await track("org", loadOrg);
