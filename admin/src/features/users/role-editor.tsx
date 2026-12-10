@@ -6,18 +6,16 @@ import { useEffect, useMemo, useState } from "react";
 import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useOrg } from "@/lib/org";
-import { ALL_PERMISSIONS, CAN_KEYS, CANT_KEYS, MODULES, NAV_RULES, PERM_ACTIONS, ROLE_SCOPES, type ModuleKey } from "@/lib/access-catalog";
+import { ALL_PERMISSIONS, CAN_KEYS, CANT_KEYS, MODULES, NAV_RULES, PERM_ACTIONS, type ModuleKey } from "@/lib/access-catalog";
 import { cn } from "@/lib/utils";
 import { useUsers, usersOfRole } from "@/store/users";
-import type { AccessRole, RoleDraft, RoleScopeKey } from "@/types/users";
-import { useRoleText, useScopeOptions } from "./model";
+import type { AccessRole, RoleDraft } from "@/types/users";
+import { useRoleText } from "./model";
 
 export type EditorMode = "create" | "edit" | "duplicate" | "view";
 
 const section = "flex flex-col gap-3.5 rounded-xl border border-border bg-surface px-[18px] py-4 shadow-card";
-const signature = (d: Pick<RoleDraft, "name" | "desc" | "perms" | "scopeKey" | "scopeIds">) =>
-  JSON.stringify([d.name, d.desc, [...d.perms].sort(), d.scopeKey, [...d.scopeIds].sort()]);
+const signature = (d: Pick<RoleDraft, "name" | "desc" | "perms">) => JSON.stringify([d.name, d.desc, [...d.perms].sort()]);
 
 function Box({ state, size = 18, onClick, label, disabled }: { state: "on" | "some" | "off"; size?: number; onClick?: () => void; label: string; disabled?: boolean }) {
   return (
@@ -41,15 +39,12 @@ interface Props {
 }
 
 export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props) {
-  const org = useOrg();
   const t = useTranslations("Users.editor");
   const tMod = useTranslations("Users.modules");
   const tAct = useTranslations("Users.editor.actions");
-  const tScope = useTranslations("Users.scopes");
   const tNav = useTranslations("Users.editor.nav");
   const tCan = useTranslations("Users.editor.can");
   const roleText = useRoleText();
-  const scopeOptions = useScopeOptions();
   const { roles, users } = useUsers();
   const readOnly = mode === "view";
   const unloaded = useLocked("users");
@@ -61,8 +56,6 @@ export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props)
     name: role ? (mode === "duplicate" ? t("copyName", { name: roleText.name(role) }) : roleText.name(role)) : "",
     desc: role ? roleText.desc(role) : "",
     perms: role ? [...role.perms] : ["att.view"],
-    scopeKey: role?.scopeKey ?? "ownBranch",
-    scopeIds: role ? [...role.scopeIds] : [],
   }));
   // What "unchanged" means: nothing for a new role, the loaded values for an edit.
   const [base] = useState(() => (mode === "create" || mode === "duplicate" ? "" : signature(draft)));
@@ -104,16 +97,15 @@ export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props)
   };
 
   const errors = useMemo(() => {
-    const e: { name?: string; scope?: string; perms?: string } = {};
+    const e: { name?: string; perms?: string } = {};
     const name = draft.name.trim();
     if (!name) e.name = t("errors.nameRequired");
     else if (roles.some((r) => r.id !== draft.id && roleText.name(r).toLowerCase() === name.toLowerCase())) e.name = t("errors.nameTaken");
-    if ((draft.scopeKey === "branches" || draft.scopeKey === "sites") && draft.scopeIds.length === 0) e.scope = t(draft.scopeKey === "branches" ? "errors.pickBranch" : "errors.pickSite");
     if (draft.perms.length === 0) e.perms = t("errors.noPerms");
     return e;
   }, [draft, roles, roleText, t]);
   const shown = tried ? errors : {};
-  const firstError = shown.name ?? shown.scope ?? shown.perms;
+  const firstError = shown.name ?? shown.perms;
 
   const save = () => {
     if (unloaded) return;
@@ -122,19 +114,10 @@ export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props)
   };
   const tryCancel = () => (dirty ? setDiscard(true) : onCancel());
 
-  const isBranches = draft.scopeKey === "branches";
-  const showTree = isBranches || draft.scopeKey === "sites";
   const userCount = role && mode === "edit" ? usersOfRole(users, role.id) : 0;
   const total = MODULES.reduce((n, m) => n + m.actions.length, 0);
-  const allIds = isBranches ? org.branches.map((b) => b.id) : org.branches.flatMap((b) => b.siteIds);
-
-  const seeScope = (() => {
-    switch (draft.scopeKey) {
-      case "branches": return draft.scopeIds.length ? t("see.branches", { names: draft.scopeIds.map(scopeOptions.branchName).join(", ") }) : t("see.noBranch");
-      case "sites": return draft.scopeIds.length ? t("see.sites", { names: draft.scopeIds.map((id) => org.siteById(id).name).join(", ") }) : t("see.noSite");
-      default: return t(`see.${draft.scopeKey}`);
-    }
-  })();
+  // Built-in roles with a fixed reach say what it is; every other role takes its scope when it is given to someone.
+  const seeScope = role?.builtIn && (role.scopeKey === "company" || role.scopeKey === "self") ? t(`see.${role.scopeKey}`) : t("scopeOnAssign");
   const can = CAN_KEYS.filter((k) => has(k));
   const cant = [...CANT_KEYS.filter((k) => !has(k)).map((k) => k as string), ...(draft.perms.some((p) => p.endsWith(".delete")) ? [] : ["delete"])];
   const title = mode === "create" ? t("titles.create") : mode === "duplicate" ? t("titles.duplicate") : mode === "view" ? (role ? roleText.name(role) : "") : t("titles.edit");
@@ -175,55 +158,8 @@ export function RoleEditor({ role, mode, onSave, onCancel, onDuplicate }: Props)
           </section>
 
           <section className={cn(section, "gap-3")}>
-            <div><h3 className="m-0 text-[14.5px] font-semibold">{t("dataScope")}</h3><p className="mt-0.5 text-[12.5px] text-text-3">{t("dataScopeHint")}</p></div>
-            <fieldset disabled={locked} className="m-0 grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-2 border-0 p-0">
-              {ROLE_SCOPES.map((k: RoleScopeKey) => {
-                const on = draft.scopeKey === k;
-                return (
-                  <label key={k} className={cn("flex items-start gap-2.5 rounded-[10px] border-[1.5px] border-solid px-3 py-2.5", on ? "border-accent bg-accent-soft" : "border-border bg-surface", locked ? "cursor-default" : "cursor-pointer")}>
-                    <input type="radio" name="role-scope" checked={on} onChange={() => set({ scopeKey: k, scopeIds: [] })} className="mt-0.5 size-4 accent-accent" />
-                    <span><span className="block text-[13.5px] font-medium">{tScope(`${k}.name`)}</span><span className="block text-[12px] text-text-3">{tScope(`${k}.desc`)}</span></span>
-                  </label>
-                );
-              })}
-            </fieldset>
-            {showTree && (
-              <div className={cn("overflow-hidden rounded-[10px] border border-solid", shown.scope ? "border-bad-dot" : "border-border")}>
-                <div className="flex items-center gap-2.5 border-b border-border bg-surface-2 px-3 py-2 text-[12.5px] text-text-2">
-                  {t(isBranches ? "treeHintBranches" : "treeHintSites")}
-                  <div className="flex-1" />
-                  {!locked && <><button onClick={() => set({ scopeIds: allIds })} className="border-0 bg-transparent text-[12.5px] text-accent">{t("selectAll")}</button><button onClick={() => set({ scopeIds: [] })} className="border-0 bg-transparent text-[12.5px] text-accent">{t("clear")}</button></>}
-                </div>
-                {org.branches.map((b, i) => {
-                  const all = isBranches ? draft.scopeIds.includes(b.id) : b.siteIds.every((k) => draft.scopeIds.includes(k));
-                  const some = !isBranches && b.siteIds.some((k) => draft.scopeIds.includes(k));
-                  const flip = () => set(isBranches
-                    ? { scopeIds: all ? draft.scopeIds.filter((x) => x !== b.id) : [...draft.scopeIds, b.id] }
-                    : { scopeIds: all ? draft.scopeIds.filter((x) => !b.siteIds.includes(x)) : [...new Set([...draft.scopeIds, ...b.siteIds])] });
-                  return (
-                    <div key={b.id} className={i ? "border-t border-border" : ""}>
-                      <div onClick={flip} className={cn("flex items-center gap-2.5 px-3 py-[9px] hover:bg-hover", locked ? "cursor-default" : "cursor-pointer")}>
-                        <Box state={all ? "on" : some ? "some" : "off"} size={17} label={b.name} disabled={locked} onClick={flip} />
-                        <span className="text-[13.5px] font-semibold">{b.name}</span>
-                        <span className="text-[12px] text-text-3">{t("siteCount", { count: b.siteIds.length })}</span>
-                      </div>
-                      {b.siteIds.map((k) => {
-                        const on = isBranches ? draft.scopeIds.includes(b.id) : draft.scopeIds.includes(k);
-                        const flipSite = () => !isBranches && set({ scopeIds: on ? draft.scopeIds.filter((x) => x !== k) : [...draft.scopeIds, k] });
-                        return (
-                          <div key={k} onClick={flipSite} className={cn("flex items-center gap-2.5 py-[7px] pl-10 pr-3 hover:bg-hover", locked || isBranches ? "cursor-default opacity-65" : "cursor-pointer")}>
-                            <Box state={on ? "on" : "off"} size={16} label={org.siteById(k).name} disabled={locked || isBranches} onClick={flipSite} />
-                            <span className="text-[13px]">{org.siteById(k).name}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            {shown.scope && <span className="text-[12px] text-bad">{shown.scope}</span>}
-            {draft.scopeKey !== "company" && ["usr.view", "set.view", "bill.view"].some(has) && <div className="rounded-lg bg-warn-bg px-2.5 py-2 text-[12.5px] text-warn">{t("companyWideNote")}</div>}
+            <div><h3 className="m-0 text-[14.5px] font-semibold">{t("dataScope")}</h3><p className="mt-0.5 text-[12.5px] text-text-3">{t("scopeOnAssign")}</p></div>
+            {["usr.view", "set.view", "bill.view"].some(has) && <div className="rounded-lg bg-warn-bg px-2.5 py-2 text-[12.5px] text-warn">{t("companyWideNote")}</div>}
           </section>
 
           <section className="overflow-x-auto rounded-xl border border-border bg-surface shadow-card">

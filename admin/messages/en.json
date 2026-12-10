@@ -3014,32 +3014,21 @@
       "delete": "Delete",
       "cancel": "Cancel",
       "preview": "Preview",
-      "previewing": "Previewing “{name}”"
+      "previewing": "Previewing “{name}”",
+      "perPerson": "Set per person"
     },
     "scopes": {
       "company": {
-        "name": "Whole company",
-        "desc": "Every branch and site."
+        "name": "Whole company"
       },
       "branches": {
-        "name": "Selected branches",
-        "desc": "Only the branches you tick."
-      },
-      "ownBranch": {
-        "name": "Own branch",
-        "desc": "The branch each user is assigned to."
+        "name": "Selected branches"
       },
       "sites": {
-        "name": "Selected sites",
-        "desc": "Only the sites you tick."
-      },
-      "ownSite": {
-        "name": "Own site",
-        "desc": "The site each user is assigned to."
+        "name": "Selected sites"
       },
       "self": {
-        "name": "Self only",
-        "desc": "Just the user’s own records."
+        "name": "Self only"
       }
     },
     "modules": {
@@ -3135,12 +3124,8 @@
       "description": "Description",
       "descriptionPlaceholder": "What is this role for?",
       "dataScope": "Data scope",
-      "dataScopeHint": "Which records this role’s users can work with.",
-      "treeHintBranches": "Pick the branches this role covers",
-      "treeHintSites": "Pick the sites this role covers",
       "selectAll": "Select all",
       "clear": "Clear",
-      "siteCount": "{count, plural, one {# site} other {# sites}}",
       "companyWideNote": "Users & roles, Settings and Billing always apply company-wide, whatever the data scope.",
       "permissions": "Permissions",
       "enabled": "{count} of {total} enabled. Creating, editing or deleting also turns on viewing.",
@@ -3164,13 +3149,7 @@
       "usersAffected": "{count, plural, one {# user currently has} other {# users currently have}} this role.",
       "see": {
         "company": "Everything in the company — all branches and sites.",
-        "branches": "Only {names}.",
-        "ownBranch": "Only the branch each user is assigned to.",
-        "sites": "Only {names}.",
-        "ownSite": "Only the site each user is assigned to.",
-        "self": "Only their own records.",
-        "noBranch": "No branch picked yet.",
-        "noSite": "No site picked yet."
+        "self": "Only their own records."
       },
       "nav": {
         "overview": "Overview",
@@ -3238,8 +3217,6 @@
       "errors": {
         "nameRequired": "Role name is required",
         "nameTaken": "A role with this name already exists",
-        "pickBranch": "Select at least one branch",
-        "pickSite": "Select at least one site",
         "noPerms": "Enable at least one permission"
       },
       "discard": {
@@ -3247,7 +3224,8 @@
         "message": "You’ve changed this role. If you leave now, your changes will be lost.",
         "keep": "Keep editing",
         "confirm": "Discard changes"
-      }
+      },
+      "scopeOnAssign": "Scope is chosen when you give this role to someone."
     }
   },
   "Settings": {

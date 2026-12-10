@@ -18,9 +18,8 @@ export interface AccessRole {
   desc: string;
   /** What kind of scope picker an assignment needs. */
   scope: RoleScopeKind;
-  scopeKey: RoleScopeKey;
-  /** Branch ids (scopeKey "branches") or site ids (scopeKey "sites"). */
-  scopeIds: string[];
+  /** A built-in role's default reach; custom roles have none (their scope is chosen per person). */
+  scopeKey?: RoleScopeKey;
   perms: string[];
 }
 
@@ -41,6 +40,4 @@ export interface RoleDraft {
   name: string;
   desc: string;
   perms: string[];
-  scopeKey: RoleScopeKey;
-  scopeIds: string[];
 }

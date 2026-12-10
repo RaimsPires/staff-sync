@@ -34,8 +34,6 @@ export const ALL_PERMISSIONS: string[] = MODULES.flatMap((m) => m.actions.map((a
 export const grant = (spec: Partial<Record<ModuleKey, readonly PermAction[]>>): string[] =>
   Object.entries(spec).flatMap(([m, actions]) => (actions ?? []).map((a) => `${m}.${a}`));
 
-export const ROLE_SCOPES: RoleScopeKey[] = ["company", "branches", "ownBranch", "sites", "ownSite", "self"];
-
 /** Which kind of picker a role scope needs when assigned to a user. */
 export const SCOPE_KIND: Record<RoleScopeKey, RoleScopeKind> = {
   company: "company", branches: "branch", ownBranch: "branch", sites: "site", ownSite: "site", self: "company",

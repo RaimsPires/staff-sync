@@ -3014,32 +3014,21 @@
       "delete": "Supprimer",
       "cancel": "Annuler",
       "preview": "Aperçu",
-      "previewing": "Aperçu de « {name} »"
+      "previewing": "Aperçu de « {name} »",
+      "perPerson": "Défini par personne"
     },
     "scopes": {
       "company": {
-        "name": "Toute l’entreprise",
-        "desc": "Toutes les agences et tous les sites."
+        "name": "Toute l’entreprise"
       },
       "branches": {
-        "name": "Agences choisies",
-        "desc": "Uniquement les agences cochées."
-      },
-      "ownBranch": {
-        "name": "Sa propre agence",
-        "desc": "L’agence à laquelle chaque utilisateur est affecté."
+        "name": "Agences choisies"
       },
       "sites": {
-        "name": "Sites choisis",
-        "desc": "Uniquement les sites cochés."
-      },
-      "ownSite": {
-        "name": "Son propre site",
-        "desc": "Le site auquel chaque utilisateur est affecté."
+        "name": "Sites choisis"
       },
       "self": {
-        "name": "Soi-même uniquement",
-        "desc": "Seulement les données de l’utilisateur."
+        "name": "Soi-même uniquement"
       }
     },
     "modules": {
@@ -3135,12 +3124,8 @@
       "description": "Description",
       "descriptionPlaceholder": "À quoi sert ce rôle ?",
       "dataScope": "Périmètre des données",
-      "dataScopeHint": "Les données sur lesquelles les utilisateurs de ce rôle peuvent travailler.",
-      "treeHintBranches": "Choisissez les agences couvertes par ce rôle",
-      "treeHintSites": "Choisissez les sites couverts par ce rôle",
       "selectAll": "Tout sélectionner",
       "clear": "Effacer",
-      "siteCount": "{count, plural, one {# site} other {# sites}}",
       "companyWideNote": "Utilisateurs et rôles, Réglages et Facturation s’appliquent toujours à toute l’entreprise, quel que soit le périmètre.",
       "permissions": "Permissions",
       "enabled": "{count} sur {total} activées. Créer, modifier ou supprimer active aussi la consultation.",
@@ -3164,13 +3149,7 @@
       "usersAffected": "{count, plural, one {# utilisateur a actuellement} other {# utilisateurs ont actuellement}} ce rôle.",
       "see": {
         "company": "Tout dans l’entreprise — toutes les agences et tous les sites.",
-        "branches": "Uniquement {names}.",
-        "ownBranch": "Uniquement l’agence de chaque utilisateur.",
-        "sites": "Uniquement {names}.",
-        "ownSite": "Uniquement le site de chaque utilisateur.",
-        "self": "Uniquement leurs propres données.",
-        "noBranch": "Aucune agence choisie.",
-        "noSite": "Aucun site choisi."
+        "self": "Uniquement leurs propres données."
       },
       "nav": {
         "overview": "Vue d’ensemble",
@@ -3238,8 +3217,6 @@
       "errors": {
         "nameRequired": "Le nom du rôle est obligatoire",
         "nameTaken": "Un rôle porte déjà ce nom",
-        "pickBranch": "Sélectionnez au moins une agence",
-        "pickSite": "Sélectionnez au moins un site",
         "noPerms": "Activez au moins une permission"
       },
       "discard": {
@@ -3247,7 +3224,8 @@
         "message": "Vous avez modifié ce rôle. Si vous quittez maintenant, vos modifications seront perdues.",
         "keep": "Continuer à modifier",
         "confirm": "Abandonner"
-      }
+      },
+      "scopeOnAssign": "Le périmètre se choisit quand vous attribuez ce rôle à quelqu’un."
     }
   },
   "Settings": {

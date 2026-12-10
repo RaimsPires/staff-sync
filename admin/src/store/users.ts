@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { SCOPE_KIND } from "@/lib/access-catalog";
 import { useSyncError } from "@/store/sync-error";
 import type { AccessRole, DashboardUser, RoleDraft } from "@/types/users";
 
@@ -65,8 +64,7 @@ export const useUsers = create<UsersState>((set) => ({
     const remote = usersRemote.current;
     if (remote) return remote.saveRole(d);
     set((s) => {
-      const kind = SCOPE_KIND[d.scopeKey];
-      const data = { name: d.name, desc: d.desc, perms: d.perms, scopeKey: d.scopeKey, scopeIds: d.scopeIds, scope: kind };
+      const data = { name: d.name, desc: d.desc, perms: d.perms, scope: "any" as const };
       if (d.id) return { roles: s.roles.map((r) => (r.id === d.id ? { ...r, ...data } : r)) };
       return { roles: [...s.roles, { id: `c${Date.now()}`, builtIn: false, ...data }] };
     });
