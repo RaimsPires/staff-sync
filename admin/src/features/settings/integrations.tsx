@@ -162,7 +162,7 @@ function Sso() {
         </div>
       )}
       {on && <div className="border-t border-border px-[18px] py-3"><Button variant="primary" onClick={test}>{t("test")}</Button></div>}
-      <KeepMounted show={!!editing}>{editing && <EditFieldsModal title={t("title")} fields={fields.filter((f): f is Exclude<FieldSpec, { kind: "tog" | "logo" }> => f.kind !== "tog" && f.kind !== "logo")} onClose={() => setEditing(false)} />}</KeepMounted>
+      <KeepMounted show={!!editing}>{editing && <EditFieldsModal key={String(locked)} title={t("title")} fields={fields.filter((f): f is Exclude<FieldSpec, { kind: "tog" | "logo" }> => f.kind !== "tog" && f.kind !== "logo")} onClose={() => setEditing(false)} />}</KeepMounted>
     </section>
   );
 }

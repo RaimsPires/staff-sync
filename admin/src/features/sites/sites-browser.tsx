@@ -65,7 +65,9 @@ export function SitesBrowser({ initialSelected }: { initialSelected?: string }) 
     return (
       <>
         <Link href={`/sites/${s.id}`} className={cn(item, "no-underline hover:no-underline")}>{t("actions.view")}</Link>
-        {canManage && <Link href={`/sites/${s.id}/edit`} className={cn(item, "no-underline hover:no-underline")}>{t("actions.edit")}</Link>}
+        {canManage && (locked
+          ? <button disabled className={cn(item, "cursor-not-allowed opacity-50")}>{t("actions.edit")}</button>
+          : <Link href={`/sites/${s.id}/edit`} className={cn(item, "no-underline hover:no-underline")}>{t("actions.edit")}</Link>)}
         <button onClick={() => { close(); setQrSite(s); }} className={item}>{t("actions.qr")}</button>
         {canManage && (s.active
           ? <button disabled={locked} onClick={() => { close(); setDeactivating(s); }} className={cn(item, "text-bad disabled:cursor-not-allowed disabled:opacity-50")}>{t("actions.deactivate")}</button>

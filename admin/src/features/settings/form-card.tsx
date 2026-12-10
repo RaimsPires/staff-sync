@@ -135,7 +135,7 @@ export function FormCard({ group }: { group: Group }) {
           </div>
         </div>
       ))}
-      <KeepMounted show={!!editing}>{editing && <EditFieldsModal title={tGroup(`${group.id}.title`)} fields={editable} onClose={() => setEditing(false)} />}</KeepMounted>
+      <KeepMounted show={!!editing}>{editing && <EditFieldsModal key={String(locked)} title={tGroup(`${group.id}.title`)} fields={editable} onClose={() => setEditing(false)} />}</KeepMounted>
     </section>
   );
 }

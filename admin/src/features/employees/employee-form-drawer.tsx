@@ -59,8 +59,11 @@ function initialForm(emp: Employee | null, balances: Record<string, number>): Fo
 }
 
 export function EmployeeFormDrawer({ open, employee, onClose }: { open: boolean; employee: Employee | null; onClose: () => void }) {
-  // Remount per employee so a previous draft never leaks into the next one.
-  return open ? <FormBody key={employee?.id ?? "new"} employee={employee} onClose={onClose} /> : null;
+  const locked = useLocked("org");
+  // Read the employee from the store, not the copy the caller captured, so a re-fill uses loaded data.
+  const live = useEmployees((s) => (employee ? (s.employees.find((e) => e.id === employee.id) ?? employee) : null));
+  // Remount per employee so a previous draft never leaks into the next one. // Keyed on the lock too: the form re-fills from the store when its data arrives, so it never unlocks holding values captured before the load.
+  return open ? <FormBody key={`${employee?.id ?? "new"}-${locked}`} employee={live} onClose={onClose} /> : null;
 }
 
 function FormBody({ employee, onClose }: { employee: Employee | null; onClose: () => void }) {

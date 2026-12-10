@@ -26,8 +26,11 @@ const initial = (target: NonNullable<InviteTarget>): Draft =>
 
 /** Invite a new dashboard user, or change an existing user's role and scope. */
 export function InviteDialog({ target, onClose }: { target: InviteTarget; onClose: () => void }) {
-  // Remount per target so the draft always starts fresh.
-  return target ? <InviteForm key={target.mode === "edit" ? target.user.id : "new"} target={target} onClose={onClose} /> : null;
+  const locked = useLocked("users");
+  const users = useUsers((s) => s.users);
+  const live: InviteTarget = target?.mode === "edit" ? { mode: "edit", user: users.find((u) => u.id === target.user.id) ?? target.user } : target;
+  // Remount per target so the draft always starts fresh. // Keyed on the lock too: the form re-fills from the store when its data arrives, so it never unlocks holding values captured before the load.
+  return live ? <InviteForm key={`${live.mode === "edit" ? live.user.id : "new"}-${locked}`} target={live} onClose={onClose} /> : null;
 }
 
 function InviteForm({ target, onClose }: { target: NonNullable<InviteTarget>; onClose: () => void }) {

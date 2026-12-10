@@ -118,7 +118,7 @@ function Detail({ site }: { site: ManagedSite }) {
       {tab === "schedule" && <ScheduleTab site={site} />}
       {tab === "history" && <HistoryTab site={site} />}
       {tab === "managers" && <ManagersTab site={site} />}
-      {tab === "settings" && <SettingsTab site={site} />}
+      {tab === "settings" && <SettingsTab key={String(locked)} site={site} />}
       <SiteQrDialog site={qr ? site : null} onClose={() => setQr(false)} />
     </div>
   );
@@ -333,7 +333,10 @@ function ManagersTab({ site }: { site: ManagedSite }) {
   const toast = useToast();
   const users = useUsers((st) => st.users);
   const [pick, setPick] = useState("");
-  const locked = useLocked("org");
+  const orgLocked = useLocked("org");
+  const usersLocked = useLocked("users");
+  // Managers are site data picked from the users list: both must have loaded.
+  const locked = orgLocked || usersLocked;
   const list = site.managers.map((n) => ({ name: n, id: users.find((u) => u.name === n)?.id, phone: n === site.managers[0] ? site.phone || "—" : "—" }));
   const pool = users.filter((u) => u.status === "active" && !site.managers.includes(u.name));
   const change = async (userId: string | undefined, add: boolean, done: string) => {
@@ -350,6 +353,8 @@ function ManagersTab({ site }: { site: ManagedSite }) {
     <section className={cn(card, "px-[18px] py-4")}>
       <div className="mb-3 flex flex-wrap items-center gap-2.5">
         <h2 className="m-0 mr-auto text-[14.5px] font-semibold">{t("title")}</h2>
+        {/* The page header already explains an org lock; say it here when only the users are missing. */}
+        <LockedHint locked={!orgLocked && usersLocked} className="basis-full" />
         <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={locked} aria-label={t("add")} className="h-9 rounded-[9px] border border-solid border-border-strong bg-surface px-2.5 text-[13px] text-text">
           <option value="">{t("add")}</option>
           {pool.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}

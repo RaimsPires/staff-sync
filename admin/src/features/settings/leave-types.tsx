@@ -111,7 +111,7 @@ export function LeaveTypesCard() {
           ))}
         </div>
       </div>
-      <KeepMounted show={!!editing}>{editing && <TypeModal type={editing.type} onClose={() => setEditing(null)} />}</KeepMounted>
+      <KeepMounted show={!!editing}>{editing && <TypeModal key={String(locked)} type={editing.type ? (leaveTypes.find((x) => x.id === editing.type?.id) ?? editing.type) : null} onClose={() => setEditing(null)} />}</KeepMounted>
       <ConfirmDialog open={deleting !== null} danger title={t("deleteTitle", { name: deleting?.label ?? "" })} message={t("deleteMessage")} cancelLabel={t("cancel")} okLabel={t("delete")} onCancel={() => setDeleting(null)} onOk={() => { if (deleting && !locked) { deleteLeaveType(deleting.id); toast(t("deleted")); } setDeleting(null); }} />
     </section>
   );

@@ -167,8 +167,11 @@ function BranchDetail({ branch, canManage, locked, onEdit, onRetire, onRestore }
 }
 
 function BranchFormDialog({ target, onClose, onSaved }: { target: ManagedBranch | "new" | null; onClose: () => void; onSaved: (id: string) => void }) {
-  // Remount per target so the draft always starts from the branch being edited.
-  return target ? <BranchForm key={target === "new" ? "new" : target.id} target={target} onClose={onClose} onSaved={onSaved} /> : null;
+  const locked = useLocked("org");
+  const branches = useSites((s) => s.branches);
+  const live = target && target !== "new" ? (branches.find((b) => b.id === target.id) ?? target) : target;
+  // Remount per target so the draft always starts from the branch being edited. // Keyed on the lock too: the form re-fills from the store when its data arrives, so it never unlocks holding values captured before the load.
+  return live ? <BranchForm key={`${live === "new" ? "new" : live.id}-${locked}`} target={live} onClose={onClose} onSaved={onSaved} /> : null;
 }
 
 function BranchForm({ target, onClose, onSaved }: { target: ManagedBranch | "new"; onClose: () => void; onSaved: (id: string) => void }) {

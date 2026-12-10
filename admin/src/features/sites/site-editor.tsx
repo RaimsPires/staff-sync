@@ -72,8 +72,9 @@ function initial(site: ManagedSite | null, defaults: SettingsValues, assigned: s
 export function SiteEditor({ siteId }: { siteId: string | null }) {
   const sites = useSites((s) => s.sites);
   const existing = siteId ? (sites.find((s) => s.id === siteId) ?? null) : null;
-  // A fresh form per site so edits never leak between sites.
-  return <Editor key={existing?.id ?? "new"} site={existing} />;
+  const locked = useLocked("org");
+  // A fresh form per site so edits never leak between sites. // Keyed on the lock too: the form re-fills from the store when its data arrives, so it never unlocks holding values captured before the load.
+  return <Editor key={`${existing?.id ?? "new"}-${locked}`} site={existing} />;
 }
 
 function Editor({ site }: { site: ManagedSite | null }) {
