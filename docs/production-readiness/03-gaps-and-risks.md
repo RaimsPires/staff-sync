@@ -17,14 +17,14 @@ Severity: B=Blocker, H=High, M=Medium, L=Low. Items marked (unverified) need DB-
 
 ## Reliability
 - ~~H: Selfie purge removes DB refs, not stored files~~ **Correction (Phase 2): Contradicted.** `purge_selfies` already deletes the stored file first (backend/src/staffsync/workers/tasks.py:165) and is tested (tests/test_providers.py:350); the status doc line was stale. The real gap was the retention anonymise job leaving the employee photo and avatar files in storage: fixed in Phase 2.
-- M: Admin last-write-wins, no If-Match (INTEGRATION-STATUS.md:70); failed save reloads everything (:71).
+- ~~M: Admin last-write-wins, no If-Match~~ Fixed in Phase 2: the admin remembers the `version` it read (admin/src/lib/versions.ts) and sends If-Match on employee, site and attendance edits; a stale save gets 409 VERSION_CONFLICT, the screen reloads the latest data and shows the server's (translated) message. Today's live-board rows carry no version, so those edits are not checked. Backend test: test_stale_dashboard_edits_are_refused_not_silently_overwritten. Still open: a failed background save reloads everything (INTEGRATION-STATUS.md:71).
 - M: Offline sync conflicts: events trusted by `captured_at` within tolerance only (service.py:149); device clock changes need tests.
 - M: Backups/restore, migration rollback: nothing documented (single head OK). Release step `alembic upgrade head` only in a Dockerfile comment.
 - M: Idempotency exists in two layers (positive); verify behaviour under concurrent double taps with a test (unique constraint on client_event_id: unverified).
 
 ## Performance
 - M: Check-in does several queries per call (device, shift, last point; service.py:132-149); acceptable but untested at 8:00 spike. Plan load test.
-- M: 70 index/index=True declarations: good start; EXPLAIN review needed. Admin employee list capped at 200, no pagination (INTEGRATION-STATUS.md:68).
+- M: 70 index/index=True declarations: good start; EXPLAIN review needed. Admin employee list: already paged through every page (services/org.ts loadAllEmployees); Phase 2 fixed the remaining single-page reads: moving a retired branch's employees (only the first 200 were moved) and both alerts lists (first 200 only).
 - M: Single uvicorn process in default CMD; gunicorn recommendation only in comment (Dockerfile:12-15). Pool size config unverified (core/db.py).
 
 ## Observability

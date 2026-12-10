@@ -64,8 +64,8 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [x] Login lockout: the server enforces it (5 failures lock 15 min, ACCOUNT_LOCKED); the admin counter is only a UX hint and also shows the server's lock.
 - [ ] **NEW** Employee `access` always "employee", attendance rate 0, plan limit hardcoded 20, "invited"/resend invite never calls the API, PIN lost on edit.
 - [ ] **NEW** Not saved: site break minutes, branch holidays/workflow/admins.
-- [ ] **NEW** Employee list capped at 200 (no pagination).
-- [ ] **NEW** No `If-Match` ETag, so concurrent edits are last-write-wins.
+- [x] Employee list pages through everything; branch retirement and alert lists now too (only the first 200 were moved/shown).
+- [x] Employee, site and attendance edits send `If-Match`; a stale save is refused (409), the screen reloads and shows the server message. Live-board (today) rows have no version, so those edits are unchecked.
 - [ ] **NEW** A failed background save reloads everything, dropping other unsaved edits.
 - [ ] **NEW** Unverified: whether deactivated sites appear in `GET /sites`.
 - [ ] `ss_auth` cookie is only a presence marker for `proxy.ts`; the real check is the client gate.
@@ -318,3 +318,4 @@ Still open after this session (needs a person, an account or a device):
 - Prod readiness P1 (IDOR, complete): the tenant sweep now seeds every id kind (23) and calls all 99 id routes as another company's admin; no leak. It fails if a route gets a new unseeded id kind. Verified it bites: a planted missing ownership check on webhook deliveries is reported; a planted missing company filter on leave balances is still blocked by RLS. Backend: 153 passed.
 - Prod readiness P1 (mobile offline queue): queue now encrypted at rest (AES-256-GCM, key in Keychain/Keystore), owned by one user (another user's queue is wiped at sign-in instead of being replayed under the wrong account), wiped with photos and key on sign-out, selfie/proxy photo files deleted after the server answers. Tests: 88 passed (9 new). Needs a device check: native AES does not run under Jest.
 - Prod readiness P1 (push token): registration was only on the first-run setup screen; now on every signed-in launch/reconnect and OS token rotation, never prompting. New backend DELETE /devices/me/push-token (only from the bound phone, idempotent) called on sign-out so a signed-out employee's notifications stop reaching the phone; backend test added. Mobile: 90 passed. Blocked on `eas init` for a projectId.
+- Prod readiness P1 (admin If-Match + paging): admin/src/lib/versions.ts tracks the version of employees, sites and attendance records from list/edit responses and sends If-Match; on 409 VERSION_CONFLICT it reloads then shows the server's message. Fixed single-page reads: retiring a branch moved only its first 200 employees; alerts lists showed only the first 200. Backend test for the stale-edit flow. Admin typecheck/lint/i18n/build green; backend 155 passed.

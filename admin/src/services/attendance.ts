@@ -1,5 +1,7 @@
 import { api } from "@/lib/api";
 import { formatDuration, parseTime } from "@/lib/time";
+import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
+import { fetchAllAlerts } from "@/services/alerts";
 import { employeeNoOf } from "@/services/org";
 import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { useData } from "@/store/data";
@@ -249,6 +251,7 @@ export async function loadHistory(): Promise<void> {
     cursor = page.next_cursor;
   } while (cursor);
   const zones = new Map(useSites.getState().sites.map((s) => [s.id, s.timezone]));
+  items.forEach((r) => rememberVersion("attendance", r.id, r.version));
   useData.setState({ history: items.map((r) => historyRecord(r, zones.get(r.site.id) ?? "UTC")) });
 }
 
@@ -275,7 +278,8 @@ export async function editRecord(id: number, edit: { in?: string; out?: string; 
   const at = (t: string | undefined) => (t ? instantOn(date, t, tz) : undefined);
   const status = edit.status ? STATUS_OUT[edit.status] : undefined;
   if (ref.recordId) {
-    await api.patch(`/attendance/${ref.recordId}`, { check_in_at: at(edit.in), check_out_at: at(edit.out), status, reason: edit.reason });
+    const recordId = ref.recordId;
+    await reloadOnConflict(() => api.patch(`/attendance/${recordId}`, { check_in_at: at(edit.in), check_out_at: at(edit.out), status, reason: edit.reason }, ifMatch("attendance", recordId)), refresh);
   } else {
     if (!edit.in) throw new Error("A check-in time is required");
     await api.post("/attendance", { employee_id: ref.employeeId, site_id: ref.siteId, check_in_at: at(edit.in), check_out_at: at(edit.out), status, reason: edit.reason });
@@ -317,7 +321,7 @@ export async function markRecordsAbsent(ids: number[], reason = "Marked absent f
 export async function reviewFlag(id: number, outcome: "approved" | "rejected", reason: string): Promise<void> {
   const ref = need(id);
   if (!ref.recordId) throw new Error("This row has no check-in to review");
-  const { items } = await api.get<{ items: { id: string; record_id: string | null; status: string }[] }>("/alerts", { params: { tab: "flagged", limit: 200 } });
+  const items = await fetchAllAlerts<{ id: string; record_id: string | null; status: string }>("flagged");
   const alert = items.find((a) => a.record_id === ref.recordId);
   if (!alert) throw new Error("No open alert for this record");
   await api.post(`/alerts/${alert.id}/${outcome === "approved" ? "approve" : "reject"}`, { reason });

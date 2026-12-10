@@ -68,10 +68,21 @@ function toItem(a: ApiAlert): AlertItem {
   };
 }
 
+const ALERT_PAGE = 200;
+
+/** Every alert of a tab: the API caps a page at 200, so keep asking until a page comes back short. */
+export async function fetchAllAlerts<T = ApiAlert>(tab: string): Promise<T[]> {
+  const all: T[] = [];
+  for (let offset = 0; ; offset += ALERT_PAGE) {
+    const { items } = await api.get<{ items: T[] }>("/alerts", { params: { tab, limit: ALERT_PAGE, offset } });
+    all.push(...items);
+    if (items.length < ALERT_PAGE) return all;
+  }
+}
+
 /** All alerts the user may see. */
 export async function loadAlerts(): Promise<AlertItem[]> {
-  const out = await api.get<{ items: ApiAlert[] }>("/alerts", { params: { tab: "all", limit: 200 } });
-  return out.items.map(toItem);
+  return (await fetchAllAlerts("all")).map(toItem);
 }
 
 /** The evidence and notes that only the detail endpoint returns. */

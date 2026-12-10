@@ -502,3 +502,27 @@ async def test_publishing_a_schedule_marks_shifts_inside_approved_leave_as_on_le
     by_day = {s["starts_at"][:10]: s["status"] for s in shifts}
     on_leave = [d for d, st in by_day.items() if st == "on_leave"]
     assert len(on_leave) == 1 and any(st == "scheduled" for st in by_day.values())
+
+
+async def test_stale_dashboard_edits_are_refused_not_silently_overwritten(client, mailbox):
+    """The admin sends If-Match with the version it read from the list; a second admin's stale save gets 409."""
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = await make_employee(admin, mailbox, ids)
+
+    listed = {e["id"]: e for e in (await admin.get("/employees")).json()}
+    seen = listed[emp.id]["version"]  # what both dashboards loaded
+    first = await admin.patch(f"/employees/{emp.id}", {"job_title": "Supervisor"}, headers={"If-Match": f'"{seen}"'})
+    assert first.status_code == 200, first.text
+    assert first.json()["version"] == seen + 1 and first.headers["etag"] == f'"{seen + 1}"'
+    stale = await admin.patch(f"/employees/{emp.id}", {"job_title": "Cashier"}, headers={"If-Match": f'"{seen}"'})
+    assert stale.status_code == 409 and stale.json()["code"] == "VERSION_CONFLICT"
+    assert (await admin.get(f"/employees/{emp.id}")).json()["job_title"] == "Supervisor"
+
+    site = {s["id"]: s for s in (await admin.get("/sites")).json()}[ids["site_id"]]
+    off = await admin.post(f"/sites/{ids['site_id']}/deactivate")
+    assert off.status_code == 200 and off.json()["version"] >= site["version"]  # the admin re-reads the version from here
+    renamed = await admin.patch(f"/sites/{ids['site_id']}", {"name": "Site A2"}, headers={"If-Match": f'"{off.json()["version"]}"'})
+    assert renamed.status_code == 200, renamed.text
+    stale_site = await admin.patch(f"/sites/{ids['site_id']}", {"name": "Site A3"}, headers={"If-Match": f'"{off.json()["version"]}"'})
+    assert stale_site.status_code == 409 and stale_site.json()["code"] == "VERSION_CONFLICT"

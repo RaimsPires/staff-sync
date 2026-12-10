@@ -1,6 +1,7 @@
 import { JOB_TITLES } from "@/data/employees";
 import { api } from "@/lib/api";
 import { polygonAreaM2 } from "@/lib/geo";
+import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
 import { useData } from "@/store/data";
 import { employeesRemote, useEmployees } from "@/store/employees";
 import { useLeave } from "@/store/leave";
@@ -43,6 +44,7 @@ interface ApiSite {
   geofence_geojson: { coordinates: [number, number][][] } | null;
   managers: { user_id: string; name: string; phone: string | null }[];
   employees_count: number;
+  version: number;
 }
 
 interface ApiEmployee {
@@ -61,6 +63,7 @@ interface ApiEmployee {
   app_status: string;
   site_ids: string[];
   badge_pin?: string | null;
+  version: number;
 }
 
 // --- mapping ----------------------------------------------------------------------------------------------
@@ -109,7 +112,9 @@ const remember = (list: ApiEmployee[]) =>
   list.forEach((e) => {
     employeeUuid.set(e.employee_no, e.id);
     employeeNo.set(e.id, e.employee_no);
+    rememberVersion("employee", e.id, e.version);
   });
+const rememberSites = (list: ApiSite[]) => list.forEach((s) => rememberVersion("site", s.id, s.version));
 /** API employee id for an employee number ("E-001"), when known. */
 export const employeeUuidOfNo = (no: string): string | undefined => employeeUuid.get(no);
 
@@ -235,10 +240,10 @@ export async function refreshHeadcounts(): Promise<void> {
 const EMPLOYEE_PAGE = 200;
 
 /** The API caps a page at 200, so keep asking until a page comes back short. */
-async function loadAllEmployees(): Promise<ApiEmployee[]> {
+async function loadAllEmployees(filter: Record<string, string> = {}): Promise<ApiEmployee[]> {
   const all: ApiEmployee[] = [];
   for (let offset = 0; ; offset += EMPLOYEE_PAGE) {
-    const page = await api.get<ApiEmployee[]>("/employees", { params: { limit: EMPLOYEE_PAGE, offset } });
+    const page = await api.get<ApiEmployee[]>("/employees", { params: { ...filter, limit: EMPLOYEE_PAGE, offset } });
     all.push(...page);
     if (page.length < EMPLOYEE_PAGE) return all;
   }
@@ -253,6 +258,7 @@ export async function loadOrg(): Promise<void> {
     loadHeadcounts(),
   ]);
   remember(employees);
+  rememberSites(sites);
   const withCounts = (s: ApiSite): ManagedSite => withHeadcount(toSite(s), live.get(s.id));
   useSites.setState({ branches: branches.map(toBranch), sites: sites.map(withCounts) });
   useEmployees.setState({ employees: employees.map(toEmployee) });
@@ -264,12 +270,14 @@ export function installOrgRemotes(): void {
   sitesRemote.current = {
     async createSite(input) {
       const body = { ...siteBody(input), employee_ids: [] as string[], manager_ids: [] as string[] };
-      return toSite(await api.post<ApiSite>("/sites", body));
+      const created = await api.post<ApiSite>("/sites", body);
+      rememberSites([created]);
+      return toSite(created);
     },
     async updateSite(id, patch) {
-      if (patch.active !== undefined) await api.post(`/sites/${id}/${patch.active ? "activate" : "deactivate"}`);
+      if (patch.active !== undefined) rememberSites([await api.post<ApiSite>(`/sites/${id}/${patch.active ? "activate" : "deactivate"}`)]);
       const body = siteBody(patch);
-      if (Object.keys(body).length) await api.patch(`/sites/${id}`, body);
+      if (Object.keys(body).length) rememberSites([await api.patch<ApiSite>(`/sites/${id}`, body, ifMatch("site", id))]);
     },
     async saveBranch(b, isNew) {
       const body = { name: b.name, code: b.code, address: b.address || null, timezone: b.timezone };
@@ -279,7 +287,7 @@ export function installOrgRemotes(): void {
       if (moveTo) {
         const [sites, employees] = await Promise.all([
           api.get<ApiSite[]>("/sites", { params: { branch_id: id } }),
-          api.get<ApiEmployee[]>("/employees", { params: { branch_id: id, limit: 200 } }),
+          loadAllEmployees({ branch_id: id }), // every page: a branch can hold more than one
         ]);
         await Promise.all([
           ...sites.map((x) => api.patch(`/sites/${x.id}`, { branch_id: moveTo })),
@@ -300,13 +308,14 @@ export function installOrgRemotes(): void {
       return toEmployee(created);
     },
     async update(no, draft) {
-      const updated = await api.patch<ApiEmployee>(`/employees/${uuidOf(no)}`, employeeBody(draft, false));
+      const uuid = uuidOf(no);
+      const updated = await reloadOnConflict(() => api.patch<ApiEmployee>(`/employees/${uuid}`, employeeBody(draft, false), ifMatch("employee", uuid)), loadOrg);
       remember([updated]);
       return toEmployee(updated);
     },
     async setStatus(no, status) {
-      if (status === "deactivated") await api.post(`/employees/${uuidOf(no)}/deactivate`);
-      else if (status === "active") await api.post(`/employees/${uuidOf(no)}/reactivate`);
+      if (status === "deactivated") remember([await api.post<ApiEmployee>(`/employees/${uuidOf(no)}/deactivate`)]);
+      else if (status === "active") remember([await api.post<ApiEmployee>(`/employees/${uuidOf(no)}/reactivate`)]);
     },
     reload: loadOrg,
   };
