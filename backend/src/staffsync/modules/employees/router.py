@@ -206,6 +206,14 @@ async def push_token(body: PushTokenIn, ctx=require(employee=True)):
     d.push_token = body.push_token
 
 
+@router.delete("/devices/me/push-token", status_code=204)
+async def clear_push_token(ctx=require(employee=True)):
+    """Sign-out: stop pushing this person's notifications to a phone someone else may use next. Idempotent."""
+    d = await service.active_device(ctx, ctx.require_employee())
+    if d is not None and d.device_id_hash == ctx.device_hash:
+        d.push_token = None
+
+
 @router.get("/employees/{employee_id}/device", response_model=DeviceRead)
 async def employee_device(employee_id: UUID, ctx=require(Perm.EMPLOYEES_VIEW)):
     emp = await service.EmployeeRepository(ctx).get(employee_id)

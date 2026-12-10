@@ -33,7 +33,13 @@ export const httpProfile: ProfileRepository = {
 
   async registerPushToken() {
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-    const { data } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+    // Expo push tokens are issued per EAS project; without one (no `eas init` yet) there is no token to send.
+    if (!projectId) throw new Error('No EAS projectId configured: push notifications are unavailable');
+    const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
     await http.put('/devices/me/push-token', { body: { pushToken: data } });
+  },
+
+  async clearPushToken() {
+    await http.delete('/devices/me/push-token');
   },
 };

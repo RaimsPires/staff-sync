@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useOnline } from '@/core/network/use-online';
+import { syncPushToken, watchPushToken } from '@/core/notifications/push';
 import { startChat } from '@/data/chat';
 import { useOfflineQueue } from '@/data/offline-queue';
 
@@ -13,6 +14,12 @@ export default function AppLayout() {
   useEffect(() => {
     if (online) void sync();
   }, [online, sync]);
+
+  // Keep the server's push token current: on launch, after a reconnect, and when the OS rotates it.
+  useEffect(() => {
+    if (online) void syncPushToken().catch(() => undefined);
+  }, [online]);
+  useEffect(() => watchPushToken(), []);
 
   // Chat stays connected while the app is open so messages and the unread badge are live.
   useEffect(() => startChat(), []);

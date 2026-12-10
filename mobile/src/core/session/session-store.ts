@@ -69,6 +69,8 @@ export const useSession = create<SessionState>()((set) => ({
   },
 
   async signOut() {
+    // While still signed in: stop this person's notifications reaching the phone.
+    await repos.profile.clearPushToken().catch(() => undefined);
     await repos.auth.logout().catch(() => undefined);
     // Keep the device id: the account stays bound to this phone.
     await storeTokens(null);

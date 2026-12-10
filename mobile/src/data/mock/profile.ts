@@ -22,4 +22,5 @@ export const mockProfile: ProfileRepository = {
     return !db.boundDevice || db.boundDevice === db.deviceId;
   },
   async registerPushToken() {},
+  async clearPushToken() {},
 };

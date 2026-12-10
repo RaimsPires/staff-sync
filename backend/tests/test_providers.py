@@ -131,6 +131,31 @@ async def test_push_goes_to_active_phones_and_respects_preferences(client, mailb
         assert await push_notifications(s) == 0
 
 
+async def test_signing_out_stops_pushes_to_the_phone(client, mailbox):
+    from uuid import UUID
+
+    from staffsync.core.db import session_scope
+    from staffsync.modules.notifications.service import push_tokens
+
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = await make_employee(admin, mailbox, ids)
+    on_phone = {**emp.headers, "X-Device-Id": emp.device}
+    assert (await emp.client.put("/devices/me/push-token", headers=on_phone, json={"push_token": "ExponentPushToken[emma]"})).status_code == 204
+    me = (await emp.get("/me")).json()
+    uid, cid = UUID(me["id"]), UUID(me["company_id"])
+
+    # another phone cannot clear it
+    assert (await emp.client.delete("/devices/me/push-token", headers={**emp.headers, "X-Device-Id": "someone-elses-phone"})).status_code == 204
+    async with session_scope(bypass=True) as s:
+        assert await push_tokens(s, cid, {uid}) == ["ExponentPushToken[emma]"]
+
+    assert (await emp.client.delete("/devices/me/push-token", headers=on_phone)).status_code == 204
+    assert (await emp.client.delete("/devices/me/push-token", headers=on_phone)).status_code == 204  # idempotent
+    async with session_scope(bypass=True) as s:
+        assert await push_tokens(s, cid, {uid}) == []
+
+
 async def test_profile_photo_round_trip(client, mailbox, tmp_path, monkeypatch):
     monkeypatch.setattr(get_settings(), "local_storage_dir", str(tmp_path))
     admin = await signup_owner(client, mailbox)

@@ -159,6 +159,8 @@ export interface ProfileRepository {
   isDeviceRegistered(): Promise<boolean>;
   /** Hand this phone's push token to the API so it can notify the employee. */
   registerPushToken(): Promise<void>;
+  /** Sign-out: stop notifications for this person reaching this phone. */
+  clearPushToken(): Promise<void>;
   /** A fresh link to the profile photo, or null when there is none (links expire, so ask each time). */
   getPhotoUrl(): Promise<string | null>;
   /** Upload a new profile photo from a local file, or remove it with null. */
