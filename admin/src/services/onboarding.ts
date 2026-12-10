@@ -79,7 +79,6 @@ export async function commitStep(step: number, f: OnboardingForm, code: string[]
 
 /** Create the people from the team step as employees (or dashboard users for manager roles) and give them a first schedule. */
 async function inviteTeam(f: OnboardingForm): Promise<CommitResult> {
-  if (f.mode !== "manual") return {}; // CSV import runs from Employees → Import once the workspace is open
   const people = f.people.filter((p) => p.name.trim() && p.contact.trim());
   if (!people.length || !created.branchId || !created.siteId) return {};
   const roles = await api.get<{ id: string; key: string | null }[]>("/roles").catch(() => []);

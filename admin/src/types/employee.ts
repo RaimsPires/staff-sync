@@ -4,9 +4,7 @@ export type JobTitle =
 
 export type AppStatus = "installed" | "invited" | "none";
 export type EmployeeStatus = "active" | "invited" | "deactivated";
-export type AccessRole = "employee" | "teamLead" | "siteManager" | "branchManager" | "admin";
 export type Contract = "cdi" | "cdd" | "interim" | "intern" | "part";
-export type LeavePolicy = "std" | "part" | "fixed";
 
 export interface Employee {
   /** "E-1042" */
@@ -23,12 +21,9 @@ export interface Employee {
   /** Attendance rate this month, 0–100. */
   attendance: number;
   status: EmployeeStatus;
-  access: AccessRole;
   contract: Contract;
   startDate: string;
   selfie: "inherit" | "on" | "off";
-  /** 4-digit PIN for employees without a smartphone. */
-  pin?: string;
 }
 
 /** Fields collected by the add/edit form. */
@@ -42,7 +37,6 @@ export interface EmployeeDraft {
   email?: string;
   smartphone: boolean;
   invite: boolean;
-  access: AccessRole;
   contract: Contract;
   startDate: string;
   selfie: Employee["selfie"];

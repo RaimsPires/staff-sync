@@ -65,14 +65,10 @@ export const INITIAL_FORM: OnboardingForm = {
   start: "08:00",
   end: "17:00",
   grace: 10,
-  mode: "manual",
   people: [
     { name: "", contact: "", role: "site" },
     { name: "", contact: "", role: "employee" },
   ],
-  csvName: "",
-  csvRows: [],
-  csvCount: 0,
   billing: "yearly",
   plan: "",
 };

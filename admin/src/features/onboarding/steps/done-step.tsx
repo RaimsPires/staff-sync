@@ -25,7 +25,7 @@ export function DoneStep() {
   const workDays = DAY_KEYS.filter((_, i) => form.days[i]);
   const weekdaysOnly = workDays.length === 5 && form.days.slice(0, 5).every(Boolean);
   const dayRange = weekdaysOnly ? hours("weekdays") : workDays.map((d) => hours(`days.${d}`)).join(", ") || hours("noDays");
-  const invited = form.mode === "manual" ? form.people.filter((p) => p.name.trim() && p.contact.trim()).length : form.csvCount;
+  const invited = form.people.filter((p) => p.name.trim() && p.contact.trim()).length;
   const plans = usePlans((s) => s.plans);
   const trialDays = usePlans((s) => s.trialDays);
   const startTrial = usePlans((s) => s.startTrial);

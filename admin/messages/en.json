@@ -144,7 +144,7 @@
         "label": "Invite team",
         "sub": "Employees & managers",
         "title": "Invite your team",
-        "description": "Add people now or import a CSV. You can always do this later."
+        "description": "Add people now. You can always do this later."
       },
       "8": {
         "label": "Choose plan",
@@ -279,8 +279,6 @@
       "defaultsNote": "These are company defaults. You can override them per site or per employee later."
     },
     "team": {
-      "addManually": "Add manually",
-      "uploadCsv": "Upload CSV",
       "fullName": "Full name",
       "contact": "Phone or email",
       "role": "Role",
@@ -295,12 +293,7 @@
       "remove": "Remove",
       "addAnother": "Add another person",
       "note": "People with a phone number get an SMS invite to download the app. People with an email get an email invite.",
-      "csvFound": "{name} · {count, plural, one {# person} other {# people}} found",
-      "csvDrop": "Drop a CSV file or click to browse",
-      "csvReplace": "Click to replace the file",
-      "csvLimit": "Up to 5,000 rows · UTF-8",
-      "columns": "Columns: name, phone_or_email, role, site.",
-      "downloadTemplate": "Download CSV template"
+      "csvLater": "You can import a CSV from Employees after setup."
     },
     "done": {
       "fallbackName": "there",
@@ -763,7 +756,6 @@
           "confirm": "Cancel request"
         }
       },
-      "notify": "Notify {name}",
       "toasts": {
         "approve": "Request approved",
         "reject": "Request rejected",
@@ -798,7 +790,8 @@
         "failed": "Couldn’t send your recommendation"
       },
       "noHistory": "No other leave on record.",
-      "noReason": "No reason given."
+      "noReason": "No reason given.",
+      "appNotice": "{name} will be notified in the app."
     },
     "calendar": {
       "scale": "Time scale",
@@ -1300,7 +1293,8 @@
       "approved": "{count, plural, one {# record approved} other {# records approved}}",
       "absent": "{count} marked absent",
       "leaveSkipped": "leave days skipped",
-      "failed": "Couldn’t complete the action. Try again."
+      "failed": "Couldn’t complete the action. Try again.",
+      "nothingToApprove": "Nothing to approve"
     },
     "emptyCompany": {
       "title": "No attendance yet",
@@ -1476,7 +1470,8 @@
       "checkedIn": "{name} checked in at {time}",
       "deleted": "Record deleted",
       "updated": "Record updated — change saved to history",
-      "failed": "Couldn’t complete the action. Try again."
+      "failed": "Couldn’t complete the action. Try again.",
+      "nothingToApprove": "Nothing to approve"
     },
     "fields": {
       "checkIn": "Check-in",
@@ -1838,29 +1833,8 @@
       "employment": "Employment",
       "branch": "Branch",
       "jobTitle": "Job title",
-      "access": "Role (permissions)",
-      "scope": "Scope",
       "startDate": "Start date",
       "contract": "Contract type",
-      "accessRoles": {
-        "employee": "Employee",
-        "teamLead": "Team lead",
-        "siteManager": "Site manager",
-        "branchManager": "Branch manager",
-        "admin": "Admin"
-      },
-      "accessHint": {
-        "employee": "Check-in only",
-        "teamLead": "Can review the team’s attendance",
-        "siteManager": "Manages attendance and leave for sites",
-        "branchManager": "Manages all sites in a branch",
-        "admin": "Full company access"
-      },
-      "scopes": {
-        "assigned": "Assigned sites only",
-        "branch": "All sites in branch",
-        "multi": "Several branches"
-      },
       "contracts": {
         "cdi": "Permanent (CDI)",
         "cdd": "Fixed-term (CDD)",
@@ -1879,7 +1853,6 @@
       "smartphoneOff": "Checks in by badge QR with a site manager’s proxy check-in.",
       "badge": "Badge and PIN",
       "badgeAfterSave": "The badge QR and PIN are issued from the employee’s profile after saving, and shown once.",
-      "badgeHint": "Print the badge. The site manager scans it or enters the PIN.",
       "newPin": "Generate a new PIN",
       "print": "Print",
       "badgePrinted": "Badge sent to the printer",
@@ -1895,18 +1868,6 @@
         "off": "Never required for this employee."
       },
       "leave": "Leave",
-      "policy": "Leave policy",
-      "policies": {
-        "std": "Standard full-time",
-        "part": "Part-time (80%)",
-        "fixed": "Fixed-term / seasonal"
-      },
-      "balances": {
-        "annual": "Annual leave",
-        "rtt": "RTT",
-        "sick": "Sick leave",
-        "family": "Family events"
-      },
       "invitation": "Sign-in details",
       "to": "To {value}",
       "errors": {
@@ -1918,7 +1879,6 @@
         "emailInvalid": "Enter a valid email address",
         "branchRequired": "Choose a branch",
         "titleRequired": "Job title is required",
-        "scopeRequired": "Choose a scope",
         "startRequired": "Start date is required",
         "sitesRequired": "Assign at least one site",
         "contactRequired": "Enter an email address or a phone number"
@@ -1927,7 +1887,13 @@
       "sendDetails": "Send sign-in details",
       "detailsByEmail": "A temporary password is sent to {value}. They choose their own at first sign-in.",
       "detailsBySms": "No email: a temporary password is sent by SMS to {value}. They choose their own at first sign-in.",
-      "detailsNeedContact": "Add an email address or a phone number to send them."
+      "detailsNeedContact": "Add an email address or a phone number to send them.",
+      "accessElsewhere": "Dashboard access is managed in <link>Users & roles</link>.",
+      "leaveElsewhere": "Leave balances follow each leave type's allowance. Adjust them on the profile's Leave tab.",
+      "pinShown": "Kiosk PIN: {pin}. It won't be shown again.",
+      "badgeFailed": "{name} was saved, but the badge wasn't issued. Issue it from the profile.",
+      "pinOnSave": "A kiosk PIN is issued when you save and shown once. The badge QR is on the employee's profile.",
+      "done": "Done"
     },
     "profile": {
       "back": "Back to employees",
@@ -1940,7 +1906,6 @@
       "justNow": "just now",
       "by": "By {name}",
       "newPin": "New PIN issued",
-      "role": "Role: {role}",
       "toasts": {
         "badge": "New badge and PIN generated",
         "failed": "Couldn’t complete the request.",
@@ -2332,6 +2297,7 @@
         "placePin": "Place the pin on the map to define the geofence",
         "finishShape": "Draw at least 3 points and finish the shape",
         "accuracyRange": "Enter between 5 and 500 m",
+        "breakRange": "Enter a whole number between 0 and 480 minutes",
         "hoursOrder": "End time must be after start time"
       }
     },
@@ -3040,32 +3006,21 @@
       "delete": "Delete",
       "cancel": "Cancel",
       "preview": "Preview",
-      "previewing": "Previewing “{name}”"
+      "previewing": "Previewing “{name}”",
+      "perPerson": "Set per person"
     },
     "scopes": {
       "company": {
-        "name": "Whole company",
-        "desc": "Every branch and site."
+        "name": "Whole company"
       },
       "branches": {
-        "name": "Selected branches",
-        "desc": "Only the branches you tick."
-      },
-      "ownBranch": {
-        "name": "Own branch",
-        "desc": "The branch each user is assigned to."
+        "name": "Selected branches"
       },
       "sites": {
-        "name": "Selected sites",
-        "desc": "Only the sites you tick."
-      },
-      "ownSite": {
-        "name": "Own site",
-        "desc": "The site each user is assigned to."
+        "name": "Selected sites"
       },
       "self": {
-        "name": "Self only",
-        "desc": "Just the user’s own records."
+        "name": "Self only"
       }
     },
     "modules": {
@@ -3161,12 +3116,8 @@
       "description": "Description",
       "descriptionPlaceholder": "What is this role for?",
       "dataScope": "Data scope",
-      "dataScopeHint": "Which records this role’s users can work with.",
-      "treeHintBranches": "Pick the branches this role covers",
-      "treeHintSites": "Pick the sites this role covers",
       "selectAll": "Select all",
       "clear": "Clear",
-      "siteCount": "{count, plural, one {# site} other {# sites}}",
       "companyWideNote": "Users & roles, Settings and Billing always apply company-wide, whatever the data scope.",
       "permissions": "Permissions",
       "enabled": "{count} of {total} enabled. Creating, editing or deleting also turns on viewing.",
@@ -3190,13 +3141,7 @@
       "usersAffected": "{count, plural, one {# user currently has} other {# users currently have}} this role.",
       "see": {
         "company": "Everything in the company — all branches and sites.",
-        "branches": "Only {names}.",
-        "ownBranch": "Only the branch each user is assigned to.",
-        "sites": "Only {names}.",
-        "ownSite": "Only the site each user is assigned to.",
-        "self": "Only their own records.",
-        "noBranch": "No branch picked yet.",
-        "noSite": "No site picked yet."
+        "self": "Only their own records."
       },
       "nav": {
         "overview": "Overview",
@@ -3264,8 +3209,6 @@
       "errors": {
         "nameRequired": "Role name is required",
         "nameTaken": "A role with this name already exists",
-        "pickBranch": "Select at least one branch",
-        "pickSite": "Select at least one site",
         "noPerms": "Enable at least one permission"
       },
       "discard": {
@@ -3273,7 +3216,8 @@
         "message": "You’ve changed this role. If you leave now, your changes will be lost.",
         "keep": "Keep editing",
         "confirm": "Discard changes"
-      }
+      },
+      "scopeOnAssign": "Scope is chosen when you give this role to someone."
     }
   },
   "Settings": {

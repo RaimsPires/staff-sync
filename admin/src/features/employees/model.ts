@@ -1,6 +1,6 @@
 import type { Org } from "@/lib/org";
 import { JOB_TITLES } from "@/data/employees";
-import type { AppStatus, Employee, EmployeeDraft, EmployeeStatus, JobTitle, LeavePolicy } from "@/types/employee";
+import type { AppStatus, Employee, EmployeeDraft, EmployeeStatus, JobTitle } from "@/types/employee";
 
 export interface EmployeeFilters {
   query: string;
@@ -104,7 +104,7 @@ export function rowToEmployee(p: PreviewRow, org: Org): Employee {
   const branchId = org.branches.find((b) => b.name === p.branch)?.id ?? site?.branchId ?? org.branches[0]?.id ?? "";
   return {
     id: p.id, name: p.name, branchId, siteIds: site ? [site.id] : [], title: (p.title as JobTitle) || "cleaner", phone: p.phone || "—",
-    app: p.phone ? "invited" : "none", attendance: 0, status: "invited", access: "employee", contract: "cdi", startDate: new Date().toISOString().slice(0, 10), selfie: "inherit",
+    app: p.phone ? "invited" : "none", attendance: 0, status: "invited", contract: "cdi", startDate: new Date().toISOString().slice(0, 10), selfie: "inherit",
   };
 }
 
@@ -113,19 +113,6 @@ export function draftFromEmployee(e: Employee): EmployeeDraft {
   const smartphone = e.app !== "none";
   return {
     id: e.id, name: e.name, branchId: e.branchId, siteIds: e.siteIds, title: e.title, phone: e.phone === "—" ? "" : e.phone, email: e.email, smartphone, invite: smartphone,
-    access: e.access, contract: e.contract, startDate: e.startDate, selfie: e.selfie,
+    contract: e.contract, startDate: e.startDate, selfie: e.selfie,
   };
-}
-
-/** How much of each leave type's yearly allowance a contract policy grants (1 = the full allowance). */
-const POLICY_SHARE: Record<LeavePolicy, Record<string, number>> = {
-  std: {},
-  part: { annual: 0.8, rtt: 0 },
-  fixed: { annual: 0.1, rtt: 0, sick: 0.6, family: 0.5 },
-};
-
-/** Starting leave balances for a policy, based on the leave types set up in Settings. */
-export function policyBalances(policy: LeavePolicy, types: { id: string; allowance: number }[]): Record<string, number> {
-  const share = POLICY_SHARE[policy];
-  return Object.fromEntries(types.map((t) => [t.id, Math.round(t.allowance * (share[t.id] ?? 1) * 10) / 10]));
 }

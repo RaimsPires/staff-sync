@@ -176,7 +176,7 @@ Legend: `[x]` done · `[ ]` open · **NEW** = found after the first write-up.
 - [ ] **NEW** Proxy check-ins made from the dashboard are stored with method `admin`, so they show as "admin", not "proxy".
 - [ ] **NEW** Job titles are mapped from the employee's title to the board's job list best-effort (default "site technician").
 - [x] Attendance page on the API (`services/attendance.ts`): past days of the current month (`loadHistory`), edit times/status (PATCH, or a manual record when the row has none yet), delete, notes, manual record, flag approve/reject (via the record's alert), bulk absent. Verified with curl: edit, note, manual create, list, delete.
-- [ ] **NEW** Approving a non-flagged record does nothing on the server: `POST /attendance/bulk {action: approve}` returned `processed: 0`. The "approved by" state exists only in the UI; the success toast still shows. Needs a decision (backend support for record approval, or remove the UI action).
+- [x] (resolved: server-side approve of non-flagged records since 27f438a; toasts use the processed count, 6774a6c (browser check pending)) **NEW** Approving a non-flagged record does nothing on the server: `POST /attendance/bulk {action: approve}` returned `processed: 0`. The "approved by" state exists only in the UI; the success toast still shows.
 - [ ] **NEW** Flag review (`reviewFlag`) was not exercised: no flagged record existed to test with.
 - [x] (resolved on `feat/admin-no-demo-data`: ac4a477, 6b0cc93 (browser check pending)) Record drawer notes and edit history only show for the current session; they are not read back from the server.
 - [ ] **NEW** The attendance page only covers the current month (one-month day-number model); earlier months are not reachable. Export still uses the loaded rows only.
@@ -335,3 +335,13 @@ Still open after this session (needs a person, an account or a device):
 - Mobile settings and login link to `/terms` and `/privacy` through `EXPO_PUBLIC_WEB_URL`; `scripts/dev.sh --lan` writes it (d31201e, 3213e68).
 - "Resend invitation" was already real end to end (`POST /users/{id}/resend-invite`, test `test_resending_an_invitation_replaces_the_old_link`); no code change.
 - Still open, now in PRODUCTION-CHECKLIST.md: lawyer review of the legal text and its placeholders, `PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL` and the dashboard origin in `CORS_ORIGINS` for prod, the store privacy-policy URL, `POST /employees/{id}/invite` re-sending to active employees, branch_admin no longer setting site managers, a silent no-op when a branch-scoped user unticks another branch's employee, mobile legal links swallowing `openURL` failures, the `Legal` messages sent to every client page, and the Missing check-out card showing no buttons without `attendance.edit`.
+
+## 1b/1c batch 2026-12-10 (branch `feat/close-1b-1c-batch`, browser check pending)
+- Sites save a default break (`default_break_min`, 0–480, migration 0006) and new schedules are pre-filled from it; the site editor input is capped at 480 (55f6128, 5ee3181).
+- Attendance approve toasts use the server's processed count and say "Nothing to approve" at zero; server-side approve of non-flagged records already existed (27f438a) (6774a6c).
+- Leave drawer "notify" switch removed: the server always notifies the employee in the app (in-app and push) (25e43af).
+- Sign-up wizard team step: CSV mode removed, a note points to the Employees import, the invited count covers only people actually invited (bceda77).
+- Employee editor: access, scope, leave policy and starting balances removed (link to Users & roles, note about Adjust balance on the profile Leave tab); the one-time kiosk PIN is shown after create, and switching someone to no smartphone issues a badge and shows the PIN (4201cdf). The plan limit was already read from the plan (7184f30).
+- Custom roles: the data-scope picker is removed; scope is chosen per person on assignment (bbaea4b). Review fixes for role-editor scope text, PIN panel close and an unused key (0f97d13).
+- Leave types create/edit/delete were already saved to the server (`POST`/`PATCH`/`DELETE /leave/types`); no code change.
+- Still open, now in PRODUCTION-CHECKLIST.md: Employees CSV import drops the kiosk PIN, switching to no smartphone always issues a new PIN, dashboard access from the employee profile, per-employee leave policies and starting balances, leave carry-over and accrual, restoring deleted leave types, separate EN/FR leave type names, and the schedule break pre-fill computed only when the form opens.

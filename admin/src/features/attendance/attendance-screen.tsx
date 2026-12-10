@@ -105,12 +105,13 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
   };
 
   const bulkApprove = async () => {
+    let count: number;
     try {
-      await approveRecords(selectedRecords.map((r) => r.id));
+      count = await approveRecords(selectedRecords.map((r) => r.id));
     } catch (e) {
       return toast(e instanceof Error ? e.message : t("bulk.failed"), "bad");
     }
-    toast(t("bulk.approved", { count: selectedRecords.length }));
+    toast(count ? t("bulk.approved", { count }) : t("bulk.nothingToApprove"));
     setSelected(new Set());
   };
   const bulkAbsent = async () => {

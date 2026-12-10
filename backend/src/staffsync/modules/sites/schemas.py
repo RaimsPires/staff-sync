@@ -31,6 +31,7 @@ class SiteBase(BaseModel):
     min_accuracy_m: int = Field(default=50, ge=5, le=500)
     default_start: time | None = None
     default_end: time | None = None
+    default_break_min: int | None = Field(default=None, ge=0, le=480)
 
 
 class SiteCreate(SiteBase):
@@ -54,6 +55,7 @@ class SiteUpdate(BaseModel):
     min_accuracy_m: int | None = Field(default=None, ge=5, le=500)
     default_start: time | None = None
     default_end: time | None = None
+    default_break_min: int | None = Field(default=None, ge=0, le=480)
     geofence: Geofence | None = None
     center: Annotated[list[float], Field(min_length=2, max_length=2)] | None = None
 

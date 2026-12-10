@@ -11,6 +11,7 @@ import { useOrg } from "@/lib/org";
 import { formatTime, parseTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useSchedule } from "@/store/schedule";
+import { useSites } from "@/store/sites";
 import { useToast } from "@/components/ui/toast";
 import { useLeave } from "@/store/leave";
 import { createSchedule, type ScheduleForm } from "@/services/schedule";
@@ -103,9 +104,19 @@ function Body({ onClose, onSaved }: { onClose: () => void; onSaved: (info: { mod
   const leaveRequests = useLeave((s) => s.requests);
   const toast = useToast();
   const [saving, setSaving] = useState(false);
-  const [f, setF] = useState<Form>(() => ({ ...INITIAL, site: org.sites[0]?.id ?? "" }));
+  const managedSites = useSites((s) => s.sites);
+  /** The site's saved default break, as the form's string; 30 when the site has none. */
+  const breakOf = (siteId: string) => String(managedSites.find((m) => m.id === siteId)?.hours.breakMinutes ?? 30);
+  const [f, setF] = useState<Form>(() => {
+    const site = org.sites[0]?.id ?? "";
+    return { ...INITIAL, site, breakMin: breakOf(site) };
+  });
+  const [breakEdited, setBreakEdited] = useState(false);
   const [tried, setTried] = useState(false);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
+  // Changing the site carries its default break along, unless the user has typed their own.
+  const pickSite = (site: string) => setF((x) => ({ ...x, site, ...(breakEdited ? {} : { breakMin: breakOf(site) }) }));
+  const editBreak = (v: string) => { setBreakEdited(true); set("breakMin", v); };
   const rec = f.tab === "rec";
 
   const occ = useMemo(() => occurrences(f), [f]);
@@ -236,7 +247,7 @@ function Body({ onClose, onSaved }: { onClose: () => void; onSaved: (info: { mod
                 </>
               )}
             </div>
-            <SelectField label={t("site")} value={f.site} onChange={(e) => set("site", e.target.value)}>{org.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField>
+            <SelectField label={t("site")} value={f.site} onChange={(e) => pickSite(e.target.value)}>{org.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField>
             <div className="flex flex-col gap-1.5">
               <span className="text-[12.5px] font-medium text-text-2">{t("days")}</span>
               <div role="group" aria-label={t("days")} className="flex flex-wrap gap-1.5">
@@ -247,7 +258,7 @@ function Body({ onClose, onSaved }: { onClose: () => void; onSaved: (info: { mod
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <TextField label={t("start")} type="time" value={f.start} onChange={(e) => set("start", e.target.value)} className="font-mono" error={err("time")} />
               <TextField label={t("end")} type="time" value={f.end} onChange={(e) => set("end", e.target.value)} className="font-mono" />
-              <TextField label={t("break")} type="number" min={0} value={f.breakMin} onChange={(e) => set("breakMin", e.target.value)} />
+              <TextField label={t("break")} type="number" min={0} value={f.breakMin} onChange={(e) => editBreak(e.target.value)} />
               <TextField label={t("grace")} type="number" min={0} value={f.grace} onChange={(e) => set("grace", e.target.value)} />
             </div>
             <TextField label={t("earlyLeave")} type="number" min={0} value={f.early} onChange={(e) => set("early", e.target.value)} fieldClassName="max-w-40" />
@@ -276,7 +287,7 @@ function Body({ onClose, onSaved }: { onClose: () => void; onSaved: (info: { mod
         ) : (
           <>
             <TextField label={t("interventionTitle")} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder={t("titlePlaceholder")} error={err("title")} />
-            <SelectField label={t("site")} value={f.site} onChange={(e) => set("site", e.target.value)}>{org.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField>
+            <SelectField label={t("site")} value={f.site} onChange={(e) => pickSite(e.target.value)}>{org.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField>
             <div className="grid grid-cols-3 gap-3">
               <TextField label={t("date")} type="date" value={f.date} onChange={(e) => set("date", e.target.value)} error={err("date")} />
               <TextField label={t("start")} type="time" value={f.start} onChange={(e) => set("start", e.target.value)} className="font-mono" />

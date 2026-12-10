@@ -60,15 +60,13 @@ export function validateStep(step: number, f: OnboardingForm, code: string[]): F
       if (toMinutes(f.end) <= toMinutes(f.start)) e.end = "endBeforeStart";
       break;
     case 7:
-      if (f.mode === "manual") {
-        f.people.forEach((p, i) => {
-          const pe = personError(p);
-          if (pe) {
-            e[`p${i}`] = pe.key;
-            e[`p${i}:field`] = pe.field;
-          }
-        });
-      }
+      f.people.forEach((p, i) => {
+        const pe = personError(p);
+        if (pe) {
+          e[`p${i}`] = pe.key;
+          e[`p${i}:field`] = pe.field;
+        }
+      });
       break;
     case 8:
       if (!f.plan) e.plan = "planRequired";

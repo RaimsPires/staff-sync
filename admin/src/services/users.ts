@@ -29,9 +29,9 @@ const SCOPE_TYPE: Record<ScopeKind, string> = { company: "company", branch: "bra
 const SYSTEM_SCOPE: Record<string, RoleScopeKey> = { owner: "company", branch_admin: "branches", site_manager: "sites", viewer: "company", employee: "self" };
 
 function toRole(r: ApiRole): AccessRole {
-  const scopeKey = r.is_system && r.key ? (SYSTEM_SCOPE[r.key] ?? "company") : "company";
+  const scopeKey = r.is_system ? (r.key ? (SYSTEM_SCOPE[r.key] ?? "company") : "company") : undefined;
   return {
-    id: r.id, key: r.key ?? undefined, builtIn: r.is_system, name: r.name, desc: r.description ?? "", scope: r.is_system ? SCOPE_KIND[scopeKey] : "any", scopeKey, scopeIds: [],
+    id: r.id, key: r.key ?? undefined, builtIn: r.is_system, name: r.name, desc: r.description ?? "", scope: scopeKey ? SCOPE_KIND[scopeKey] : "any", scopeKey,
     perms: fromBackendPerms(r.permissions),
   };
 }

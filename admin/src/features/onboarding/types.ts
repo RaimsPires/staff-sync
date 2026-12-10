@@ -2,18 +2,11 @@ import type { LatLng } from "@/types/domain";
 import type { BillingCycle, PlanId } from "@/types/plans";
 
 export type TeamRole = "employee" | "site" | "branch" | "admin";
-export type TeamMode = "manual" | "csv";
 
 export interface Person {
   name: string;
   contact: string;
   role: TeamRole;
-}
-
-export interface CsvRow {
-  a: string;
-  b: string;
-  c: string;
 }
 
 export type { LatLng };
@@ -49,11 +42,7 @@ export interface OnboardingForm {
   end: string;
   grace: number;
   // 7. team
-  mode: TeamMode;
   people: Person[];
-  csvName: string;
-  csvRows: CsvRow[];
-  csvCount: number;
   // 8. plan
   billing: BillingCycle;
   plan: PlanId | "";

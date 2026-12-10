@@ -105,7 +105,6 @@ function Profile({ id }: { id: string }) {
             <span className="font-mono text-[12.5px]">{emp.id}</span>
             <span>{tTitles(emp.title)}</span>
             <span>{org.branches.find((b) => b.id === emp.branchId)?.name}</span>
-            <span>{t("role", { role: te(`form.accessRoles.${emp.access}`) })}</span>
           </div>
           {canManage && <LockedHint locked={locked} className="mt-1.5" />}
         </div>

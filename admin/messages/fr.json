@@ -144,7 +144,7 @@
         "label": "Inviter l’équipe",
         "sub": "Employés et responsables",
         "title": "Invitez votre équipe",
-        "description": "Ajoutez des personnes maintenant ou importez un CSV. Vous pourrez le faire plus tard."
+        "description": "Ajoutez des personnes maintenant. Vous pourrez le faire plus tard."
       },
       "8": {
         "label": "Choisir une offre",
@@ -279,8 +279,6 @@
       "defaultsNote": "Ce sont les valeurs par défaut de l’entreprise. Vous pourrez les remplacer par site ou par employé."
     },
     "team": {
-      "addManually": "Ajouter manuellement",
-      "uploadCsv": "Importer un CSV",
       "fullName": "Nom complet",
       "contact": "Téléphone ou e-mail",
       "role": "Rôle",
@@ -295,12 +293,7 @@
       "remove": "Supprimer",
       "addAnother": "Ajouter une personne",
       "note": "Les personnes avec un numéro de téléphone reçoivent un SMS pour télécharger l’application. Celles avec un e-mail reçoivent une invitation par e-mail.",
-      "csvFound": "{name} · {count, plural, one {# personne trouvée} other {# personnes trouvées}}",
-      "csvDrop": "Déposez un fichier CSV ou cliquez pour parcourir",
-      "csvReplace": "Cliquez pour remplacer le fichier",
-      "csvLimit": "Jusqu’à 5 000 lignes · UTF-8",
-      "columns": "Colonnes : name, phone_or_email, role, site.",
-      "downloadTemplate": "Télécharger le modèle CSV"
+      "csvLater": "Vous pourrez importer un CSV depuis Employés après la configuration."
     },
     "done": {
       "fallbackName": "vous",
@@ -763,7 +756,6 @@
           "confirm": "Annuler la demande"
         }
       },
-      "notify": "Prévenir {name}",
       "toasts": {
         "approve": "Demande approuvée",
         "reject": "Demande refusée",
@@ -798,7 +790,8 @@
         "failed": "Impossible d’envoyer votre recommandation"
       },
       "noHistory": "Aucun autre congé enregistré.",
-      "noReason": "Aucun motif indiqué."
+      "noReason": "Aucun motif indiqué.",
+      "appNotice": "{name} sera prévenu(e) dans l’application."
     },
     "calendar": {
       "scale": "Échelle de temps",
@@ -1300,7 +1293,8 @@
       "approved": "{count, plural, one {# pointage approuvé} other {# pointages approuvés}}",
       "absent": "{count, plural, one {# marqué absent} other {# marqués absents}}",
       "leaveSkipped": "congés ignorés",
-      "failed": "Action impossible. Réessayez."
+      "failed": "Action impossible. Réessayez.",
+      "nothingToApprove": "Rien à approuver"
     },
     "emptyCompany": {
       "title": "Aucune présence pour l’instant",
@@ -1476,7 +1470,8 @@
       "checkedIn": "{name} pointé(e) à {time}",
       "deleted": "Pointage supprimé",
       "updated": "Pointage mis à jour — modification enregistrée",
-      "failed": "Action impossible. Réessayez."
+      "failed": "Action impossible. Réessayez.",
+      "nothingToApprove": "Rien à approuver"
     },
     "fields": {
       "checkIn": "Arrivée",
@@ -1838,29 +1833,8 @@
       "employment": "Emploi",
       "branch": "Agence",
       "jobTitle": "Poste",
-      "access": "Rôle (permissions)",
-      "scope": "Périmètre",
       "startDate": "Date de début",
       "contract": "Type de contrat",
-      "accessRoles": {
-        "employee": "Employé",
-        "teamLead": "Chef d’équipe",
-        "siteManager": "Chef de site",
-        "branchManager": "Responsable d’agence",
-        "admin": "Admin"
-      },
-      "accessHint": {
-        "employee": "Pointage uniquement",
-        "teamLead": "Peut consulter les présences de l’équipe",
-        "siteManager": "Gère les présences et congés des sites",
-        "branchManager": "Gère tous les sites d’une agence",
-        "admin": "Accès complet à l’entreprise"
-      },
-      "scopes": {
-        "assigned": "Sites affectés uniquement",
-        "branch": "Tous les sites de l’agence",
-        "multi": "Plusieurs agences"
-      },
       "contracts": {
         "cdi": "CDI",
         "cdd": "CDD",
@@ -1879,7 +1853,6 @@
       "smartphoneOff": "Pointe avec un badge QR, via le pointage d’un responsable de site.",
       "badge": "Badge et code PIN",
       "badgeAfterSave": "Le QR du badge et le code PIN sont émis depuis le profil de l’employé après l’enregistrement, et affichés une seule fois.",
-      "badgeHint": "Imprimez le badge. Le responsable le scanne ou saisit le PIN.",
       "newPin": "Générer un nouveau PIN",
       "print": "Imprimer",
       "badgePrinted": "Badge envoyé à l’imprimante",
@@ -1895,18 +1868,6 @@
         "off": "Jamais requis pour cet employé."
       },
       "leave": "Congés",
-      "policy": "Politique de congés",
-      "policies": {
-        "std": "Temps plein standard",
-        "part": "Temps partiel (80 %)",
-        "fixed": "CDD / saisonnier"
-      },
-      "balances": {
-        "annual": "Congés payés",
-        "rtt": "RTT",
-        "sick": "Arrêt maladie",
-        "family": "Événements familiaux"
-      },
       "invitation": "Identifiants de connexion",
       "to": "À {value}",
       "errors": {
@@ -1918,7 +1879,6 @@
         "emailInvalid": "Saisissez une adresse e-mail valide",
         "branchRequired": "Choisissez une agence",
         "titleRequired": "Le poste est obligatoire",
-        "scopeRequired": "Choisissez un périmètre",
         "startRequired": "La date de début est obligatoire",
         "sitesRequired": "Affectez au moins un site",
         "contactRequired": "Saisissez une adresse e-mail ou un numéro de téléphone"
@@ -1927,7 +1887,13 @@
       "sendDetails": "Envoyer les identifiants de connexion",
       "detailsByEmail": "Un mot de passe temporaire est envoyé à {value}. La personne choisit le sien à la première connexion.",
       "detailsBySms": "Pas d’e-mail : un mot de passe temporaire est envoyé par SMS au {value}. La personne choisit le sien à la première connexion.",
-      "detailsNeedContact": "Ajoutez une adresse e-mail ou un numéro de téléphone pour les envoyer."
+      "detailsNeedContact": "Ajoutez une adresse e-mail ou un numéro de téléphone pour les envoyer.",
+      "accessElsewhere": "L’accès au tableau de bord se gère dans <link>Utilisateurs et rôles</link>.",
+      "leaveElsewhere": "Les soldes de congés suivent le quota de chaque type de congé. Ajustez-les dans l’onglet Congés du profil.",
+      "pinShown": "Code PIN borne : {pin}. Il ne sera plus affiché.",
+      "badgeFailed": "{name} a été enregistré(e), mais le badge n’a pas été émis. Émettez-le depuis le profil.",
+      "pinOnSave": "Un code PIN borne est émis à l’enregistrement et affiché une seule fois. Le QR du badge est sur le profil de l’employé.",
+      "done": "Terminé"
     },
     "profile": {
       "back": "Retour aux employés",
@@ -1940,7 +1906,6 @@
       "justNow": "à l’instant",
       "by": "Par {name}",
       "newPin": "Nouveau PIN émis",
-      "role": "Rôle : {role}",
       "toasts": {
         "badge": "Nouveau badge et PIN générés",
         "failed": "La demande a échoué.",
@@ -2332,6 +2297,7 @@
         "placePin": "Placez l’épingle sur la carte pour définir le périmètre",
         "finishShape": "Dessinez au moins 3 points et terminez la forme",
         "accuracyRange": "Saisissez une valeur entre 5 et 500 m",
+        "breakRange": "Saisissez un nombre entier entre 0 et 480 minutes",
         "hoursOrder": "L’heure de fin doit être après l’heure de début"
       }
     },
@@ -3040,32 +3006,21 @@
       "delete": "Supprimer",
       "cancel": "Annuler",
       "preview": "Aperçu",
-      "previewing": "Aperçu de « {name} »"
+      "previewing": "Aperçu de « {name} »",
+      "perPerson": "Défini par personne"
     },
     "scopes": {
       "company": {
-        "name": "Toute l’entreprise",
-        "desc": "Toutes les agences et tous les sites."
+        "name": "Toute l’entreprise"
       },
       "branches": {
-        "name": "Agences choisies",
-        "desc": "Uniquement les agences cochées."
-      },
-      "ownBranch": {
-        "name": "Sa propre agence",
-        "desc": "L’agence à laquelle chaque utilisateur est affecté."
+        "name": "Agences choisies"
       },
       "sites": {
-        "name": "Sites choisis",
-        "desc": "Uniquement les sites cochés."
-      },
-      "ownSite": {
-        "name": "Son propre site",
-        "desc": "Le site auquel chaque utilisateur est affecté."
+        "name": "Sites choisis"
       },
       "self": {
-        "name": "Soi-même uniquement",
-        "desc": "Seulement les données de l’utilisateur."
+        "name": "Soi-même uniquement"
       }
     },
     "modules": {
@@ -3161,12 +3116,8 @@
       "description": "Description",
       "descriptionPlaceholder": "À quoi sert ce rôle ?",
       "dataScope": "Périmètre des données",
-      "dataScopeHint": "Les données sur lesquelles les utilisateurs de ce rôle peuvent travailler.",
-      "treeHintBranches": "Choisissez les agences couvertes par ce rôle",
-      "treeHintSites": "Choisissez les sites couverts par ce rôle",
       "selectAll": "Tout sélectionner",
       "clear": "Effacer",
-      "siteCount": "{count, plural, one {# site} other {# sites}}",
       "companyWideNote": "Utilisateurs et rôles, Réglages et Facturation s’appliquent toujours à toute l’entreprise, quel que soit le périmètre.",
       "permissions": "Permissions",
       "enabled": "{count} sur {total} activées. Créer, modifier ou supprimer active aussi la consultation.",
@@ -3190,13 +3141,7 @@
       "usersAffected": "{count, plural, one {# utilisateur a actuellement} other {# utilisateurs ont actuellement}} ce rôle.",
       "see": {
         "company": "Tout dans l’entreprise — toutes les agences et tous les sites.",
-        "branches": "Uniquement {names}.",
-        "ownBranch": "Uniquement l’agence de chaque utilisateur.",
-        "sites": "Uniquement {names}.",
-        "ownSite": "Uniquement le site de chaque utilisateur.",
-        "self": "Uniquement leurs propres données.",
-        "noBranch": "Aucune agence choisie.",
-        "noSite": "Aucun site choisi."
+        "self": "Uniquement leurs propres données."
       },
       "nav": {
         "overview": "Vue d’ensemble",
@@ -3264,8 +3209,6 @@
       "errors": {
         "nameRequired": "Le nom du rôle est obligatoire",
         "nameTaken": "Un rôle porte déjà ce nom",
-        "pickBranch": "Sélectionnez au moins une agence",
-        "pickSite": "Sélectionnez au moins un site",
         "noPerms": "Activez au moins une permission"
       },
       "discard": {
@@ -3273,7 +3216,8 @@
         "message": "Vous avez modifié ce rôle. Si vous quittez maintenant, vos modifications seront perdues.",
         "keep": "Continuer à modifier",
         "confirm": "Abandonner"
-      }
+      },
+      "scopeOnAssign": "Le périmètre se choisit quand vous attribuez ce rôle à quelqu’un."
     }
   },
   "Settings": {

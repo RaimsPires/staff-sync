@@ -42,7 +42,7 @@ export function RolesGrid({ onOpen, onShowUsers, locked }: Props) {
               <span className="text-[12.5px] text-text-2">{t("userCount", { count: n })}</span>
             </div>
             <p className="m-0 min-h-9 text-[13px] leading-[1.45] text-text-2">{roleText.desc(r)}</p>
-            <div className="text-[12px] text-text-3">{t("summary", { count: r.perms.length, total: ALL_PERMISSIONS.length, scope: tScope(`${r.scopeKey}.name`) })}</div>
+            <div className="text-[12px] text-text-3">{t("summary", { count: r.perms.length, total: ALL_PERMISSIONS.length, scope: r.scopeKey ? tScope(`${r.scopeKey}.name`) : t("perPerson") })}</div>
             {ask && n > 0 && (
               <div className="rounded-lg bg-warn-bg px-2.5 py-2 text-[12.5px] text-warn">
                 {t("blocked", { count: n })}

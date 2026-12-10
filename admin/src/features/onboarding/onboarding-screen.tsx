@@ -197,7 +197,7 @@ function WizardFooter() {
   const failure = useOnboarding((s) => s.failure);
   const tErr = useTranslations("Onboarding.errors");
 
-  const invited = form.mode === "manual" ? form.people.filter((p) => p.name.trim() && p.contact.trim()).length : form.csvCount;
+  const invited = form.people.filter((p) => p.name.trim() && p.contact.trim()).length;
   const locale = useLocale();
   const plans = usePlans((s) => s.plans);
   const trialDays = usePlans((s) => s.trialDays);
