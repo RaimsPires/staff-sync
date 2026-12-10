@@ -72,7 +72,7 @@ async def update(ctx: RequestContext, branch: Branch, body: BranchUpdate) -> Bra
     data = body.model_dump(exclude_unset=True)
     if "timezone" in data:
         _tz(data["timezone"])
-    before = branch.model_dump(include=set(data))
+    before = branch.model_dump(mode="json", include=set(data))  # JSON-safe: the audit row is JSONB and holiday_calendar_id is a UUID
     for k, v in data.items():
         setattr(branch, k, v)
     ctx.session.add(branch)
@@ -80,7 +80,7 @@ async def update(ctx: RequestContext, branch: Branch, body: BranchUpdate) -> Bra
         await ctx.session.flush()
     except IntegrityError as exc:
         raise Conflict("A branch with this code already exists", code="CODE_TAKEN") from exc
-    audit(ctx, "branch.updated", "branch", branch.id, before=before, after=data)
+    audit(ctx, "branch.updated", "branch", branch.id, before=before, after=body.model_dump(mode="json", exclude_unset=True))
     return branch
 
 
