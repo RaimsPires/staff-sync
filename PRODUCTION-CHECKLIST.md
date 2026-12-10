@@ -7,7 +7,7 @@ Details and evidence: `docs/production-readiness/` (audit) and `INTEGRATION-STAT
 
 **Speed rule:** for a screen or button that shows fake data or does nothing, *hide it in production* now and build it after launch. "Wire or hide" below means: wire it if the API already supports it, otherwise hide it.
 
-Last updated: 2026-12-11 (publish conflicts gate, leave on published shifts, site managers for branch admins and employee re-invite closed on `feat/publish-gate-and-site-managers`, browser check pending; follow-ups added)
+Last updated: 2026-12-11 (publish conflicts gate, leave on published shifts, site managers for branch admins and employee re-invite closed on `feat/publish-gate-and-site-managers`, browser check pending; follow-ups added, final review follow-ups added)
 
 ## Step 0: needs you (start these now, they run in parallel with my work)
 
@@ -67,7 +67,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Custom role with "manage settings" but not "manage billing": Plans shows "Editing is off until this data loads" forever (buttons are correctly disabled; the message is wrong)
 - [ ] `loadBalances`, `loadLeaveDetail` and chat `loadConversations` don't drop results that land after a company switch (small impact; the other loaders do since d94edbf)
 - [x] `POST /employees/{id}/invite` re-sends to already-active employees (no state check): active employees who set their own password get 409 `ALREADY_ACTIVE`, deactivated ones 409 `EMPLOYEE_DEACTIVATED`; one still on a temporary password gets a fresh one; the admin shows Resend invite only for invited employees (5679737) (browser check pending)
-- [x] The branch_admin system role can no longer set site managers (`PUT /sites/{id}/managers` now needs `users.manage`): it needs only `sites.manage` again; a newly added manager is refused unless the caller holds every site-manager permission (403 `PRIVILEGE_ESCALATION`), is a company member and not deactivated (400), and the link may not widen their powers beyond the caller's; same rules on `POST /sites`. Branch admins pick managers from employees, by user id, and managers outside their picker (an Owner) are kept (66e62c3, b74bfd2, 300e261, 5fdfb93) (browser check pending)
+- [x] The branch_admin system role can no longer set site managers (`PUT /sites/{id}/managers` now needs `users.manage`): it needs only `sites.manage` again; any change to the list (removals too) is refused unless the caller holds every site-manager permission (403 `PRIVILEGE_ESCALATION`); a person being added must be a company member (400) and, if they hold no dashboard role, not deactivated (400), and their link may not widen their powers beyond the caller's; same rules on `POST /sites`. Branch admins pick managers from employees, by user id, and managers outside their picker (an Owner) are kept; people who can load users pick from active users and employees with an account, so an Owner can make a plain employee a manager (66e62c3, b74bfd2, 300e261, 5fdfb93, c0094de) (browser check pending)
 - [x] A branch-scoped user who unticks another branch's employee in the site editor gets a silent no-op: staff whose home branch is outside the viewer's branches show ticked and locked (300e261) (browser check pending)
 - [ ] Mobile legal links swallow `openURL` failures
 - [ ] The root layout sends the `Legal` message namespace to every client page (~5–6 KB gz). Omit `Legal.terms`/`Legal.privacy` from the provider
@@ -75,6 +75,10 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Employees CSV import drops the one-time kiosk PIN for people with no smartphone
 - [ ] Changing a site manager's role in Users & roles deletes their site_manager role while their site links stay
 - [ ] On an existing site, "Site updated" shows before the server accepts the change (optimistic PATCH); a refusal then reloads
+- [ ] Employee profile lists a draft (unpublished) schedule like a live one, and editing it says 'saved' although nobody gets shifts
+- [ ] Site managers linked before 2026-12-11 for people whose other role lacked the powers still have no powers; check before production (or re-seed)
+- [ ] Creating a schedule with publish: a non-conflict publish failure after create leaves the modal open, and retrying creates a duplicate
+- [ ] After creating a site, a failed org reload still reports 'created'
 
 ### 1d. Wrong business results
 
@@ -133,6 +137,9 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] The admin's site-manager permission list is a hand copy of the backend's; keep them in step
 - [ ] Sites list filter by manager still matches by name
 - [ ] A manager refusal for missing permissions can't name the person (the 403 carries no user id)
+- [ ] Security pass: a branch-scoped user with sites.manage can add/remove any company member as a site manager to confirm membership and read their name/phone (audited)
+- [ ] A deactivated user who still holds dashboard roles is not caught by the site-manager deactivated check
+- [ ] Employees list shows Resend invite for invited employees with no smartphone (the server answers NO_SMARTPHONE); the profile hides it
 
 ### Sign-in, users and roles
 
