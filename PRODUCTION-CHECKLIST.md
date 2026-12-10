@@ -58,6 +58,10 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Creating/editing leave types and allowances in Settings is still local
 - [ ] A custom role's scope is not saved
 - [ ] Revoking removes the person's roles, so they vanish and "Restore" cannot work
+- [ ] Custom role with "manage sites" but not "view employees": saving a site in the site editor sends an empty employee list and wipes that site's assignments (`site-editor.tsx` + `PUT /sites/{id}/employees`). No built-in role is affected; fix before custom roles ship
+- [ ] Site edits, saved-report create and leave decisions still reload with a plain loader after a successful write: a failed reload reports the save as failed, and retrying a saved-report create makes a duplicate. Route the reloads through `track(...)` like users/settings/leave types (d94edbf)
+- [ ] Custom role with "manage settings" but not "manage billing": Plans shows "Editing is off until this data loads" forever (buttons are correctly disabled; the message is wrong)
+- [ ] `loadBalances`, `loadLeaveDetail` and chat `loadConversations` don't drop results that land after a company switch (small impact; the other loaders do since d94edbf)
 
 ### 1d. Wrong business results
 
