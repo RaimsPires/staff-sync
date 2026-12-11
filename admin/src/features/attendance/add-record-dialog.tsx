@@ -8,11 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useToast } from "@/components/ui/toast";
-import { createRecord } from "@/services/attendance";
+import { createRecord, instantOn } from "@/services/attendance";
 import { useOrg } from "@/lib/org";
-import { labelOfIso } from "@/lib/dates";
-import { parseTime, wrapDelta } from "@/lib/time";
-import { useSiteToday } from "@/lib/use-site-today";
+import { addDaysIso, labelOfIso } from "@/lib/dates";
+import { formatTime, parseTime, wrapDelta } from "@/lib/time";
+import { useSiteToday, zoneOfSite } from "@/lib/use-site-today";
 import { cn } from "@/lib/utils";
 import { useData } from "@/store/data";
 import type { AttendanceRecord, RecordStatus } from "@/types/domain";
@@ -81,19 +81,27 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
   const inError = tried && !noTimes && !timeIn;
 
   const overlap = useMemo<AttendanceRecord | null>(() => {
-    if (!base) return null;
-    const ni = parseTime(timeIn);
-    const no0 = timeOut ? parseTime(timeOut) : ni + 1;
-    const no = no0 <= ni ? no0 + 1440 : no0;
+    if (!base || !recordSite) return null;
+    // Rows carry an employee number shared by the board and the history (`emp`); a person is in one place at a time,
+    // so any site counts. Times are compared as instants, each in its own site's zone.
+    const person = base.emp || base.id;
+    /** [start, end) in ms of a span starting `from` on `day` at a site; an end not after the start runs into the next day. */
+    const span = (day: string, from: string, to: string, siteId: string): [number, number] => {
+      const tz = zoneOfSite(siteId);
+      const start = Date.parse(instantOn(day, from, tz));
+      const end = Date.parse(instantOn(parseTime(to) <= parseTime(from) ? addDaysIso(day, 1) : day, to, tz));
+      return [start, end];
+    };
+    const [ns, ne] = span(date, timeIn || "00:00", timeOut || formatTime(parseTime(timeIn || "00:00") + 1), recordSite);
     const all = [...today.map(withDate), ...history];
     return (
-      all.filter((r) => (r.emp || r.id) === base.id && r.date === date && r.site === recordSite).find((r) => {
-        if (!r.in || noTimes) return true;
-        const ri = parseTime(r.in);
-        let ro = r.out ? parseTime(r.out) : parseTime(r.sched.split("–")[1]);
-        if (ro <= ri) ro += 1440;
-        return ni < ro && ri < no;
-      }) ?? null
+      all
+        .filter((r) => (r.emp || r.id) === person && r.date === date && !(r.status === "scheduled" && !r.in))
+        .find((r) => {
+          if (!r.in || noTimes) return true; // a day off or an absence covers the whole day
+          const [rs, re] = span(r.date, r.in, r.out || r.sched.split("–")[1] || formatTime(parseTime(r.in) + 1), r.site);
+          return ns < re && rs < ne;
+        }) ?? null
     );
   }, [base, date, recordSite, timeIn, timeOut, noTimes, today, history]);
 

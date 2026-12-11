@@ -28,6 +28,30 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((utcOf(b) - utcOf(a)) / DAY_MS);
 }
 
+/** The history dates (inclusive) for a site whose today is `today`: the HISTORY_DAYS − 1 days before it. */
+export function historyWindow(today: string): [string, string] {
+  return [addDaysIso(today, -(HISTORY_DAYS - 1)), addDaysIso(today, -1)];
+}
+
+/**
+ * Dates to request history for, whatever zones the sites are in: every zone's today lies within a day of UTC's,
+ * so one day of margin on each side covers each site's `historyWindow`. Needs no zone, so it works before the org loads.
+ */
+export function historySpan(now: Date = new Date()): { from: string; to: string } {
+  const utc = todayIso("UTC", now);
+  return { from: addDaysIso(utc, -HISTORY_DAYS), to: addDaysIso(utc, 1) };
+}
+
+/** Today in each of these zones. */
+export function zoneDays(zones: Iterable<string>, now: Date = new Date()): Map<string, string> {
+  return new Map([...new Set(zones)].map((z) => [z, todayIso(z, now)]));
+}
+
+/** Whether a zone known in both readings passed midnight between them (a zone that only appeared is not a new day). */
+export function dayRolled(before: Map<string, string>, after: Map<string, string>): boolean {
+  return [...after].some(([zone, day]) => before.has(zone) && before.get(zone) !== day);
+}
+
 /** A date formatted for display; the date never shifts with the browser's zone. */
 export function labelOfIso(iso: string, locale: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }): string {
   return new Intl.DateTimeFormat(locale, { ...opts, timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));

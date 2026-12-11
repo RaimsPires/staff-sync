@@ -1,5 +1,7 @@
 import { api } from "@/lib/api";
-import { addDaysIso, HISTORY_DAYS, isoOfInstant, todayIso } from "@/lib/dates";
+import { historySpan, historyWindow, isoOfInstant, todayIso } from "@/lib/dates";
+import { zoneOfSite } from "@/lib/zones";
+import { useSettings } from "@/store/settings";
 import { formatDuration, parseTime } from "@/lib/time";
 import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
 import { fetchAllAlerts } from "@/services/alerts";
@@ -141,12 +143,11 @@ export function loadToday(): Promise<void> {
     try {
       const sites = await api.get<ApiLiveSite[]>("/attendance/live");
       if (stale()) return;
-      const zones = new Map(useSites.getState().sites.map((s) => [s.id, s.timezone]));
       const prior = useData.getState().today;
       const before = new Map(prior.map((r) => [r.id, `${r.in}|${r.out}|${r.status}`]));
       const wasFlagged = new Set(prior.filter((r) => r.flag).map((r) => r.id));
       const siteNames = new Map(useSites.getState().sites.map((s) => [s.id, s.name]));
-      const today = sites.flatMap((s) => s.rows.map((r) => toRecord(r, s.site_id, zones.get(s.site_id) ?? "UTC")));
+      const today = sites.flatMap((s) => s.rows.map((r) => toRecord(r, s.site_id, zoneOfSite(s.site_id))));
       const changed = today.filter((r) => before.has(r.id) && before.get(r.id) !== `${r.in}|${r.out}|${r.status}`).map((r) => r.id);
       useData.setState({ today });
       useLiveFeed.setState({ loadedAt: Date.now() });
@@ -166,7 +167,7 @@ export function loadToday(): Promise<void> {
 export async function proxyCheck(id: number, kind: "in" | "out", input: { time: string; reason: string; note: string }): Promise<void> {
   const ref = refs.get(id);
   if (!ref) throw new Error("Unknown record");
-  const tz = useSites.getState().sites.find((s) => s.id === ref.siteId)?.timezone ?? "UTC";
+  const tz = zoneOfSite(ref.siteId);
   await api.post(`/attendance/proxy/${kind === "in" ? "check-in" : "check-out"}`, {
     employee_id: ref.employeeId,
     site_id: ref.siteId,
@@ -243,20 +244,49 @@ function historyRecord(r: ApiRecord, tz: string): AttendanceRecord {
   };
 }
 
+/** The last history read, kept so it can be re-read in the right zones once the sites (or the company zone) load. */
+let lastHistory: { items: ApiRecord[]; stale: () => boolean } | null = null;
+
+/** Turn the last history read into rows: each site's `historyWindow` in its own zone, times in that zone. */
+function applyHistory(): void {
+  if (!lastHistory) return;
+  if (lastHistory.stale()) {
+    lastHistory = null;
+    return;
+  }
+  const now = new Date();
+  const windows = new Map<string, [string, string]>();
+  const windowOf = (siteId: string) => {
+    let w = windows.get(siteId);
+    if (!w) windows.set(siteId, (w = historyWindow(todayIso(zoneOfSite(siteId), now))));
+    return w;
+  };
+  const kept = lastHistory.items.filter((r) => {
+    const [lo, hi] = windowOf(r.site.id);
+    const date = r.date.slice(0, 10);
+    return date >= lo && date <= hi;
+  });
+  useData.setState({ history: kept.map((r) => historyRecord(r, zoneOfSite(r.site.id))) });
+}
+
+// The org (site zones) and the company settings load after the first history read: re-read it in the right zones.
+const zoneKey = (sites: { id: string; timezone: string }[]) => sites.map((s) => `${s.id}=${s.timezone}`).join(";");
+// Today's board is re-read too: its clock times and dates were taken in the fallback zone.
+const zonesChanged = () => {
+  applyHistory(); // drops a read from before a sign-out or company switch
+  if (lastHistory && useData.getState().today.length) loadToday().catch(() => undefined); // a failure here is retried by the next poll or push
+};
+useSites.subscribe((s, prev) => s.sites !== prev.sites && zoneKey(s.sites) !== zoneKey(prev.sites) && zonesChanged());
+useSettings.subscribe((s, prev) => s.values.tz !== prev.values.tz && zonesChanged());
+
 /**
  * The days before today over a rolling window of HISTORY_DAYS days, each site's days in its own zone (today's rows
- * come from the live board). The request spans every site's window; rows outside their own site's window are dropped.
+ * come from the live board). The request covers every zone's window without needing any zone (see `historySpan`),
+ * so it is right even when it runs before the org has loaded.
  */
 export async function loadHistory(): Promise<void> {
   const stale = staleCheck();
-  const now = new Date();
-  const zones = new Map(useSites.getState().sites.map((s) => [s.id, s.timezone]));
-  const todayOf = (siteId: string) => todayIso(zones.get(siteId) ?? "UTC", now);
-  const todays = [...zones.keys()].map(todayOf);
-  if (!todays.length) todays.push(todayIso("UTC", now));
-  const sorted = [...todays].sort();
-  const from = addDaysIso(sorted[0], -(HISTORY_DAYS - 1));
-  const to = addDaysIso(sorted[sorted.length - 1], -1);
+  const { from, to } = historySpan();
   const items: ApiRecord[] = [];
   let cursor: string | null = null;
   do {
@@ -265,14 +295,9 @@ export async function loadHistory(): Promise<void> {
     cursor = page.next_cursor;
   } while (cursor);
   if (stale()) return;
-  const inWindow = (r: ApiRecord) => {
-    const today = todayOf(r.site.id);
-    const date = r.date.slice(0, 10);
-    return date < today && date >= addDaysIso(today, -(HISTORY_DAYS - 1));
-  };
-  const kept = items.filter(inWindow);
-  kept.forEach((r) => rememberVersion("attendance", r.id, r.version));
-  useData.setState({ history: kept.map((r) => historyRecord(r, zones.get(r.site.id) ?? "UTC")) });
+  items.forEach((r) => rememberVersion("attendance", r.id, r.version));
+  lastHistory = { items, stale };
+  applyHistory();
 }
 
 // --- changes made from the attendance screens ---------------------------------------------------------------
@@ -286,7 +311,7 @@ const need = (id: number): RowRef => {
   if (!ref) throw new Error("Unknown record");
   return ref;
 };
-const zoneOf = (siteId: string) => useSites.getState().sites.find((s) => s.id === siteId)?.timezone ?? "UTC";
+const zoneOf = zoneOfSite;
 const dateOf = (ref: RowRef) => ref.date ?? todayIso(zoneOf(ref.siteId));
 const refresh = () => Promise.all([loadToday(), loadHistory()]).then(() => undefined);
 
@@ -393,7 +418,7 @@ export async function loadRecordDetail(id: number): Promise<RecordDetail | null>
   const ref = refs.get(id);
   if (!ref?.recordId) return null;
   const data = await api.get<ApiRecordDetail>(`/attendance/${ref.recordId}`);
-  const tz = useSites.getState().sites.find((s) => s.id === ref.siteId)?.timezone ?? "UTC";
+  const tz = zoneOfSite(ref.siteId);
   const value = (field: FieldChange["field"], v: unknown): string => {
     if (v === null || v === undefined || v === "") return "—";
     if (field === "status") return STATUS[String(v)] ?? String(v);

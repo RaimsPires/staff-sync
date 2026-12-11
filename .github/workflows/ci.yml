@@ -51,6 +51,7 @@ jobs:
       - run: yarn typecheck
       - run: yarn lint
       - run: yarn i18n:check
+      - run: yarn test
       - run: yarn build
 
   mobile:
