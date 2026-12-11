@@ -69,7 +69,7 @@ clean-isolated: ## remove the throwaway test containers
 # --- local dev ---------------------------------------------------------------------------------------
 setup: seed ## start Postgres + Redis, run the migrations, load the demo company
 
-db-up: ## start Postgres, Redis and Mailpit (docker compose, ports 5433/6380, 1025/8025)
+db-up: ## start Postgres, Redis, Mailpit and SeaweedFS (docker compose, ports 5433/6380, 1025/8025, 8333)
 	cd $(BACKEND) && docker compose up -d --wait
 
 migrate: db-up ## apply the database migrations (creates backend/.env from the example if missing)
@@ -81,7 +81,7 @@ seed: migrate ## load the demo company (admin@admin.com / admin12345); skipped i
 report-site-manager-gaps: ## list site managers whose roles lack the site-manager powers (read-only)
 	cd $(BACKEND) && uv run python scripts/report_site_manager_gaps.py
 
-reset: ## wipe the dev containers' data (database, Redis, Mailpit); run `make seed` afterwards
+reset: ## wipe the dev containers' data (database, Redis, Mailpit, SeaweedFS files); run `make seed` afterwards
 	cd $(BACKEND) && docker compose down -v
 
 db-down: ## stop Postgres + Redis (data is kept)

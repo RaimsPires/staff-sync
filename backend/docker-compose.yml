@@ -32,5 +32,26 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
+  # S3-compatible file storage (SeaweedFS `weed mini`), so uploads take the same presigned-URL path as Cloudflare R2
+  # in production. S3 API on http://localhost:8333; the `staffsync` bucket is created at start-up. Its default CORS answer
+# allows any origin (so the dashboard on :3000 can PUT/GET through presigned URLs); R2 needs an explicit rule. The keys are fixed,
+  # dev-only values that must match R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY in .env.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.57
+    container_name: staffsync-seaweedfs
+    environment:
+      AWS_ACCESS_KEY_ID: staffsync-dev
+      AWS_SECRET_ACCESS_KEY: staffsync-dev-secret
+      S3_BUCKET: staffsync
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - staffsync-s3:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      retries: 20
+
 volumes:
   staffsync-pg:
+  staffsync-s3:

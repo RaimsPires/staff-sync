@@ -2,21 +2,21 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development. Steps use checkbox syntax.
 
-**Goal:** Mailpit + MinIO for local tests; close the code-only Step 0/2 checklist work; Playwright (admin) and Maestro (iOS) e2e runs that save a screenshot of every screen into a local gallery.
+**Goal:** Mailpit + SeaweedFS (S3) for local tests; close the code-only Step 0/2 checklist work; Playwright (admin) and Maestro (iOS) e2e runs that save a screenshot of every screen into a local gallery.
 
 **Spec:** the approved plan at /Users/raimspires/.claude/plans/pasted-content-id-e30d-you-ar-moonlit-clarke-of-5d0556e0-3193-4363-8a1c-2055a0024162.md (user grill answers: iOS simulator only; add MinIO; git-ignored `screenshots/` + index.html gallery; do the code half of half-human items, leave them unticked with "code ready, needs you: X").
 
 ## Global Constraints
 - Branch `feat/local-infra-e2e` in the main checkout (no worktrees). Never push, force-push, rewrite history, or delete/rename branches. Plain separate git commands. Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 - Never print secrets; never edit `backend/.env`, `admin/.env.local` or `mobile/.env` (user's real values) — only `*.example` files.
-- All new containers bind to 127.0.0.1 only. Mailpit SMTP 1025 / UI 8025; MinIO API 9000 / console 9001; bucket `staffsync`.
+- All new containers bind to 127.0.0.1 only. Mailpit SMTP 1025 / UI 8025; SeaweedFS S3 API 8333 (user's choice: MinIO no longer publishes images); bucket `staffsync`.
 - Backend errors: Conflict 409 code; Forbidden 403; NotFound 404; ValidationFailed 400 VALIDATION; BusinessRule 422. New backend messages need messages.pot + fr .po entries.
 - Admin strings in en and fr (edit message JSON only with the Edit tool; check-i18n rejects mojibake). `make admin`, `make mobile`, backend tests must pass.
 - New dependencies: vet with supermatt:dependency-vetting before adding (official publishers only: @playwright/test by Microsoft, @sentry/* by Sentry, Maestro by mobile.dev via its Homebrew tap).
 - Screenshots and Playwright/Maestro output are git-ignored.
 
 ## Review Focus
-1. A fresh clone running `make dev` with the example env gets working mail (Mailpit) and uploads (MinIO) without editing anything.
+1. A fresh clone running `make dev` with the example env gets working mail (Mailpit) and uploads (SeaweedFS) without editing anything.
 2. A branch create/update with another company's holiday calendar is refused, and no reader ever returns another company's holidays.
 3. Sentry code paths are no-ops with no DSN (no crash, no network).
 4. e2e runs are repeatable: they start from a reset+seeded DB and don't depend on the wall clock (shifts 08:00–17:00 Douala) unless the test pins the clock.
@@ -36,10 +36,9 @@
 ### Task 1: Local mail and storage
 - In `backend/docker-compose.yml`, add:
   - `mailpit`: SMTP on 127.0.0.1:1025, web UI on 127.0.0.1:8025.
-  - `minio`: API on 127.0.0.1:9000, console on 127.0.0.1:9001.
-  - A one-shot `minio-init` (mc) that creates the `staffsync` bucket with a CORS rule.
-- `backend/.env.example` defaults: Mailpit SMTP (localhost, 1025, no STARTTLS) and MinIO R2 settings, with comments for production.
-- `scripts/dev.sh` prints the Mailpit and MinIO URLs.
+  - `seaweedfs` (`chrislusf/seaweedfs`, `weed mini`): S3 API on 127.0.0.1:8333; the `staffsync` bucket is created at start-up (S3_BUCKET) with fixed dev-only keys; its default CORS allows the dashboard origin. (The user chose SeaweedFS after MinIO went source-only.)
+- `backend/.env.example` defaults: Mailpit SMTP (localhost, 1025, no STARTTLS) and SeaweedFS R2 settings (R2_ENDPOINT_URL=http://localhost:8333, R2_BUCKET=staffsync, dev keys), with comments for production.
+- `scripts/dev.sh` prints the Mailpit and SeaweedFS URLs.
 - Add a root `make reset`, which the checklist already uses.
 - Update UI-TEST-GUIDE (codes and links are now in Mailpit).
 - **Seed:** give one test employee (Joseph) an email address, so mobile sign-in codes go through Mailpit and Maestro can read them. Update the logins table.
@@ -104,7 +103,7 @@
 
 ## Verification
 - `make backend-test-isolated` (full suite), `make admin`, `make mobile`.
-- `make dev` brings up Mailpit and MinIO, and the Mailpit UI shows an invitation email after an invite.
+- `make dev` brings up Mailpit and SeaweedFS, and the Mailpit UI shows an invitation email after an invite.
 - `make backup-restore-test` passes.
 - `make e2e-admin` passes and writes admin screenshots.
 - `make e2e-mobile` passes on the iOS simulator and writes mobile screenshots.

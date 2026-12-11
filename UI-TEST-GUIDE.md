@@ -22,6 +22,7 @@ How to use this guide: do **0 Set up**, then the **15-minute smoke test**. After
 5. **Codes and links:** e-mails go to **Mailpit** (http://localhost:8025), the local mail catcher started with the database; nothing leaves your machine. This needs `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_STARTTLS=false` in `backend/.env` (the defaults in `.env.example`). SMS is never sent without Twilio/Africa's Talking keys: look for `notify` lines in the terminal.
    - **Joseph** has the e-mail `joseph.ewane@example.com`, so his sign-in codes arrive in Mailpit. The other seeded employees have **no e-mail address**, so their codes go out as SMS (a terminal line). To test the e-mail path with someone else, open an employee in the dashboard, add an e-mail address, save, and use that address to sign in.
    - Asking for a code twice within a minute is refused ("please wait").
+6. **Files** (photos, selfies, chat media, leave documents, exports) go to the local **SeaweedFS** S3 store on http://localhost:8333, bucket `staffsync`, when `backend/.env` has the `R2_*` values from `.env.example`. A real phone on the LAN cannot reach `localhost:8333`: for phone uploads either use the simulator or leave `R2_BUCKET` empty (files then go through the API to local disk).
 
 ### Logins
 
