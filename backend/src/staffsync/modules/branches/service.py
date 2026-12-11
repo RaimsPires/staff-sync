@@ -10,6 +10,7 @@ from staffsync.common.softdelete import restore, soft_delete
 from staffsync.core.audit import audit
 from staffsync.core.context import RequestContext
 from staffsync.core.errors import Conflict, NotFound, ValidationFailed
+from staffsync.modules.auth.models import CompanyMember, User
 from staffsync.modules.branches.models import Branch
 from staffsync.modules.branches.schemas import BranchCreate, BranchRead, BranchUpdate
 from staffsync.modules.employees.models import Employee
@@ -44,6 +45,18 @@ async def _check_calendar(ctx: RequestContext, calendar_id: UUID | None) -> None
         raise NotFound("Calendar not found")
 
 
+async def _check_admins(ctx: RequestContext, user_ids: list[UUID]) -> None:
+    """Branch admins must be active members of this company; anyone else looks like nobody (404), as in chat."""
+    wanted = set(user_ids)
+    if not wanted:
+        return
+    found = set((await ctx.session.exec(select(CompanyMember.user_id).join(User, User.id == CompanyMember.user_id).where(
+        CompanyMember.company_id == ctx.company_id, CompanyMember.status == "active", User.status == "active",
+        CompanyMember.user_id.in_(wanted)))).all())  # type: ignore[attr-defined]
+    if wanted - found:
+        raise NotFound()
+
+
 async def counts(ctx: RequestContext, branch_ids: list[UUID]) -> dict[UUID, tuple[int, int]]:
     sites = dict((await ctx.session.exec(select(Site.branch_id, func.count()).where(Site.branch_id.in_(branch_ids), Site.status == "active").group_by(Site.branch_id))).all())  # type: ignore[attr-defined]
     emps = dict((await ctx.session.exec(select(Employee.branch_id, func.count()).where(Employee.branch_id.in_(branch_ids), Employee.status != "deactivated").group_by(Employee.branch_id))).all())  # type: ignore[attr-defined]
@@ -63,6 +76,7 @@ async def to_read(ctx: RequestContext, branches: list[Branch]) -> list[BranchRea
 async def create(ctx: RequestContext, body: BranchCreate) -> Branch:
     _tz(body.timezone)
     await _check_calendar(ctx, body.holiday_calendar_id)
+    await _check_admins(ctx, body.admin_user_ids)
     branch = Branch(company_id=ctx.company_id, **body.model_dump(exclude={"admin_user_ids"}))
     ctx.session.add(branch)
     try:
@@ -73,7 +87,7 @@ async def create(ctx: RequestContext, body: BranchCreate) -> Branch:
     if body.admin_user_ids:
         role = (await ctx.session.exec(select(Role).where(Role.company_id == ctx.company_id, Role.key == "branch_admin"))).first()
         if role:
-            for uid in body.admin_user_ids:
+            for uid in dict.fromkeys(body.admin_user_ids):
                 ctx.session.add(UserRole(company_id=ctx.company_id, user_id=uid, role_id=role.id, scope_type="branches", scope_ids=[branch.id]))
     audit(ctx, "branch.created", "branch", branch.id, after=body)
     return branch

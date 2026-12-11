@@ -243,3 +243,22 @@ async def test_holiday_readers_ignore_another_companys_calendar(client, mailbox)
                     crosses_midnight=False, valid_from=day, valid_to=day)
         conflicts, _ = await sched_service.detect_conflicts(ctx, rule, UUID(ids["site_id"]), [UUID(emp.id)])
         assert not [c for c in conflicts if c.code == "HOLIDAY"], conflicts
+
+
+async def test_branch_admins_must_be_active_members_of_the_company(client, mailbox):
+    a = await signup_owner(client, mailbox, "a@example.com", "A Corp")
+    a_owner = (await a.get("/me")).json()["id"]
+
+    b = await signup_owner(client, mailbox, "b@example.com", "B Corp")
+    b_owner = (await b.get("/me")).json()["id"]
+
+    refused = await b.post("/branches", {"name": "Leaky", "code": "LEAK", "admin_user_ids": [b_owner, a_owner]})
+    assert refused.status_code == 404, refused.text
+    assert all(br["code"] != "LEAK" for br in _items((await b.get("/branches")).json()))
+    async with session_scope(bypass=True) as s:  # nothing was granted to A's user in B
+        from sqlalchemy import text
+        q = "SELECT count(*) FROM user_roles WHERE user_id = CAST(:u AS uuid) AND company_id = CAST(:c AS uuid)"
+        assert (await s.exec(text(q).bindparams(u=a_owner, c=b.company_id))).one()[0] == 0
+
+    ok = await b.post("/branches", {"name": "Own", "code": "OWN", "admin_user_ids": [b_owner]})
+    assert ok.status_code == 201, ok.text
