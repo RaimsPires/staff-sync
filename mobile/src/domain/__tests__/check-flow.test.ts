@@ -38,6 +38,11 @@ describe('resolveGate (check flow blocking screens)', () => {
   it('blocks a fake location before anything else', () => {
     expect(resolveGate({ ...ok, mocked: true, deviceRegistered: false, scheduledHere: false })).toBe('mock_location');
   });
+  it('lets a simulated position through only with the e2e escape hatch, and still runs the other gates', () => {
+    expect(resolveGate({ ...ok, mocked: true, allowSimulated: false })).toBe('mock_location');
+    expect(resolveGate({ ...ok, mocked: true, allowSimulated: true })).toBe('confirm');
+    expect(resolveGate({ ...ok, mocked: true, allowSimulated: true, deviceRegistered: false })).toBe('device_unregistered');
+  });
   it('blocks an unregistered device next', () => {
     expect(resolveGate({ ...ok, deviceRegistered: false, scheduledHere: false })).toBe('device_unregistered');
   });

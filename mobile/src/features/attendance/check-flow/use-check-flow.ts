@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useState } from 'react';
 
+import { allowSimulatedLocation } from '@/core/config/e2e';
 import { captureFix, type Fix } from '@/core/location/use-site-proximity';
 import { useOnline } from '@/core/network/use-online';
 import { AppError, repos, type CheckEvent, type CheckResult } from '@/data';
@@ -50,6 +51,7 @@ export function useCheckFlow(assignment: Assignment | undefined, mode: FlowMode)
       return {
         name: resolveGate({
           mocked: f.mocked,
+          allowSimulated: allowSimulatedLocation(),
           deviceRegistered: ctx.registered,
           scheduledHere,
           insideGeofence: isInsideGeofence(f, assignment.site.geofence),

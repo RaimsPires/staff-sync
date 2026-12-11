@@ -112,6 +112,8 @@ export type GateStep = 'mock_location' | 'device_unregistered' | 'not_scheduled'
 
 export type GateInput = {
   mocked: boolean;
+  /** Dev-only e2e escape hatch (see core/config/e2e.ts): let a simulated position past the client gate. */
+  allowSimulated?: boolean;
   deviceRegistered: boolean;
   scheduledHere: boolean;
   insideGeofence: boolean;
@@ -123,7 +125,7 @@ export type GateInput = {
 
 /** First blocking screen of the check flow, in the order the design shows them; `confirm` when none apply. */
 export function resolveGate(i: GateInput): GateStep {
-  if (i.mocked) return 'mock_location';
+  if (i.mocked && !i.allowSimulated) return 'mock_location';
   if (!i.deviceRegistered) return 'device_unregistered';
   if (!i.scheduledHere && !i.unscheduledOk) return 'not_scheduled';
   if (i.mode === 'check_out' && !i.outsideOk && !i.insideGeofence) return 'not_at_site';

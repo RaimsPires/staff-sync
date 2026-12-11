@@ -70,7 +70,8 @@ function toFix(pos: Location.LocationObject): Fix {
     lat: pos.coords.latitude,
     lng: pos.coords.longitude,
     accuracyM: pos.coords.accuracy ?? Number.POSITIVE_INFINITY,
-    // `mocked` is Android-only; iOS reports undefined.
+    // Android: a mock-location provider. iOS 15+: a position simulated by software (the simulator, Xcode, a
+    // location-spoofing tool), from CLLocation.sourceInformation. Older iOS reports undefined.
     mocked: pos.mocked === true,
     capturedAt: new Date(pos.timestamp),
   };
