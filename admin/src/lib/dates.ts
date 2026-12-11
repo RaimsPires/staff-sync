@@ -86,3 +86,16 @@ export function pickerMonths(today: string): PickerMonth[] {
   }
   return months;
 }
+
+/** Every date of the month a date falls in (`YYYY-MM-DD`, first to last). */
+export function monthDaysIso(iso: string): string[] {
+  const first = `${iso.slice(0, 7)}-01`;
+  const out: string[] = [];
+  for (let d = first; d.slice(0, 7) === first.slice(0, 7); d = addDaysIso(d, 1)) out.push(d);
+  return out;
+}
+
+/** The names of the days of the week, Monday first (2024-01-01 was a Monday). */
+export function weekdayLabels(locale: string, weekday: "narrow" | "short" | "long" = "short"): string[] {
+  return Array.from({ length: 7 }, (_, i) => labelOfIso(addDaysIso("2024-01-01", i), locale, { weekday }));
+}

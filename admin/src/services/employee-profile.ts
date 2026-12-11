@@ -1,5 +1,6 @@
 import { api, ApiError } from "@/lib/api";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
+import { monthDaysIso, todayIso, weekdayOfIso } from "@/lib/dates";
+import { companyZone, zoneOfSite } from "@/lib/zones";
 import { clockIn } from "@/services/attendance";
 import { employeeUuidOfNo, reloadOrg } from "@/services/org";
 import { categoryOf } from "@/services/audit";
@@ -25,25 +26,23 @@ interface ApiRecord {
   base_status: string;
 }
 
-/** This month's days for an employee, from their attendance records. */
-export async function loadMonth(no: string): Promise<DayRecord[]> {
-  const month = `${DEMO_YEAR}-${String(DEMO_MONTH + 1).padStart(2, "0")}`;
-  const out = await api.get<{ records: ApiRecord[] }>(`/employees/${uuid(no)}/attendance`, { params: { month } });
-  const byDay = new Map<number, ApiRecord>();
-  for (const r of out.records) byDay.set(Number(r.date.slice(8, 10)), r);
+/** The days of the month `today` falls in, for an employee, from their attendance records; `today` is in their site's zone. */
+export async function loadMonth(no: string, today: string): Promise<DayRecord[]> {
+  const out = await api.get<{ records: ApiRecord[] }>(`/employees/${uuid(no)}/attendance`, { params: { month: today.slice(0, 7) } });
+  const byDate = new Map<string, ApiRecord>();
+  for (const r of out.records) byDate.set(r.date.slice(0, 10), r);
   const zones = new Map(useSites.getState().sites.map((s) => [s.id, s.timezone]));
-  const days = new Date(DEMO_YEAR, DEMO_MONTH + 1, 0).getDate();
-  return Array.from({ length: days }, (_, i): DayRecord => {
-    const day = i + 1;
-    const weekday = new Date(DEMO_YEAR, DEMO_MONTH, day).getDay();
-    if (weekday === 0 || weekday === 6) return { day, weekend: true };
-    const r = byDay.get(day);
-    if (day > DEMO_TODAY) return { day, future: true };
-    if (!r) return { day, status: day === DEMO_TODAY ? undefined : "absent", today: day === DEMO_TODAY || undefined };
-    const tz = zones.get(r.site.id) ?? "UTC";
+  return monthDaysIso(today).map((date): DayRecord => {
+    const day = Number(date.slice(8, 10));
+    const isToday = date === today || undefined;
+    if (weekdayOfIso(date) >= 5) return { date, day, weekend: true, today: isToday };
+    const r = byDate.get(date);
+    if (date > today) return { date, day, future: true };
+    if (!r) return { date, day, status: isToday ? undefined : "absent", today: isToday };
+    const tz = zones.get(r.site.id) || companyZone();
     const status: DayStatus = r.base_status === "on_leave" || r.status === "on_leave" ? "leave" : r.base_status === "late" ? "late" : r.base_status === "absent" ? "absent" : "present";
     return {
-      day, status, today: day === DEMO_TODAY || undefined,
+      date, day, status, today: isToday,
       inMin: r.check_in_at ? parseTime(clockIn(r.check_in_at, tz)) : null, outMin: r.check_out_at ? parseTime(clockIn(r.check_out_at, tz)) : null,
     };
   });
@@ -158,7 +157,7 @@ export async function loadPersonSchedules(no: string): Promise<PersonSchedule[]>
   const id = uuid(no);
   const all = await api.get<ApiSchedule[]>("/schedules", { params: { type: "recurring" } });
   return all
-    .filter((s) => s.employee_ids.includes(id) && (!s.valid_to || s.valid_to >= new Date().toISOString().slice(0, 10)))
+    .filter((s) => s.employee_ids.includes(id) && (!s.valid_to || s.valid_to >= todayIso(zoneOfSite(s.site_id))))
     .map((s) => ({ id: nextLocal++, uuid: s.id, days: [...s.days_of_week].sort(), start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5), site: s.site_id, sharedWith: s.employee_ids.length - 1, draft: s.status === "draft" }));
 }
 
@@ -175,7 +174,7 @@ export async function saveSchedule(no: string, s: { uuid?: string; draft?: boole
   }
   const created = await api.post<{ id: string }>("/schedules", {
     type: "recurring", site_id: s.site, title: "Weekly schedule", days_of_week: s.days, start_time: s.start, end_time: s.end, crosses_midnight: false,
-    valid_from: new Date().toISOString().slice(0, 10), employee_ids: [uuid(no)],
+    valid_from: todayIso(zoneOfSite(s.site)), employee_ids: [uuid(no)],
   });
   return publishAfterSave([created.id], true);
 }

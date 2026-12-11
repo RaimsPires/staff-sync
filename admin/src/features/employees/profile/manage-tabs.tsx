@@ -8,6 +8,7 @@ import { Avatar } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
 import { useOrg } from "@/lib/org";
+import { useSiteToday } from "@/lib/use-site-today";
 import { cn } from "@/lib/utils";
 import { adjustBalance } from "@/services/leave";
 import { addNote, loadActivity, loadDevice, loadNotes, resetDevice, type PersonSchedule } from "@/services/employee-profile";
@@ -32,6 +33,7 @@ export function ScheduleTab({ emp, schedules, onSave, onRemove }: { emp: Employe
   const td = useTranslations("Employees.profile.days");
   const toast = useToast();
   const shifts = useSchedule((st) => st.shifts);
+  const { todayOf } = useSiteToday([]);
   const [draft, setDraft] = useState<(PersonSchedule & { isNew?: boolean; error?: string }) | null>(null);
   const label = (s: PersonSchedule) =>
     s.days.length === 5 && s.days.every((d, i) => d === i) ? t("weekdays") : s.days.map((d) => td(DAY_KEYS[d])).join(", ");
@@ -56,9 +58,8 @@ export function ScheduleTab({ emp, schedules, onSave, onRemove }: { emp: Employe
   };
   const shared = (s: PersonSchedule) => toast(t("shared", { count: s.sharedWith }), "info");
 
-  // Interventions the planner has for this person from today on.
-  const today = indexOfIso(new Date().toISOString().slice(0, 10));
-  const interventions = shifts.filter((x) => x.type === "int" && x.emp === emp.name && x.d >= today).sort((a, b) => a.d - b.d || a.s - b.s).slice(0, 6);
+  // Interventions the planner has for this person from today on, today being the intervention site's.
+  const interventions = shifts.filter((x) => x.type === "int" && x.emp === emp.name && x.d >= indexOfIso(todayOf(x.site))).sort((a, b) => a.d - b.d || a.s - b.s).slice(0, 6);
   return (
     <div className="flex flex-wrap items-start gap-4">
       <section className={cn(card, "min-w-0 flex-[1_1_420px] px-[18px] py-4")}>

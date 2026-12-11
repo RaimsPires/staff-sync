@@ -13,6 +13,7 @@ import { LockedHint, NotLoaded, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useOrg } from "@/lib/org";
+import { useSiteToday } from "@/lib/use-site-today";
 import { cn } from "@/lib/utils";
 import { useAccess } from "@/store/use-access";
 import { useEmployees } from "@/store/employees";
@@ -61,7 +62,10 @@ function Profile({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [erasing, setErasing] = useState(false);
-  const month = useLoaded(() => loadMonth(emp.id), [], `${emp.id}:month`);
+  // Today in the employee's default site's zone (the company's without one); a new day reloads the month.
+  const { todayOf } = useSiteToday([]);
+  const today = todayOf(emp.siteIds[0] ?? "");
+  const month = useLoaded(() => loadMonth(emp.id, today), [], `${emp.id}:month:${today}`);
   const personal = useLoaded(() => loadPersonSchedules(emp.id), [], `${emp.id}:schedules`);
   const records = month.value;
   const [badge, setBadge] = useState<{ pin: string; qrSvg: string } | null>(null);

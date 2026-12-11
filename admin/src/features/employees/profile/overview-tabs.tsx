@@ -1,12 +1,12 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
+import { labelOfIso, weekdayLabels, weekdayOfIso } from "@/lib/dates";
 import { useOrg } from "@/lib/org";
 import { cn } from "@/lib/utils";
 import type { Employee } from "@/types/employee";
-import { minutesLabel, monthStats, round1, weekdayIndex, type DayRecord, type DayStatus } from "./profile-model";
+import { minutesLabel, monthStats, round1, type DayRecord, type DayStatus } from "./profile-model";
 
 const card = "rounded-xl border border-border bg-surface shadow-card";
 const DAY_STYLE: Record<DayStatus, string> = {
@@ -17,10 +17,9 @@ const DAY_DOT: Record<DayStatus, string> = { present: "var(--ok-dot)", late: "va
 export function OverviewTab({ emp, records }: { emp: Employee; records: DayRecord[] }) {
   const org = useOrg();
   const t = useTranslations("Employees.profile");
-  const format = useFormatter();
+  const locale = useLocale();
   const stats = monthStats(records);
   const dash = "—";
-  const dateOf = (d: number) => new Date(DEMO_YEAR, DEMO_MONTH, d);
   const rateTone = stats.rate >= 90 ? "text-ok" : stats.rate >= 75 ? "text-warn" : "text-bad";
   const cards = [
     { k: "rate", v: stats.hasData ? `${stats.rate}%` : dash, tone: stats.hasData ? rateTone : "text-text-3", hint: t("stats.thisMonth") },
@@ -29,7 +28,7 @@ export function OverviewTab({ emp, records }: { emp: Employee; records: DayRecor
     { k: "hours", v: stats.hasData ? `${round1(stats.hours)} h` : dash, tone: "text-text", hint: t("stats.ofPlanned", { hours: stats.planned }) },
     { k: "overtime", v: stats.hasData ? `${round1(stats.overtime)} h` : dash, tone: "text-text", hint: t("stats.beyond") },
   ];
-  const upcoming = records.filter((r) => r.day > DEMO_TODAY - 0 && !r.weekend).slice(0, 5);
+  const upcoming = records.filter((r) => r.future && !r.weekend).slice(0, 5);
 
   return (
     <>
@@ -59,8 +58,8 @@ export function OverviewTab({ emp, records }: { emp: Employee; records: DayRecor
           <h2 className="mb-2.5 mt-0 text-[14.5px] font-semibold">{t("upcomingSchedule")}</h2>
           {upcoming.length === 0 && <div className="py-3 text-[13px] text-text-3">{t("noUpcoming")}</div>}
           {upcoming.map((r, i) => (
-            <div key={r.day} className={cn("flex items-center gap-3 py-[9px] text-[13px]", i > 0 && "border-t border-border")}>
-              <span className="w-24 font-medium">{format.dateTime(dateOf(r.day), { weekday: "short", day: "numeric", month: "short" })}</span>
+            <div key={r.date} className={cn("flex items-center gap-3 py-[9px] text-[13px]", i > 0 && "border-t border-border")}>
+              <span className="w-24 font-medium">{labelOfIso(r.date, locale, { weekday: "short", day: "numeric", month: "short" })}</span>
               <span className="font-mono text-[12.5px] text-text-2">08:00 – 16:00</span>
               <span className="ml-auto text-right text-text-3">{emp.siteIds.length ? org.siteById(emp.siteIds[i % emp.siteIds.length]).name : "—"}</span>
             </div>
@@ -74,20 +73,19 @@ export function OverviewTab({ emp, records }: { emp: Employee; records: DayRecor
 export function AttendanceTab({ emp, records }: { emp: Employee; records: DayRecord[] }) {
   const t = useTranslations("Employees.profile");
   const ts = useTranslations("Employees.profile.dayStatus");
-  const format = useFormatter();
+  const locale = useLocale();
   const [filter, setFilter] = useState<"all" | DayStatus>("all");
-  const dateOf = (d: number) => new Date(DEMO_YEAR, DEMO_MONTH, d);
   const past = records.filter((r) => r.status);
   const rows = past.slice().reverse().filter((r) => filter === "all" || r.status === filter);
-  const lead = 3;
-  const weekdays = Array.from({ length: 7 }, (_, i) => format.dateTime(new Date(2026, 9, 5 + i), { weekday: "short" }));
+  const lead = records.length ? weekdayOfIso(records[0].date) : 0;
+  const weekdays = weekdayLabels(locale, "short");
   const noData = past.length === 0;
   void emp;
 
   return (
     <div className="flex flex-wrap items-start gap-4">
       <section className={cn(card, "min-w-[300px] flex-[0_1_380px] px-[18px] py-4")}>
-        <h2 className="mb-3 mt-0 text-[14.5px] font-semibold">{format.dateTime(dateOf(1), { month: "long", year: "numeric" })}</h2>
+        <h2 className="mb-3 mt-0 text-[14.5px] font-semibold">{records.length ? labelOfIso(records[0].date, locale, { month: "long", year: "numeric" }) : ""}</h2>
         <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-[11.5px] text-text-3">
           {weekdays.map((w) => <span key={w}>{w}</span>)}
         </div>
@@ -95,11 +93,11 @@ export function AttendanceTab({ emp, records }: { emp: Employee; records: DayRec
           {Array.from({ length: lead }, (_, i) => <span key={`l${i}`} />)}
           {records.map((r) => (
             <div
-              key={r.day}
+              key={r.date}
               className={cn(
                 "grid aspect-square place-items-center rounded-lg text-[12.5px] font-medium",
                 r.status ? DAY_STYLE[r.status] : r.weekend ? "text-text-3" : "border border-dashed border-border-strong text-text-3",
-                r.day === DEMO_TODAY && "outline outline-2 outline-accent",
+                r.today && "outline outline-2 outline-accent",
               )}
               title={r.status ? ts(r.status) : undefined}
             >
@@ -123,8 +121,8 @@ export function AttendanceTab({ emp, records }: { emp: Employee; records: DayRec
         </div>
         {rows.length === 0 && <div className="px-4 py-8 text-center text-[13px] text-text-3">{noData ? t("noAttendance") : t("noRecordsStatus")}</div>}
         {rows.map((r) => (
-          <div key={r.day} className="grid grid-cols-[84px_1fr_56px_96px] items-center gap-2.5 border-t border-border px-4 py-2.5 text-[13px] first:border-t-0">
-            <span className="font-medium">{format.dateTime(dateOf(r.day), { weekday: "short", day: "numeric", month: "short" })}</span>
+          <div key={r.date} className="grid grid-cols-[84px_1fr_56px_96px] items-center gap-2.5 border-t border-border px-4 py-2.5 text-[13px] first:border-t-0">
+            <span className="font-medium">{labelOfIso(r.date, locale, { weekday: "short", day: "numeric", month: "short" })}</span>
             <span className="font-mono text-[12.5px] text-text-2">
               {r.inMin != null ? `${minutesLabel(r.inMin)} → ${r.outMin != null ? minutesLabel(r.outMin) : t("inProgress")}` : r.status === "leave" ? t("approvedLeave") : t("noCheckIn")}
             </span>
@@ -136,5 +134,3 @@ export function AttendanceTab({ emp, records }: { emp: Employee; records: DayRec
     </div>
   );
 }
-
-export { weekdayIndex };

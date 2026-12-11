@@ -3,7 +3,6 @@
 import { Menu } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/store/settings";
 import { AccountMenu } from "./account-menu";
@@ -41,9 +40,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const today = new Date(DEMO_YEAR, DEMO_MONTH, DEMO_TODAY);
-  // The company's time zone and the current time there; the clock is set on the client only, so server and client markup match.
+  // The company's time zone and today's date and time there; the clock is set on the client only, so server and client markup match.
   const tz = useSettings((s) => s.values.tz);
+  const zone = tz || "UTC";
   const minute = useSyncExternalStore(subscribeMinute, currentMinute, () => null);
   const now = minute === null ? null : new Date(minute * 60_000);
 
@@ -58,8 +57,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       <div className="flex-1" />
       <div className="relative z-[1] hidden h-10 items-center gap-[9px] whitespace-nowrap rounded-[10px] border border-solid border-border px-3 text-text-2 lg:flex" title={t("timezone", { tz })}>
         <span className="flex flex-col leading-tight">
-          <span className="text-[13px] font-semibold text-text">{t("today")} · {format.dateTime(today, { weekday: "short", day: "numeric", month: "short" })}</span>
-          <span className="text-[11px] text-text-3">{now ? `${format.dateTime(now, { hour: "2-digit", minute: "2-digit", timeZone: tz })} · ` : ""}{tz}</span>
+          <span className="text-[13px] font-semibold text-text">{t("today")}{now ? ` · ${format.dateTime(now, { weekday: "short", day: "numeric", month: "short", timeZone: zone })}` : ""}</span>
+          <span className="text-[11px] text-text-3">{now ? `${format.dateTime(now, { hour: "2-digit", minute: "2-digit", timeZone: zone })} · ` : ""}{tz}</span>
         </span>
       </div>
       <NotificationsMenu open={open === "notif"} onToggle={toggle("notif")} onClose={close} />

@@ -144,7 +144,7 @@ function Body({ request: r, onClose }: { request: LeaveRequest; onClose: () => v
 
   const history = all.filter((o) => o.name === r.name && o.id !== r.id && o.status !== "cancelled").map((o) => ({ type: o.type, range: leaveFormat.range(o.from, o.to), days: o.half ? "½ d" : `${o.days} d`, status: o.status })).slice(0, 4);
 
-  const weekdayShort = Array.from({ length: 7 }, (_, i) => format.dateTime(new Date(Date.UTC(2026, 9, 12 + i)), { weekday: "narrow", timeZone: "UTC" }));
+  const weekdayShort = Array.from({ length: 7 }, (_, i) => format.dateTime(new Date(Date.UTC(2024, 0, 1 + i)) /* 2024-01-01 was a Monday */, { weekday: "narrow", timeZone: "UTC" }));
 
   return (
     <div onClick={onClose} className="fixed inset-0 z-[55] flex justify-end bg-overlay">

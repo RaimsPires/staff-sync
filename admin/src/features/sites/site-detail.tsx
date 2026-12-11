@@ -2,7 +2,7 @@
 
 import { useHeadcounts } from "./use-headcounts";
 import { ArrowLeft, Plus, QrCode, X } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
-import { DEMO_MONTH, DEMO_YEAR } from "@/data/live";
+import { labelOfIso } from "@/lib/dates";
+import { useSiteToday } from "@/lib/use-site-today";
 import { geofenceMetrics, offsetMeters } from "@/lib/geo";
 import { formatTime, parseTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -303,11 +304,13 @@ function ScheduleTab({ site }: { site: ManagedSite }) {
 
 function HistoryTab({ site }: { site: ManagedSite }) {
   const t = useTranslations("Sites.detail.history");
-  const format = useFormatter();
+  const locale = useLocale();
+  const { todayOf } = useSiteToday([site.id]);
+  const today = todayOf(site.id);
   const [filter, setFilter] = useState<"all" | "in" | "late" | "absent" | "flagged">("all");
   const [query, setQuery] = useState("");
   const history = useData((st) => st.history);
-  const all = useMemo(() => historyFor(site, history), [site, history]);
+  const all = useMemo(() => historyFor(site, history, today), [site, history, today]);
   const q = query.trim().toLowerCase();
   const rows = all.filter((h) => (filter === "all" || h.status === filter) && (!q || h.name.toLowerCase().includes(q))).slice(0, 24);
   const tone = { in: "ok", late: "warn", absent: "bad", flagged: "orange" } as const;
@@ -323,7 +326,7 @@ function HistoryTab({ site }: { site: ManagedSite }) {
       {rows.length === 0 && <div className="px-4 py-8 text-center text-[13px] text-text-3">{t("none")}</div>}
       {rows.map((h, i) => (
         <div key={i} className="grid grid-cols-[110px_1fr_150px_60px_90px] items-center gap-3 border-b border-border px-4 py-2.5 text-[13px] last:border-b-0">
-          <span className="font-medium">{format.dateTime(new Date(DEMO_YEAR, DEMO_MONTH, h.day), { weekday: "short", day: "numeric", month: "short" })}</span>
+          <span className="font-medium">{labelOfIso(h.date, locale, { weekday: "short", day: "numeric", month: "short" })}</span>
           <span>{h.name}</span>
           <span className="font-mono text-[12.5px] text-text-2">{h.inMin != null && h.outMin != null ? `${formatTime(h.inMin)} → ${formatTime(h.outMin)}` : t("noCheckIn")}</span>
           <span className="text-right text-text-3">{h.inMin != null && h.outMin != null ? `${((h.outMin - h.inMin) / 60).toFixed(1)} h` : ""}</span>

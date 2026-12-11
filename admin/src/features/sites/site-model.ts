@@ -1,4 +1,4 @@
-import { DEMO_MONTH, DEMO_YEAR } from "@/data/live";
+import { historyWindow } from "@/lib/dates";
 import { LEAVE_DAYS } from "@/features/schedules/model";
 import { parseTime } from "@/lib/time";
 import type { AttendanceRecord } from "@/types/domain";
@@ -49,22 +49,24 @@ export function rosterFor(site: ManagedSite, today: AttendanceRecord[], employee
 }
 
 export interface HistoryRow {
-  day: number;
+  /** `YYYY-MM-DD` in the site's zone. */
+  date: string;
   name: string;
   status: "in" | "late" | "absent" | "flagged";
   inMin: number | null;
   outMin: number | null;
 }
 
-/** Earlier days of this month at one site, newest first. */
-export function historyFor(site: ManagedSite, history: AttendanceRecord[]): HistoryRow[] {
+/** The history window before `today` (the site's today) at one site, newest first. */
+export function historyFor(site: ManagedSite, history: AttendanceRecord[], today: string): HistoryRow[] {
+  const [from, to] = historyWindow(today);
   return history
-    .filter((r) => r.site === site.id && r.date.startsWith(`${DEMO_YEAR}-${String(DEMO_MONTH + 1).padStart(2, "0")}-`) && r.status !== "holiday" && r.status !== "leave")
+    .filter((r) => r.site === site.id && r.date >= from && r.date <= to && r.status !== "holiday" && r.status !== "leave")
     .map((r): HistoryRow => ({
-      day: Number(r.date.slice(8, 10)), name: r.name, status: r.flag && !r.cleared ? "flagged" : r.status === "absent" ? "absent" : r.status === "late" ? "late" : "in",
+      date: r.date, name: r.name, status: r.flag && !r.cleared ? "flagged" : r.status === "absent" ? "absent" : r.status === "late" ? "late" : "in",
       inMin: r.in ? parseTime(r.in) : null, outMin: r.out ? parseTime(r.out) : null,
     }))
-    .sort((a, b) => b.day - a.day);
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
 export interface WeekCell {

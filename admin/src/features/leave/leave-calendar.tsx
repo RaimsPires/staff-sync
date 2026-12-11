@@ -83,7 +83,7 @@ export function LeaveCalendar({ onOpen }: { onOpen: (id: string) => void }) {
   }
   const cellBg = (x: (typeof days)[number]) => (x.holiday ? "bg-warn-bg" : x.today ? "bg-accent-soft" : x.weekend ? "bg-surface-2" : "bg-transparent");
   const rangeLabel = scale === "month" ? format.dateTime(new Date(period.a), { month: "long", year: "numeric", timeZone: "UTC" }) : `Q${Math.floor(m / 3) + 1} ${y}`;
-  const weekdayLetters = Array.from({ length: 7 }, (_, i) => format.dateTime(new Date(Date.UTC(2026, 9, 12 + i)), { weekday: "narrow", timeZone: "UTC" }));
+  const weekdayLetters = Array.from({ length: 7 }, (_, i) => format.dateTime(new Date(Date.UTC(2024, 0, 1 + i)) /* 2024-01-01 was a Monday */, { weekday: "narrow", timeZone: "UTC" }));
   const groupName = (k: string) => (group === "site" ? org.siteById(k).name : (org.branches.find((b) => b.id === k)?.name ?? k));
 
   return (
