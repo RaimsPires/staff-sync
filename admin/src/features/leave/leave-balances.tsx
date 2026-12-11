@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
+import { todayIso } from "@/lib/dates";
 import { useOrg } from "@/lib/org";
+import { companyZone } from "@/lib/zones";
 import { adjustBalance, loadBalances } from "@/services/leave";
 import { alertRoleOf } from "@/services/alerts";
 import { useEmployees } from "@/store/employees";
@@ -36,7 +38,7 @@ export function LeaveBalances() {
   const balances = useLeave((s) => s.balances);
   const employees = useEmployees((s) => s.employees);
 
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [year, setYear] = useState(() => Number(todayIso(companyZone()).slice(0, 4)));
   const [query, setQuery] = useState("");
   const [branch, setBranch] = useState("all");
   const [site, setSite] = useState("all");

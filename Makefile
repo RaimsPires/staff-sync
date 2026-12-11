@@ -24,7 +24,7 @@ ISO_REDIS := staffsync-ci-redis
 
 .PHONY: help ci install backend backend-lint backend-heads backend-test backend-test-isolated \
         admin mobile secrets audit audit-backend audit-admin audit-mobile clean-isolated \
-        setup db-up migrate seed db-down dev
+        setup db-up migrate seed report-site-manager-gaps db-down dev
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-24s\033[0m %s\n",$$1,$$2}'
@@ -78,6 +78,9 @@ migrate: db-up ## apply the database migrations (creates backend/.env from the e
 seed: migrate ## load the demo company (admin@admin.com / admin12345); skipped if it already exists
 	cd $(BACKEND) && uv run python scripts/seed_dev.py
 
+report-site-manager-gaps: ## list site managers whose roles lack the site-manager powers (read-only)
+	cd $(BACKEND) && uv run python scripts/report_site_manager_gaps.py
+
 db-down: ## stop Postgres + Redis (data is kept)
 	cd $(BACKEND) && docker compose down
 
@@ -85,8 +88,8 @@ dev: ## whole stack: containers, migrations, API, worker and admin (Ctrl+C stops
 	./scripts/dev.sh
 
 # --- admin -------------------------------------------------------------------------------------------
-admin: ## typecheck, lint, i18n check, production build
-	cd $(ADMIN) && yarn typecheck && yarn lint && yarn i18n:check && yarn build
+admin: ## typecheck, lint, i18n check, unit checks, production build
+	cd $(ADMIN) && yarn typecheck && yarn lint && yarn i18n:check && yarn test && yarn build
 
 # --- mobile ------------------------------------------------------------------------------------------
 mobile: ## typecheck, lint, jest

@@ -8,9 +8,9 @@ import { FormCard } from "../form-card";
 import { useOnboarding } from "../store";
 import { useStepErrors } from "../use-step-errors";
 
-const OFFSET_REFERENCE = new Date(Date.UTC(2026, 9, 19));
+const OFFSET_REFERENCE = new Date();
 
-/** "Europe/Paris (UTC+2)" for the October reference date. */
+/** "Europe/Paris (UTC+1)": the zone's offset today. */
 function timezoneLabel(zone: string): string {
   const part = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "shortOffset" })
     .formatToParts(OFFSET_REFERENCE)

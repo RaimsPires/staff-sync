@@ -7,7 +7,7 @@ Details and evidence: `docs/production-readiness/` (audit) and `INTEGRATION-STAT
 
 **Speed rule:** for a screen or button that shows fake data or does nothing, *hide it in production* now and build it after launch. "Wire or hide" below means: wire it if the API already supports it, otherwise hide it.
 
-Last updated: 2026-12-11 (publish conflicts gate, leave on published shifts, site managers for branch admins and employee re-invite closed on `feat/publish-gate-and-site-managers`, browser check pending; follow-ups added, final review follow-ups added)
+Last updated: 2026-12-11 (1c and 1d closed on `feat/close-1c-1d` except the production check of old site-manager links, browser check pending)
 
 ## Step 0: needs you (start these now, they run in parallel with my work)
 
@@ -53,7 +53,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 
 ### 1c. Edits that are silently lost or saved wrong
 
-- [ ] A failed background save reloads everything and drops other unsaved edits
+- [x] A failed background save reloads everything and drops other unsaved edits: stores roll back only the failed write (`store/optimistic.ts`), no full reload on failure; planner writes reload only when idle and stale reloads are discarded (9b12899, 942a192) (browser check pending)
 - [x] Settings with no server field reset on reload (company address, date/time format, week start, overtime rules, "ignore missing check-out", payroll export, per-city holiday calendar, extra SMS roles); hide them. Webhook event "schedule published" is dropped: all removed; the SMS roles are stored, so they stay; auto check-out time shown only in auto mode (2af2c1c, 4766090) (browser check pending)
 - [x] "Missing check-out: ignore" is saved as "flag for review": "ignore" option removed (2af2c1c) (browser check pending)
 - [x] Profile "Edit details": email, phone, time zone don't persist: inputs removed, email and phone shown read-only from `/me` (2af2c1c) (browser check pending)
@@ -61,32 +61,32 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [x] Employee: PIN lost on edit; plan limit hardcoded 20; `access` always "employee": the one-time kiosk PIN is shown after create, and an edit that switches someone to no smartphone issues a badge and shows the PIN; access, scope, leave policy and starting balances removed from the editor (link to Users & roles, note about Adjust balance on the profile Leave tab) (4201cdf, 0f97d13); plan limit already read from the plan (`useSeatLimit`, 7184f30) (browser check pending)
 - [x] Creating/editing leave types and allowances in Settings is still local: already saved to the server (`POST`/`PATCH`/`DELETE /leave/types`); no code change
 - [x] A custom role's scope is not saved: scope picker removed from the role editor; scope is chosen per person when the role is assigned (bbaea4b, 0f97d13) (browser check pending)
-- [ ] Revoking removes the person's roles, so they vanish and "Restore" cannot work
+- [x] Revoking removes the person's roles, so they vanish and "Restore" cannot work: revoked employee-users stay listed and restorable (`dashboard_revoked_at`, migration 0007); restore is refused over a live role (1434818, d2b2b6d) (browser check pending)
 - [x] Custom role with "manage sites" but not "view employees": saving a site in the site editor sends an empty employee list and wipes that site's assignments (`site-editor.tsx` + `PUT /sites/{id}/employees`). No built-in role is affected; fix before custom roles ship: `PUT /sites/{id}/employees` needs `employees.view`, `PUT /sites/{id}/managers` needs `users.manage`, branch-scoped callers keep other branches' site links; the site editor hides and never sends lists it can't load, and maps staff by employee id. Tests in `backend/tests/test_site_members.py` (481643f, 479c60e, ab8def1) (browser check pending)
-- [ ] Site edits, saved-report create and leave decisions still reload with a plain loader after a successful write: a failed reload reports the save as failed, and retrying a saved-report create makes a duplicate. Route the reloads through `track(...)` like users/settings/leave types (d94edbf)
-- [ ] Custom role with "manage settings" but not "manage billing": Plans shows "Editing is off until this data loads" forever (buttons are correctly disabled; the message is wrong)
-- [ ] `loadBalances`, `loadLeaveDetail` and chat `loadConversations` don't drop results that land after a company switch (small impact; the other loaders do since d94edbf)
+- [x] Site edits, saved-report create and leave decisions still reload with a plain loader after a successful write: a failed reload reports the save as failed, and retrying a saved-report create makes a duplicate. Route the reloads through `track(...)` like users/settings/leave types (d94edbf): reloads after site members, saved reports, leave, attendance proxy and sessions writes go through `track()`, the planner's through `plannerWrite` (40bc7c4) (browser check pending)
+- [x] Custom role with "manage settings" but not "manage billing": Plans shows "Editing is off until this data loads" forever (buttons are correctly disabled; the message is wrong): Plans is read-only without `billing.manage` (40bc7c4) (browser check pending)
+- [x] `loadBalances`, `loadLeaveDetail` and chat `loadConversations` don't drop results that land after a company switch (small impact; the other loaders do since d94edbf): all three use `staleCheck` (40bc7c4)
 - [x] `POST /employees/{id}/invite` re-sends to already-active employees (no state check): active employees who set their own password get 409 `ALREADY_ACTIVE`, deactivated ones 409 `EMPLOYEE_DEACTIVATED`; one still on a temporary password gets a fresh one; the admin shows Resend invite only for invited employees (5679737) (browser check pending)
 - [x] The branch_admin system role can no longer set site managers (`PUT /sites/{id}/managers` now needs `users.manage`): it needs only `sites.manage` again; any change to the list (removals too) is refused unless the caller holds every site-manager permission (403 `PRIVILEGE_ESCALATION`); a person being added must be a company member (400) and, if they hold no dashboard role, not deactivated (400), and their link may not widen their powers beyond the caller's; same rules on `POST /sites`. Branch admins pick managers from employees, by user id, and managers outside their picker (an Owner) are kept; people who can load users pick from active users and employees with an account, so an Owner can make a plain employee a manager (66e62c3, b74bfd2, 300e261, 5fdfb93, c0094de) (browser check pending)
 - [x] A branch-scoped user who unticks another branch's employee in the site editor gets a silent no-op: staff whose home branch is outside the viewer's branches show ticked and locked (300e261) (browser check pending)
-- [ ] Mobile legal links swallow `openURL` failures
-- [ ] The root layout sends the `Legal` message namespace to every client page (~5–6 KB gz). Omit `Legal.terms`/`Legal.privacy` from the provider
-- [ ] The Missing check-out card shows no buttons for viewers without `attendance.edit`
-- [ ] Employees CSV import drops the one-time kiosk PIN for people with no smartphone
-- [ ] Changing a site manager's role in Users & roles deletes their site_manager role while their site links stay
-- [ ] On an existing site, "Site updated" shows before the server accepts the change (optimistic PATCH); a refusal then reloads
-- [ ] Employee profile lists a draft (unpublished) schedule like a live one, and editing it says 'saved' although nobody gets shifts
-- [ ] Site managers linked before 2026-12-11 for people whose other role lacked the powers still have no powers; check before production (or re-seed)
-- [ ] Creating a schedule with publish: a non-conflict publish failure after create leaves the modal open, and retrying creates a duplicate
-- [ ] After creating a site, a failed org reload still reports 'created'
+- [x] Mobile legal links swallow `openURL` failures: a failure shows a toast (0d428dc) (device check pending)
+- [x] The root layout sends the `Legal` message namespace to every client page (~5–6 KB gz). Omit `Legal.terms`/`Legal.privacy` from the provider: omitted (0d428dc)
+- [x] The Missing check-out card shows no buttons for viewers without `attendance.edit`: viewers get a "View" link (0d428dc) (browser check pending)
+- [x] Employees CSV import drops the one-time kiosk PIN for people with no smartphone: the import shows the one-time PINs (0d428dc, f7b4b98) (browser check pending)
+- [x] Changing a site manager's role in Users & roles deletes their site_manager role while their site links stay: role change or revoke is refused with 409 `MANAGES_SITES` unless the new role covers the site-manager powers or is site_manager (then scoped to their sites) (1434818, d2b2b6d) (browser check pending)
+- [x] On an existing site, "Site updated" shows before the server accepts the change (optimistic PATCH); a refusal then reloads: the site editor waits for the server before updating the store and toasting (40bc7c4) (browser check pending)
+- [x] Employee profile lists a draft (unpublished) schedule like a live one, and editing it says 'saved' although nobody gets shifts: drafts carry a badge and are published on save (40bc7c4) (browser check pending)
+- [ ] Site managers linked before 2026-12-11 for people whose other role lacked the powers still have no powers; check before production (or re-seed). The check exists: `make report-site-manager-gaps` (read-only, 1434818); still to run against the production data
+- [x] Creating a schedule with publish: a non-conflict publish failure after create leaves the modal open, and retrying creates a duplicate: create never throws after the create; it closes with "saved as a draft; publishing failed" (40bc7c4) (browser check pending)
+- [x] After creating a site, a failed org reload still reports 'created': the created site goes into the store from the server's answer, no reload; other org reloads go through `track()` (40bc7c4) (browser check pending)
 
 ### 1d. Wrong business results
 
 - [x] Publishing a schedule sends `confirm_conflicts: true`, so leave/holiday/overlap conflicts are published silently; show `/schedules/validate` results first: every publish (planner, New schedule form, employee profile) goes through the conflicts gate, one conflicts dialog in the app shell, "Publish anyway" confirms; the success toast and clearing of unsaved state come only after the server accepts, and the publish dialog's notify choice is sent (8f87188) (browser check pending)
 - [x] Approved leave overlapping a draft shift is not applied when the schedule is published: publish already applied it (Session 2026-10-28); shifts created or reactivated afterwards (schedule update, restore, nightly extension) now start `on_leave` too, re-checking only current and future shifts (d07b262, f01428e)
 - [x] Backend: site-manager role is skipped for users who already have another role: a person whose other role doesn't include the site-manager powers is now refused with 409 `HAS_OTHER_ROLE` instead of being linked without powers (66e62c3)
-- [ ] Attendance, live board, alerts and dashboard use a day-of-month model: breaks across month ends (first day of each month)
-- [ ] Fixed demo dates left: attendance filters use `DEMO_TODAY`, the add-record dialog limits its date to 1–15 Oct 2026, custom-range labels and the export date are built in October 2026, and a record's date is built from the current month
+- [x] Attendance, live board, alerts and dashboard use a day-of-month model: breaks across month ends (first day of each month): site-local ISO dates over a rolling 31-day window (`lib/dates.ts`), midnight rollover, dashboard picker across months, alert labels from `created_at` in the site zone (b8d522c, 6a116f3, ee62e6d, 48c271c) (browser check pending)
+- [x] Fixed demo dates left: attendance filters use `DEMO_TODAY`, the add-record dialog limits its date to 1–15 Oct 2026, custom-range labels and the export date are built in October 2026, and a record's date is built from the current month: attendance, dashboard and alerts use real ISO dates (b8d522c, 48c271c); employee profile, site history, users, top bar, onboarding and leave too, and `DEMO_*` is deleted (a291f68) (browser check pending)
 
 ## Step 2: deployable (P0/P1 infrastructure)
 
@@ -127,6 +127,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Employee attendance rate shows 0; "invited" status not read from the API
 - [ ] Branch admins appear as "admin" in the workspace picker
 - [ ] Employee documents (contracts, IDs) have no backend
+- [ ] Employee profile overview (`overview-tabs.tsx`): the upcoming card covers the current month only and shows a hard-coded 08:00–16:00
 - [ ] A shared schedule can't be edited from one person's profile; device tab has no login history (server keeps none)
 - [ ] Site detail: map positions are approximate, "arrival time" is a monthly average (managers are now held by user id, so any listed manager can be removed: 300e261)
 - [ ] Sites page headcounts are filled once at sign-in and go stale
@@ -150,6 +151,8 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Built-in "Employee" role is hidden from the dashboard
 - [ ] "Roles preview" stays client-side (server preview endpoint unused)
 - [ ] Backup codes can't be regenerated without turning 2FA off and on
+- [ ] Invite and restore can still grant a company-scoped site_manager role (only role changes are scoped to the person's sites)
+- [ ] `update_role` can still strand site managers in cases the 409 `MANAGES_SITES` does not cover; `make report-site-manager-gaps` lists them
 
 ### Billing and settings
 
@@ -169,6 +172,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 
 ### Schedules
 
+- [ ] The planner's anchor and the leave calendar open on the day known at mount (UTC until settings load); the Today button follows the zone
 - [ ] Overnight shifts are cut at midnight; resizing them is ignored
 - [ ] A shift cannot be unassigned; employee groups don't exist on the server
 - [ ] Planner loads one fixed window; no live updates for schedules
@@ -182,12 +186,13 @@ Customers must never see demo data, and nothing they type may be silently lost.
 ### Dashboard, live board and attendance
 
 - [ ] Trend chart only shows days with data; "vs yesterday" changes are flat
-- [ ] Past days cover the current month only; unrecorded absences undercount "expected"
-- [ ] Attendance page covers the current month only; export uses loaded rows only
+- [ ] Past days cover a rolling 31 days only (today and the 30 before); unrecorded absences undercount "expected"
+- [ ] Attendance page covers a rolling 31 days only (earlier days are not reachable); export uses loaded rows only
 - [ ] Live board clock uses the first site's time zone for every site
 - [ ] Proxy check-ins from the dashboard show as "admin", not "proxy"
 - [ ] Job titles mapped best-effort (default "site technician")
 - [x] Record notes and edit history only show for the current session: now read from `GET /attendance/{id}` (ac4a477, 6b0cc93) (browser check pending)
+- [ ] Dashboard uses the company zone's today for every site (attendance uses each site's)
 - [ ] "Add record" only lists employees with a shift today (the evidence upload, which never reached the server, was removed: daa68d1)
 
 ### Alerts
@@ -196,10 +201,12 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Reject has one server outcome ("absent" vs "invalid" kept locally); "resolved by" not returned
 - [ ] List shows distance wording only after opening detail; history empty; selfies not displayed; map pin bearing is made up
 - [ ] Uncovered-intervention alerts have no title/slot text
+- [ ] The alerts date filter goes stale after midnight until the page reloads
 
 ### Reports and audit
 
 - [ ] "Leave" report type removed (server has no leave report)
+- [ ] Dates still built in the browser's zone (not the company's or site's): `features/audit/audit-screen.tsx`, `features/reports/model.ts`, `store/plans.ts`
 - [ ] Audit log has no per-site data (filters removed, scope always "Company", "open target" removed: daa68d1); actor devices come from the user agent
 
 ### Removed for launch, build later

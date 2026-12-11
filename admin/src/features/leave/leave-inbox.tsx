@@ -6,11 +6,12 @@ import { useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { useOrg } from "@/lib/org";
+import { useSiteToday } from "@/lib/use-site-today";
 import { cn } from "@/lib/utils";
 import { useLeave } from "@/store/leave";
 import { useAccess } from "@/store/use-access";
 import type { LeaveRequest } from "@/types/leave";
-import { DAY_MS, overlapping, parseIso, TODAY_ISO } from "./model";
+import { DAY_MS, overlapping, parseIso } from "./model";
 import { useLeaveFormat } from "./use-leave-format";
 import { useLeaveTypes } from "./use-leave-types";
 
@@ -44,9 +45,11 @@ export function LeaveInbox({ initialTab, onOpen }: { initialTab: Tab; onOpen: (i
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [text, setText] = useState("");
 
+  // Today in the company's zone; read every minute, so it rolls over at midnight.
+  const { today: companyToday } = useSiteToday([]);
   const scoped = useMemo(() => all.filter((r) => siteIds.includes(r.site)), [all, siteIds]);
   const pending = scoped.filter((r) => r.status === "pending");
-  const today = parseIso(TODAY_ISO);
+  const today = parseIso(companyToday);
   const days = range === "all" ? null : Number(range);
   const list = scoped.filter((r) =>
     (tab === "all" || r.status === tab) && (branch === "all" || org.siteById(r.site).branchId === branch) && (site === "all" || r.site === site) && (type === "all" || r.type === type) &&

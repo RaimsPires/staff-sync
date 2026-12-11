@@ -15,11 +15,12 @@ import { useSites } from "@/store/sites";
 import { useToast } from "@/components/ui/toast";
 import { useLeave } from "@/store/leave";
 import { createSchedule, type ScheduleForm } from "@/services/schedule";
-import { BASE_UTC, GROUPS, HOLIDAYS, LEAVE_DAYS, TODAY_ISO } from "./model";
+import { BASE_UTC, GROUPS, HOLIDAYS, LEAVE_DAYS } from "./model";
+import { addDaysIso, todayIso } from "@/lib/dates";
+import { zoneOfSite } from "@/lib/zones";
 import { usePlanned } from "./use-planned";
 
 const DAY = 86_400_000;
-const plusDays = (days: number) => new Date(Date.parse(TODAY_ISO) + days * DAY).toISOString().slice(0, 10);
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 const parseDate = (s: string) => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
@@ -55,10 +56,11 @@ interface Form {
   notify: boolean;
 }
 
+/** The form's defaults; its dates are set from the chosen site's today when the form opens. */
 const INITIAL: Form = {
   tab: "rec", name: "", mode: "emp", group: "", emps: [], empQuery: "", site: "", days: [0, 1, 2, 3, 4], start: "08:00", end: "16:00", cross: false,
-  breakMin: "30", grace: "10", early: "5", startDate: TODAY_ISO, endDate: plusDays(90), noEnd: true, rotation: false, phaseA: "2", phaseB: "2", bStart: "20:00", bEnd: "04:00",
-  title: "", date: TODAY_ISO, description: "", files: [], priority: "normal", notify: true,
+  breakMin: "30", grace: "10", early: "5", startDate: "", endDate: "", noEnd: true, rotation: false, phaseA: "2", phaseB: "2", bStart: "20:00", bEnd: "04:00",
+  title: "", date: "", description: "", files: [], priority: "normal", notify: true,
 };
 
 interface Occurrence { emp: string | null; d: number; s: number; e: number; cross: boolean; iso: string }
@@ -109,7 +111,8 @@ function Body({ onClose, onSaved }: { onClose: () => void; onSaved: (info: { mod
   const breakOf = (siteId: string) => String(managedSites.find((m) => m.id === siteId)?.hours.breakMinutes ?? 30);
   const [f, setF] = useState<Form>(() => {
     const site = org.sites[0]?.id ?? "";
-    return { ...INITIAL, site, breakMin: breakOf(site) };
+    const today = todayIso(zoneOfSite(site));
+    return { ...INITIAL, site, breakMin: breakOf(site), startDate: today, endDate: addDaysIso(today, 90), date: today };
   });
   const [breakEdited, setBreakEdited] = useState(false);
   const [tried, setTried] = useState(false);
@@ -169,9 +172,12 @@ function Body({ onClose, onSaved }: { onClose: () => void; onSaved: (info: { mod
     };
     setSaving(true);
     try {
-      const { count, published } = await createSchedule(form, mode === "publish", f.notify);
+      // Rejects only when the create failed; once created, a failed publish comes back as `publishError`.
+      const { count, published, publishError } = await createSchedule(form, mode === "publish", f.notify);
+      // Created but not published: it stays a draft. Say why, and close (saving again would create it twice).
+      if (publishError !== undefined) toast(publishError ? t("publishFailed", { reason: publishError }) : t("publishFailedGeneric"), "bad");
       // A publish the server refused over conflicts: the conflicts dialog is open and says so; no success toast here.
-      if (mode === "draft" || published) onSaved({ mode, count, notify: f.tab === "int" && f.notify && mode === "publish", firstDay: occ[0]?.d ?? null });
+      else if (mode === "draft" || published) onSaved({ mode, count, notify: f.tab === "int" && f.notify && mode === "publish", firstDay: occ[0]?.d ?? null });
       onClose();
     } catch (e) {
       toast(e instanceof Error ? e.message : t("failed"), "bad");

@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { WEB_URL } from '@/core/config/web-url';
 import { useOnline } from '@/core/network/use-online';
 import { useTheme } from '@/core/theme/theme-provider';
 import { radius, spacing } from '@/core/theme/tokens';
 import { AppError, repos } from '@/data';
-import { Button, Screen, Segmented, Text, Wordmark } from '@/ui';
+import { Button, Screen, Segmented, Text, Wordmark, useOpenLink } from '@/ui';
 
 import { useAuthFlow } from './auth-flow-store';
 import { CountryPicker } from './country-picker';
@@ -36,6 +36,7 @@ export function useContactAdmin() {
 
 export function LoginScreen() {
   const { t, i18n } = useTranslation();
+  const openLink = useOpenLink();
   const { colors } = useTheme();
   const online = useOnline();
   const setFlow = useAuthFlow((s) => s.set);
@@ -94,10 +95,10 @@ export function LoginScreen() {
             <Text variant="subheading" tone="primary">{t('auth.trouble')}</Text>
           </Pressable>
           <View style={styles.legal}>
-            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`${WEB_URL}/terms`)} style={styles.legalLink}>
+            <Pressable accessibilityRole="link" onPress={() => void openLink(`${WEB_URL}/terms`)} style={styles.legalLink}>
               <Text variant="caption" tone="muted">{t('common.terms')}</Text>
             </Pressable>
-            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`${WEB_URL}/privacy`)} style={styles.legalLink}>
+            <Pressable accessibilityRole="link" onPress={() => void openLink(`${WEB_URL}/privacy`)} style={styles.legalLink}>
               <Text variant="caption" tone="muted">{t('common.privacyPolicy')}</Text>
             </Pressable>
           </View>

@@ -1,6 +1,6 @@
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/store/auth";
-import { staleCheck } from "@/store/load-errors";
+import { staleCheck, track } from "@/store/load-errors";
 import { useProfile, type PersonalEvent, type Session } from "@/store/profile";
 
 interface ApiSession {
@@ -101,11 +101,11 @@ export async function disableTwoFactor(password: string): Promise<boolean> {
 
 export async function revokeSession(id: string): Promise<void> {
   await api.delete(`/me/sessions/${id}`);
-  await loadSessions();
+  await track("sessions", loadSessions);
 }
 
 export async function revokeOtherSessions(): Promise<void> {
   const others = useProfile.getState().sessions.filter((s) => !s.current);
   await Promise.all(others.map((s) => api.delete(`/me/sessions/${s.id}`)));
-  await loadSessions();
+  await track("sessions", loadSessions);
 }

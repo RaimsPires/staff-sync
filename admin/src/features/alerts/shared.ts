@@ -1,7 +1,8 @@
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback } from "react";
 import type { AlertItem, AlertReason, AlertStatus, Severity } from "@/data/alerts";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
+import { addDaysIso, daysBetween, isoOfInstant, labelOfIso, todayIso } from "@/lib/dates";
+import { zoneOfSite } from "@/lib/zones";
 
 type ToneName = "bad" | "warn" | "orange" | "violet" | "info" | "neutral";
 
@@ -25,21 +26,23 @@ export const STATUS_STYLE: Record<AlertStatus, { className: string }> = {
   rejected: { className: "bg-bad-bg text-bad" },
 };
 
-/** "Today · 08:12", "Yesterday · 07:20" or "Oct 14 · 06:58" for an alert; dates only with `dateOnly`. */
+/**
+ * "Today · 08:12", "Yesterday · 07:20" or "Oct 14 · 06:58" for an alert; dates only with `dateOnly`. The date is the
+ * alert's `createdAt` read in its site's zone (the company's when the site has none); without one, `days` before today.
+ */
 export function useAlertWhen() {
   const t = useTranslations("Alerts");
-  const format = useFormatter();
+  const locale = useLocale();
   return useCallback(
-    (item: Pick<AlertItem, "days" | "time" | "isCheckInTime">, dateOnly = false): string => {
-      const day =
-        item.days === 0
-          ? t("today")
-          : item.days === 1
-            ? t("yesterday")
-            : format.dateTime(new Date(DEMO_YEAR, DEMO_MONTH, DEMO_TODAY - item.days), { month: "short", day: "numeric" });
+    (item: Pick<AlertItem, "site" | "days" | "time" | "createdAt" | "isCheckInTime">, dateOnly = false): string => {
+      const tz = zoneOfSite(item.site);
+      const today = todayIso(tz);
+      const iso = item.createdAt ? isoOfInstant(item.createdAt, tz) : addDaysIso(today, -item.days);
+      const ago = daysBetween(iso, today);
+      const day = ago === 0 ? t("today") : ago === 1 ? t("yesterday") : labelOfIso(iso, locale, { month: "short", day: "numeric" });
       if (dateOnly || !item.time) return day;
       return `${day} · ${item.isCheckInTime ? t("inTime", { time: item.time }) : item.time}`;
     },
-    [t, format],
+    [t, locale],
   );
 }

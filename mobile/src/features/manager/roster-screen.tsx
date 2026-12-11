@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { formatTime } from '@/core/format';
 import { useOnline } from '@/core/network/use-online';
@@ -12,7 +12,7 @@ import { cameraColors, radius, spacing, type ThemeColors } from '@/core/theme/to
 import { repos, type RosterEntry } from '@/data';
 import { qk } from '@/data/query-keys';
 import { selectPending, useOfflineQueue } from '@/data/offline-queue';
-import { Avatar, BottomSheet, Button, Icon, Screen, Text, useToast, type IconName, type TextProps } from '@/ui';
+import { Avatar, BottomSheet, Button, Icon, Screen, Text, useToast, type IconName, type TextProps, useOpenLink } from '@/ui';
 
 import { useManagerSites, useRoster } from './queries';
 
@@ -55,6 +55,7 @@ function ActionTile({ icon, label, onPress, disabled, primary }: { icon: IconNam
 
 function RosterRow({ entry, open, onToggle, onNote, onRecord, siteId }: { entry: RosterEntry; open: boolean; onToggle: () => void; onNote: () => void; onRecord: () => void; siteId: string }) {
   const { t } = useTranslation();
+  const openLink = useOpenLink();
   const { colors } = useTheme();
   const group = GROUP_OF(entry.status);
   const look = group ? LOOK[group] : { bg: 'soft' as const, fg: 'muted' as const };
@@ -112,7 +113,7 @@ function RosterRow({ entry, open, onToggle, onNote, onRecord, siteId }: { entry:
         <View style={[styles.actions, { backgroundColor: colors.bg, borderTopColor: colors.line }]}>
           <ActionTile icon="add" label={t('manager.checkInForThem')} primary={canIn} disabled={!canIn} onPress={() => go('check_in')} />
           <ActionTile icon="power-outline" label={t('manager.checkOutForThem')} primary={canOut} disabled={!canOut} onPress={() => go('check_out')} />
-          <ActionTile icon="call" label={t('common.call')} onPress={() => void Linking.openURL(`tel:${entry.phone}`)} />
+          <ActionTile icon="call" label={t('common.call')} onPress={() => void openLink(`tel:${entry.phone}`)} />
           <ActionTile icon="create-outline" label={entry.note ? t('manager.editNote') : t('manager.addNote')} onPress={onNote} />
           <ActionTile icon="list" label={t('manager.todaysRecord')} onPress={onRecord} />
         </View>

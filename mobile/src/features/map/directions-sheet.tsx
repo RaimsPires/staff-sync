@@ -5,9 +5,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/core/theme/theme-provider';
 import { radius, spacing } from '@/core/theme/tokens';
 import type { LatLng } from '@/domain';
-import { BottomSheet, Text } from '@/ui';
+import { BottomSheet, Text, useOpenLink } from '@/ui';
 
-import { DIRECTIONS_OPTIONS, openDirectionsWith } from './directions';
+import { DIRECTIONS_OPTIONS, directionsUrl } from './directions';
 
 type Target = { to: LatLng; label: string };
 
@@ -17,6 +17,7 @@ const NAME = { google: 'map.googleMaps', apple: 'map.appleMaps', waze: 'map.waze
 export function useDirectionsSheet() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const openLink = useOpenLink();
   const [target, setTarget] = useState<Target | null>(null);
   const close = useCallback(() => setTarget(null), []);
   const open = useCallback((to: LatLng, label: string) => setTarget({ to, label }), []);
@@ -29,7 +30,7 @@ export function useDirectionsSheet() {
             key={o.provider}
             accessibilityRole="button"
             onPress={() => {
-              if (target) openDirectionsWith(o.provider, target.to, target.label);
+              if (target) void openLink(directionsUrl(o.provider, target.to, target.label));
               close();
             }}
             style={[styles.row, { backgroundColor: colors.card, borderColor: colors.line }]}>

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { useSyncError } from "@/store/sync-error";
+import { background, rowEdits } from "@/store/optimistic";
 import type { LeaveLogEntry, LeaveRequest, LeaveStatus } from "@/types/leave";
 
 export type Decision = "approve" | "reject" | "changes" | "cancel";
@@ -47,11 +47,7 @@ export const useLeave = create<LeaveState>((set) => ({
   holidays: {},
   calendars: [],
   decide: (ids, decision, actor, comment = "") => {
-    const remote = leaveRemote.current;
-    remote?.decide(ids, decision, comment).catch((e: unknown) => {
-      useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t save the decision");
-      void remote.reload();
-    });
+    const mark = requestEdits.mark(ids);
     set((s) => ({
       requests: s.requests.map((r) => {
         if (!ids.includes(r.id)) return r;
@@ -68,8 +64,12 @@ export const useLeave = create<LeaveState>((set) => ({
         };
       }),
     }));
+    // When the server refuses, say why and put back only these requests as they were (see `store/optimistic`).
+    background(leaveRemote.current?.decide(ids, decision, comment), mark(), "Couldn’t save the decision");
   },
 }));
+
+const requestEdits = rowEdits(() => useLeave.getState().requests, (requests) => useLeave.setState({ requests }));
 
 /** Pending requests inside a set of sites. */
 export const pendingIn = (requests: LeaveRequest[], siteIds: string[]): LeaveRequest[] => requests.filter((r) => r.status === "pending" && siteIds.includes(r.site));

@@ -1,9 +1,10 @@
 import { api, ApiError } from "@/lib/api";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
+import { monthDaysIso, todayIso, weekdayOfIso } from "@/lib/dates";
+import { companyZone, zoneOfSite } from "@/lib/zones";
 import { clockIn } from "@/services/attendance";
-import { employeeUuidOfNo, loadOrg } from "@/services/org";
+import { employeeUuidOfNo, reloadOrg } from "@/services/org";
 import { categoryOf } from "@/services/audit";
-import { publishSchedules } from "@/services/schedule";
+import { publishAfterSave, type PublishOutcome } from "@/services/schedule";
 import { useSites } from "@/store/sites";
 import type { RecurringSchedule, DayRecord, DayStatus } from "@/features/employees/profile/profile-model";
 import { parseTime } from "@/lib/time";
@@ -25,25 +26,23 @@ interface ApiRecord {
   base_status: string;
 }
 
-/** This month's days for an employee, from their attendance records. */
-export async function loadMonth(no: string): Promise<DayRecord[]> {
-  const month = `${DEMO_YEAR}-${String(DEMO_MONTH + 1).padStart(2, "0")}`;
-  const out = await api.get<{ records: ApiRecord[] }>(`/employees/${uuid(no)}/attendance`, { params: { month } });
-  const byDay = new Map<number, ApiRecord>();
-  for (const r of out.records) byDay.set(Number(r.date.slice(8, 10)), r);
+/** The days of the month `today` falls in, for an employee, from their attendance records; `today` is in their site's zone. */
+export async function loadMonth(no: string, today: string): Promise<DayRecord[]> {
+  const out = await api.get<{ records: ApiRecord[] }>(`/employees/${uuid(no)}/attendance`, { params: { month: today.slice(0, 7) } });
+  const byDate = new Map<string, ApiRecord>();
+  for (const r of out.records) byDate.set(r.date.slice(0, 10), r);
   const zones = new Map(useSites.getState().sites.map((s) => [s.id, s.timezone]));
-  const days = new Date(DEMO_YEAR, DEMO_MONTH + 1, 0).getDate();
-  return Array.from({ length: days }, (_, i): DayRecord => {
-    const day = i + 1;
-    const weekday = new Date(DEMO_YEAR, DEMO_MONTH, day).getDay();
-    if (weekday === 0 || weekday === 6) return { day, weekend: true };
-    const r = byDay.get(day);
-    if (day > DEMO_TODAY) return { day, future: true };
-    if (!r) return { day, status: day === DEMO_TODAY ? undefined : "absent", today: day === DEMO_TODAY || undefined };
-    const tz = zones.get(r.site.id) ?? "UTC";
+  return monthDaysIso(today).map((date): DayRecord => {
+    const day = Number(date.slice(8, 10));
+    const isToday = date === today || undefined;
+    if (weekdayOfIso(date) >= 5) return { date, day, weekend: true, today: isToday };
+    const r = byDate.get(date);
+    if (date > today) return { date, day, future: true };
+    if (!r) return { date, day, status: isToday ? undefined : "absent", today: isToday };
+    const tz = zones.get(r.site.id) || companyZone();
     const status: DayStatus = r.base_status === "on_leave" || r.status === "on_leave" ? "leave" : r.base_status === "late" ? "late" : r.base_status === "absent" ? "absent" : "present";
     return {
-      day, status, today: day === DEMO_TODAY || undefined,
+      date, day, status, today: isToday,
       inMin: r.check_in_at ? parseTime(clockIn(r.check_in_at, tz)) : null, outMin: r.check_out_at ? parseTime(clockIn(r.check_out_at, tz)) : null,
     };
   });
@@ -78,7 +77,7 @@ export async function issueBadge(no: string): Promise<{ pin: string; token: stri
 /** Permanently erase a person's personal data (asks for the administrator's password). */
 export async function eraseEmployee(no: string, password: string): Promise<void> {
   await api.post(`/employees/${uuid(no)}/erase`, { password });
-  await loadOrg();
+  await reloadOrg();
 }
 
 /** Send the sign-in details again. "alreadyActive": the person has signed in and chosen a password, so there is nothing to resend. */
@@ -140,6 +139,7 @@ interface ApiSchedule {
   end_time: string;
   employee_ids: string[];
   valid_to: string | null;
+  status: "draft" | "published";
 }
 
 /** A schedule on screen plus what the server needs to change it. */
@@ -147,6 +147,8 @@ export interface PersonSchedule extends RecurringSchedule {
   uuid: string;
   /** Other employees on the same schedule: it can only be changed from the planner then. */
   sharedWith: number;
+  /** Saved but not published: employees do not see its shifts yet. */
+  draft: boolean;
 }
 
 let nextLocal = 1;
@@ -155,24 +157,26 @@ export async function loadPersonSchedules(no: string): Promise<PersonSchedule[]>
   const id = uuid(no);
   const all = await api.get<ApiSchedule[]>("/schedules", { params: { type: "recurring" } });
   return all
-    .filter((s) => s.employee_ids.includes(id) && (!s.valid_to || s.valid_to >= new Date().toISOString().slice(0, 10)))
-    .map((s) => ({ id: nextLocal++, uuid: s.id, days: [...s.days_of_week].sort(), start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5), site: s.site_id, sharedWith: s.employee_ids.length - 1 }));
+    .filter((s) => s.employee_ids.includes(id) && (!s.valid_to || s.valid_to >= todayIso(zoneOfSite(s.site_id))))
+    .map((s) => ({ id: nextLocal++, uuid: s.id, days: [...s.days_of_week].sort(), start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5), site: s.site_id, sharedWith: s.employee_ids.length - 1, draft: s.status === "draft" }));
 }
 
 /**
- * Save a weekly schedule from the profile. A new one is published through the conflicts gate: resolves with false when the server
- * refused over conflicts (the schedule stays a draft and the conflicts dialog opens), true otherwise.
+ * Save a weekly schedule from the profile. A new one, or an edited one still a draft, is then published through the same
+ * conflicts gate the planner uses. Rejects only when the save itself failed. `published` is true when the schedule ends up
+ * published (an edit of a published one is published as soon as it is saved); false when the server held the publish back
+ * over conflicts (it stays a draft, the conflicts dialog opens) or the publish failed (`publishError` says why).
  */
-export async function saveSchedule(no: string, s: { uuid?: string; days: number[]; start: string; end: string; site: string }): Promise<boolean> {
+export async function saveSchedule(no: string, s: { uuid?: string; draft?: boolean; days: number[]; start: string; end: string; site: string }): Promise<PublishOutcome> {
   if (s.uuid) {
     await api.patch(`/schedules/${s.uuid}`, { days_of_week: s.days, start_time: s.start, end_time: s.end, site_id: s.site });
-    return true;
+    return s.draft ? publishAfterSave([s.uuid], true) : { published: true };
   }
   const created = await api.post<{ id: string }>("/schedules", {
     type: "recurring", site_id: s.site, title: "Weekly schedule", days_of_week: s.days, start_time: s.start, end_time: s.end, crosses_midnight: false,
-    valid_from: new Date().toISOString().slice(0, 10), employee_ids: [uuid(no)],
+    valid_from: todayIso(zoneOfSite(s.site)), employee_ids: [uuid(no)],
   });
-  return publishSchedules([created.id], true, false);
+  return publishAfterSave([created.id], true);
 }
 
 export async function removeSchedule(scheduleUuid: string): Promise<void> {

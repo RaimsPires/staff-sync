@@ -1,12 +1,13 @@
+import { mondayOf, todayIso } from "@/lib/dates";
 import type { JobTitle } from "@/types/employee";
 
-/** Day 0 is the Monday of the week the app was opened in; day indexes count from there (negative = earlier weeks). */
-const NOW = new Date();
-const LOCAL_TODAY_UTC = Date.UTC(NOW.getFullYear(), NOW.getMonth(), NOW.getDate());
-export const BASE_UTC = LOCAL_TODAY_UTC - ((NOW.getDay() + 6) % 7) * 86_400_000;
-export const TODAY_INDEX = Math.round((LOCAL_TODAY_UTC - BASE_UTC) / 86_400_000);
-/** Today's date as `YYYY-MM-DD`. */
-export const TODAY_ISO = new Date(LOCAL_TODAY_UTC).toISOString().slice(0, 10);
+/**
+ * Day indexes count from a fixed Monday, day 0 (negative = earlier weeks): the Monday of the UTC week the app was
+ * opened in. It is only an origin, fixed so the store's indexes stay valid; "today" is never read from it but from
+ * the company's or a site's zone at use time (`todayIndex`, `useSiteToday`).
+ */
+export const BASE_ISO = mondayOf(todayIso("UTC"));
+export const BASE_UTC = Date.parse(`${BASE_ISO}T00:00:00Z`);
 const DAY_MS = 86_400_000;
 
 export const dateOf = (d: number): Date => new Date(BASE_UTC + d * DAY_MS);
@@ -15,6 +16,8 @@ export const indexOfIso = (iso: string): number => {
   const [y, m, d] = iso.split("-").map(Number);
   return Math.round((Date.UTC(y, m - 1, d) - BASE_UTC) / DAY_MS);
 };
+/** The day index of `today` (a `YYYY-MM-DD` in the company's or the site's zone). */
+export const todayIndex = (today: string): number => indexOfIso(today);
 /** 0 = Monday … 6 = Sunday for a day index. */
 export const weekdayOf = (d: number): number => ((d % 7) + 7) % 7;
 /** Monday of the week containing day index `d`. */

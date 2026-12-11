@@ -1218,7 +1218,7 @@
       "today": "Today",
       "yesterday": "Yesterday",
       "7d": "Last 7 days",
-      "month": "This month",
+      "30d": "Last 30 days",
       "custom": "Custom range"
     },
     "columns": {
@@ -1796,6 +1796,9 @@
         "error": "Error"
       },
       "downloadErrors": "Download skipped rows",
+      "pinsTitle": "Kiosk PINs",
+      "pinsWarning": "Hand these PINs out now. They won’t be shown again.",
+      "pin": "Kiosk PIN: {pin}",
       "back": "Back",
       "next": {
         "1": "Continue",
@@ -2000,7 +2003,10 @@
         "failed": "Couldn’t save the schedule.",
         "shared": "This schedule is shared with {count} other people. Change it in Schedules.",
         "noInterventions": "No interventions planned.",
-        "intervention": "Intervention"
+        "intervention": "Intervention",
+        "publishFailed": "Saved as a draft; publishing failed: {reason}",
+        "publishFailedGeneric": "Saved as a draft; publishing failed.",
+        "draftBadge": "Draft — not published"
       },
       "leave": {
         "balances": "Balances",
@@ -2873,7 +2879,9 @@
         "unassigned": "No employee assigned. It will appear in the unassigned list.",
         "more": "and {count} more"
       },
-      "failed": "Couldn’t save the schedule. Try again."
+      "failed": "Couldn’t save the schedule. Try again.",
+      "publishFailed": "Saved as a draft; publishing failed: {reason}",
+      "publishFailedGeneric": "Saved as a draft; publishing failed."
     }
   },
   "Users": {
@@ -2944,7 +2952,8 @@
       "revoked": "Access revoked for {name}",
       "roleUpdated": "Role updated",
       "roleCreated": "Role created",
-      "failed": "Couldn’t save. Try again."
+      "failed": "Couldn’t save. Try again.",
+      "managesSites": "{message} (sites: {sites})"
     },
     "defaultRoles": {
       "admin": {

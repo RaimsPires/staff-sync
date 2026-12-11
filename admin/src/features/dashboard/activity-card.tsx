@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { StatusChip, type ChipStatus } from "@/components/ui/status-chip";
 import { avatarColors, initials } from "@/components/ui/misc";
-import { DEMO_TODAY } from "@/data/live";
 import { useOrg } from "@/lib/org";
 import { cn } from "@/lib/utils";
 import { useData } from "@/store/data";
@@ -28,12 +27,15 @@ interface Row {
 }
 
 export function ActivityCard({
-  day,
+  date,
+  isToday,
   siteIds,
   paused,
   onTogglePause,
 }: {
-  day: number;
+  /** The date shown (`YYYY-MM-DD`); today's board when `isToday`. */
+  date: string;
+  isToday: boolean;
   siteIds: string[];
   paused: boolean;
   onTogglePause: () => void;
@@ -43,8 +45,7 @@ export function ActivityCard({
   const tm = useTranslations("Dashboard.methods");
   const todayAll = useRuledRecords(useData((s) => s.today));
   const historyAll = useRuledRecords(useData((s) => s.history));
-  const isToday = day === DEMO_TODAY;
-  const dayRows = useMemo(() => (isToday ? todayAll : historyAll.filter((r) => r.date === day)), [isToday, todayAll, historyAll, day]);
+  const dayRows = useMemo(() => (isToday ? todayAll : historyAll.filter((r) => r.date === date)), [isToday, todayAll, historyAll, date]);
 
   const rows = useMemo<Row[]>(() => {
     const base: Row[] = [];

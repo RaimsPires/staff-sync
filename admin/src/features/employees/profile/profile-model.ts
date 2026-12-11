@@ -1,8 +1,9 @@
-import { DEMO_MONTH, DEMO_YEAR } from "@/data/live";
-
 export type DayStatus = "present" | "late" | "absent" | "leave";
 
 export interface DayRecord {
+  /** `YYYY-MM-DD`, in the employee's site zone. */
+  date: string;
+  /** Day of the month, for display. */
   day: number;
   weekend?: boolean;
   future?: boolean;
@@ -12,9 +13,6 @@ export interface DayRecord {
   inMin?: number | null;
   outMin?: number | null;
 }
-
-/** Monday = 0 … Sunday = 6, for a day of the current month. */
-export const weekdayIndex = (day: number): number => (new Date(DEMO_YEAR, DEMO_MONTH, day).getDay() + 6) % 7;
 
 export interface MonthStats {
   rate: number;

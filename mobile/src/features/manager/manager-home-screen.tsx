@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { capitalize, formatDate } from '@/core/format';
 import { useTheme } from '@/core/theme/theme-provider';
 import { cameraColors, radius, spacing, type ThemeColors } from '@/core/theme/tokens';
 import type { ManagerAlert } from '@/data';
-import { BottomSheet, Icon, Screen, Text, type IconName } from '@/ui';
+import { BottomSheet, Icon, Screen, Text, type IconName, useOpenLink } from '@/ui';
 
 import { useManagerSites, useManagerSummary } from './queries';
 
@@ -22,6 +22,7 @@ const ALERT_LOOK: Record<ManagerAlert['kind'], { icon: IconName; bg: keyof Theme
 
 export function ManagerHomeScreen() {
   const { t, i18n } = useTranslation();
+  const openLink = useOpenLink();
   const { colors } = useTheme();
   const { sites, siteId, setSiteId } = useManagerSites();
   const { data: s } = useManagerSummary(siteId);
@@ -57,7 +58,7 @@ export function ManagerHomeScreen() {
   };
 
   const act = (a: ManagerAlert) => {
-    if (a.kind === 'late' && a.phone) void Linking.openURL(`tel:${a.phone}`);
+    if (a.kind === 'late' && a.phone) void openLink(`tel:${a.phone}`);
     else if (a.kind === 'flag') router.push({ pathname: '/roster', params: { siteId } });
     else if (a.kind === 'missing_checkout') router.push({ pathname: '/manager/proxy', params: { type: 'check_out', employeeId: a.employeeId, siteId } });
     else router.push({ pathname: '/manager/leave-requests', params: { siteId } });

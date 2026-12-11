@@ -6,11 +6,13 @@ import { useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/misc";
 import { Popover } from "@/components/ui/popover";
 import { useToast } from "@/components/ui/toast";
-import { DEMO_TODAY } from "@/data/live";
+import { addDaysIso, isoOfInstant } from "@/lib/dates";
+import { useSiteToday } from "@/lib/use-site-today";
 import { cn } from "@/lib/utils";
+import { useSettings } from "@/store/settings";
 import { activeAdmins, useUsers } from "@/store/users";
 import type { DashboardUser, UserStatus } from "@/types/users";
-import { roleTone, useRoleText, useScopeText } from "./model";
+import { roleTone, useRoleText, useScopeText, useUserError } from "./model";
 
 const STATUS_TONE: Record<UserStatus, string> = {
   active: "bg-ok-bg text-ok", invited: "bg-info-bg text-info", revoked: "bg-neutral-bg text-neutral",
@@ -32,11 +34,14 @@ export function UsersTable({ roleFilter, onRoleFilter, onChangeRole, onRevoke, l
   const tStatus = useTranslations("Users.status");
   const format = useFormatter();
   const toast = useToast();
+  const userError = useUserError();
   const roleText = useRoleText();
   const scopeText = useScopeText();
   const { users, roles, setStatus, resend } = useUsers();
   const [query, setQuery] = useState("");
   const [status, setStatusFilter] = useState<"all" | UserStatus>("all");
+  const zone = useSettings((s) => s.values.tz) || "UTC";
+  const { today } = useSiteToday([]);
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -46,11 +51,11 @@ export function UsersTable({ roleFilter, onRoleFilter, onChangeRole, onRevoke, l
   const lastActive = (u: DashboardUser) => {
     if (u.me) return t("lastActive.now");
     if (!u.lastActive) return "—";
-    const d = new Date(u.lastActive);
-    const day = d.getDate();
-    if (d.getMonth() === 9 && day === DEMO_TODAY) return t("lastActive.today", { time: format.dateTime(d, { hour: "2-digit", minute: "2-digit", hour12: false }) });
-    if (d.getMonth() === 9 && day === DEMO_TODAY - 1) return t("lastActive.yesterday");
-    return format.dateTime(d, { month: "short", day: "numeric" });
+    // Days in the company's time zone: users are not tied to one site.
+    const day = isoOfInstant(u.lastActive, zone);
+    if (day === today) return t("lastActive.today", { time: format.dateTime(new Date(u.lastActive), { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: zone }) });
+    if (day === addDaysIso(today, -1)) return t("lastActive.yesterday");
+    return format.dateTime(new Date(u.lastActive), { month: "short", day: "numeric", timeZone: zone });
   };
 
   const onlyAdmin = activeAdmins(users, roles).length <= 1;
@@ -83,7 +88,7 @@ export function UsersTable({ roleFilter, onRoleFilter, onChangeRole, onRevoke, l
             const actions: { label: string; tone?: string; run: () => void }[] = [];
             if (u.status !== "revoked") actions.push({ label: t("actions.changeRole"), run: () => onChangeRole(u) });
             if (u.status === "invited") actions.push({ label: t("actions.resend"), run: () => { resend(u.id).then(() => toast(t("toasts.resent", { email: u.email }))).catch((e: unknown) => toast(e instanceof Error ? e.message : String(e))); } });
-            if (u.status === "revoked") actions.push({ label: t("actions.restore"), tone: "text-ok", run: () => { setStatus(u.id, "active"); toast(t("toasts.restored", { name: u.name })); } });
+            if (u.status === "revoked") actions.push({ label: t("actions.restore"), tone: "text-ok", run: () => { setStatus(u.id, "active").then(() => toast(t("toasts.restored", { name: u.name })), (e: unknown) => toast(userError(e), "bad")); } });
             else if (u.me) actions.push({ label: t("actions.cantRevokeSelf"), tone: "text-text-3", run: () => {} });
             else actions.push({ label: t("actions.revoke"), tone: "text-bad", run: () => (lastAdmin ? toast(t("toasts.keepAdmin"), "bad") : onRevoke(u)) });
             return (

@@ -48,6 +48,8 @@ class CompanyMember(IdMixin, TimestampMixin, SoftDeleteMixin, TenantMixin, SQLMo
     status: str = "active"  # invited | active | revoked
     is_owner: bool = False
     last_active_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True)))
+    # set when dashboard access is revoked from someone who stays an employee, so they stay listed under Users and can be restored
+    dashboard_revoked_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True)))
 
 
 class Invitation(IdMixin, TimestampMixin, TenantMixin, SQLModel, table=True):

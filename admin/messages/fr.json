@@ -1218,7 +1218,7 @@
       "today": "Aujourd’hui",
       "yesterday": "Hier",
       "7d": "7 derniers jours",
-      "month": "Ce mois-ci",
+      "30d": "30 derniers jours",
       "custom": "Période personnalisée"
     },
     "columns": {
@@ -1796,6 +1796,9 @@
         "error": "Erreur"
       },
       "downloadErrors": "Télécharger les lignes ignorées",
+      "pinsTitle": "Codes PIN borne",
+      "pinsWarning": "Remettez ces codes PIN maintenant. Ils ne seront plus affichés.",
+      "pin": "Code PIN borne : {pin}",
       "back": "Retour",
       "next": {
         "1": "Continuer",
@@ -2000,7 +2003,10 @@
         "failed": "Impossible d’enregistrer le planning.",
         "shared": "Ce planning est partagé avec {count} autre(s) personne(s). Modifiez-le dans Plannings.",
         "noInterventions": "Aucune intervention prévue.",
-        "intervention": "Intervention"
+        "intervention": "Intervention",
+        "publishFailed": "Enregistré comme brouillon ; la publication a échoué : {reason}",
+        "publishFailedGeneric": "Enregistré comme brouillon ; la publication a échoué.",
+        "draftBadge": "Brouillon — non publié"
       },
       "leave": {
         "balances": "Soldes",
@@ -2873,7 +2879,9 @@
         "unassigned": "Aucun employé affecté. Elle apparaîtra dans la liste des interventions non affectées.",
         "more": "et {count} de plus"
       },
-      "failed": "Impossible d’enregistrer le planning. Réessayez."
+      "failed": "Impossible d’enregistrer le planning. Réessayez.",
+      "publishFailed": "Enregistré comme brouillon ; la publication a échoué : {reason}",
+      "publishFailedGeneric": "Enregistré comme brouillon ; la publication a échoué."
     }
   },
   "Users": {
@@ -2944,7 +2952,8 @@
       "revoked": "Accès révoqué pour {name}",
       "roleUpdated": "Rôle mis à jour",
       "roleCreated": "Rôle créé",
-      "failed": "Enregistrement impossible. Réessayez."
+      "failed": "Enregistrement impossible. Réessayez.",
+      "managesSites": "{message} (sites : {sites})"
     },
     "defaultRoles": {
       "admin": {

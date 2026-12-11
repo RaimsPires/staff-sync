@@ -1,8 +1,8 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Segmented } from "@/components/ui/tabs";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
+import { labelOfIso } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { punctualityTone, type PunctualityRow } from "./metrics";
 
@@ -14,21 +14,21 @@ export function PunctualityCard({
   rows,
   by,
   canGroup,
-  day,
+  date,
+  isToday,
   onBy,
 }: {
   rows: PunctualityRow[];
   by: PunctualityGroup;
   canGroup: boolean;
-  day: number;
+  /** The date shown (`YYYY-MM-DD`). */
+  date: string;
+  isToday: boolean;
   onBy: (by: PunctualityGroup) => void;
 }) {
   const t = useTranslations("Dashboard.punctuality");
-  const format = useFormatter();
-  const when =
-    day === DEMO_TODAY
-      ? t("today")
-      : format.dateTime(new Date(DEMO_YEAR, DEMO_MONTH, day), { weekday: "short", day: "numeric", month: "short" });
+  const locale = useLocale();
+  const when = isToday ? t("today") : labelOfIso(date, locale, { weekday: "short", day: "numeric", month: "short" });
 
   return (
     <section className="min-w-0 flex-[1_1_400px] rounded-xl border border-border bg-surface px-[18px] py-4 shadow-card">

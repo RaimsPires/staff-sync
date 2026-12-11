@@ -32,8 +32,10 @@ export interface AlertItem {
   name: string;
   role: AlertRole;
   site: string;
-  /** Days before today (drives the date filter and the label). */
+  /** Days before today, in the site's zone, when the alerts were loaded (drives the date filter). */
   days: number;
+  /** When the alert was raised (ISO instant); its label's date is read in the site's zone. */
+  createdAt?: string;
   time: string;
   /** "in 07:52" style label for missing check-outs. */
   isCheckInTime?: boolean;

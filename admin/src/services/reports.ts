@@ -1,7 +1,7 @@
 import { api } from "@/lib/api";
 import { emptyReport, nextDelivery, parseDay, rangeOf, REPORTS, type ReportData } from "@/features/reports/model";
 import { employeeNameByUuid, employeeUuidByName } from "@/services/org";
-import { staleCheck } from "@/store/load-errors";
+import { staleCheck, track } from "@/store/load-errors";
 import { reportsRemote, useReports } from "@/store/reports";
 import type { GroupBy, RangeKey, ReportConfig, ReportSchedule, ReportType, SavedReport } from "@/types/reports";
 
@@ -66,16 +66,22 @@ export async function loadSavedReports(): Promise<void> {
   useReports.setState({ saved: rows.map(toSaved) });
 }
 
+/**
+ * Re-read the saved reports after a write. Never throws: a failed re-read shows in the load-error banner, not as a failed
+ * save (a create the user retried would be saved twice).
+ */
+const reloadSavedReports = () => track("reports", loadSavedReports);
+
 export function installReportsRemote(): void {
   reportsRemote.current = {
     async create(name, cfg, schedule) {
       const out = await api.post<{ id: string }>("/reports/saved", { name, definition: definitionOf(cfg), schedule });
-      await loadSavedReports();
+      await reloadSavedReports();
       return out.id;
     },
     async update(id, cfg, name, schedule) {
       await api.patch(`/reports/saved/${id}`, { name, definition: definitionOf(cfg), schedule });
-      await loadSavedReports();
+      await reloadSavedReports();
     },
     async remove(id) {
       await api.delete(`/reports/saved/${id}`);

@@ -12,7 +12,7 @@ import { useSession } from '@/core/session/session-store';
 import { useTheme } from '@/core/theme/theme-provider';
 import { radius, spacing } from '@/core/theme/tokens';
 import { closeConversation, deleteMessage, editMessage, loadOlder, openConversation, sendMessage, useChat, type ChatAttachment, type ChatMessage, type Draft } from '@/data/chat';
-import { BottomSheet, Button, Icon, Text, useToast } from '@/ui';
+import { BottomSheet, Button, Icon, Text, useToast, useOpenLink } from '@/ui';
 
 const MAX_DRAFTS = 6;
 const NO_MESSAGES: ChatMessage[] = [];
@@ -242,16 +242,17 @@ function Bubble({ m, mine, previous, showSender, onLongPress }: { m: ChatMessage
 
 function Media({ a, mine }: { a: ChatAttachment; mine: boolean }) {
   const { t } = useTranslation();
+  const openLink = useOpenLink();
   if (a.contentType.startsWith('image/')) {
     return (
-      <Pressable accessibilityRole="imagebutton" accessibilityLabel={a.name} onPress={() => void Linking.openURL(a.url)}>
+      <Pressable accessibilityRole="imagebutton" accessibilityLabel={a.name} onPress={() => void openLink(a.url)}>
         <Image source={{ uri: a.url }} style={styles.image} contentFit="cover" />
       </Pressable>
     );
   }
   const icon = a.contentType.startsWith('video/') ? 'play-circle' : a.contentType.startsWith('audio/') ? 'musical-notes' : 'document-text';
   return (
-    <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(a.url)} style={styles.file}>
+    <Pressable accessibilityRole="link" onPress={() => void openLink(a.url)} style={styles.file}>
       <Icon name={icon} size={22} tone={mine ? 'onPrimary' : 'primary'} />
       <Text variant="caption" tone={mine ? 'onPrimary' : 'ink'} numberOfLines={1} style={styles.flex}>
         {a.contentType.startsWith('video/') ? t('chat.video') : a.name}

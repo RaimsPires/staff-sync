@@ -4,7 +4,7 @@ import { polygonAreaM2 } from "@/lib/geo";
 import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
 import { employeesRemote, useEmployees } from "@/store/employees";
 import { useLeave } from "@/store/leave";
-import { staleCheck } from "@/store/load-errors";
+import { staleCheck, track } from "@/store/load-errors";
 import { sitesRemote, useSites } from "@/store/sites";
 import type { Geofence, LatLng } from "@/types/domain";
 import type { AppStatus, Contract, Employee, EmployeeDraft, EmployeeStatus, JobTitle } from "@/types/employee";
@@ -132,10 +132,16 @@ export const employeeNameByUuid = (uuid: string): string | undefined => {
   return no ? useEmployees.getState().employees.find((e) => e.id === no)?.name : undefined;
 };
 
+/**
+ * Re-read the organisation after a write. Never throws: a failed re-read shows in the load-error banner, not as a failed
+ * save (the server kept it; a retry would send it again).
+ */
+export const reloadOrg = (): Promise<void> => track("org", loadOrg);
+
 /** Replace the employees assigned to a site, then re-read the organisation. */
 export async function setSiteEmployees(siteId: string, employeeNos: string[]): Promise<void> {
   await api.put(`/sites/${siteId}/employees`, { ids: employeeNos.map(uuidOf) });
-  await loadOrg();
+  await reloadOrg();
 }
 
 /** Add or remove one site manager (a dashboard user), keeping the others. */
@@ -144,7 +150,7 @@ export async function setSiteManager(siteId: string, userId: string, add: boolea
   const current = site.managers.map((m) => m.user_id);
   const next = add ? [...new Set([...current, userId])] : current.filter((id) => id !== userId);
   await api.put(`/sites/${siteId}/managers`, { ids: next });
-  await loadOrg();
+  await reloadOrg();
 }
 
 /**
@@ -157,10 +163,10 @@ export async function setSiteMembers(siteId: string, members: { managerIds?: str
     if (members.employeeNos) await api.put(`/sites/${siteId}/employees`, { ids: members.employeeNos.map(uuidOf) });
     if (members.managerIds) await api.put(`/sites/${siteId}/managers`, { ids: members.managerIds });
   } catch (e) {
-    await loadOrg().catch(() => undefined);
+    await reloadOrg();
     throw e;
   }
-  await loadOrg();
+  await reloadOrg();
 }
 
 /**

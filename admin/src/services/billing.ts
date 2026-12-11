@@ -1,7 +1,7 @@
 import { ApiError, api } from "@/lib/api";
 import { staleCheck } from "@/store/load-errors";
 import { usePlans } from "@/store/plans";
-import type { BillingCycle, PlanId } from "@/types/plans";
+import type { BillingCycle, Plan, PlanId } from "@/types/plans";
 
 /** Server plan keys behind the plan cards on screen. */
 const SERVER_PLAN: Record<PlanId, string> = { starter: "starter", business: "growth", enterprise: "scale" };
@@ -31,14 +31,35 @@ export interface Invoice {
 
 const isoDay = (v: string | null) => (v ? v.slice(0, 10) : null);
 
+type ApiPlan = { key: string; seat_limit: number };
+
+/** The server's plan list (any signed-in user may read it); empty when it cannot be read. */
+const fetchPlans = () => api.get<ApiPlan[]>("/billing/plans").catch((): ApiPlan[] => []);
+
+/** The plan cards with the server's seat limits; the cards' own copy ships with the app and stays when there are none. */
+const withLimits = (list: Plan[], plans: ApiPlan[]): Plan[] => {
+  const limits = new Map(plans.map((p) => [p.key, p.seat_limit]));
+  return list.map((p) => (limits.has(SERVER_PLAN[p.id]) ? { ...p, employeeCap: limits.get(SERVER_PLAN[p.id]) ?? p.employeeCap } : p));
+};
+
+/**
+ * The public plan catalogue only, for someone without the billing permission (the plans page, read-only). Never throws:
+ * without an answer the static catalogue the app ships with stays.
+ */
+export async function loadPlanCatalogue(): Promise<void> {
+  const stale = staleCheck();
+  const plans = await fetchPlans();
+  if (stale() || !plans.length) return;
+  usePlans.setState((s) => ({ plans: withLimits(s.plans, plans) }));
+}
+
 /** The company's subscription and seat limits, from the server (needs the billing permission). */
 export async function loadBilling(): Promise<{ hasBillingAccount: boolean }> {
   const stale = staleCheck();
-  const [b, plans] = await Promise.all([api.get<ApiBilling>("/billing"), api.get<{ key: string; seat_limit: number }[]>("/billing/plans").catch(() => [])]);
+  const [b, plans] = await Promise.all([api.get<ApiBilling>("/billing"), fetchPlans()]);
   if (stale()) return { hasBillingAccount: b.has_billing_account };
-  const limits = new Map(plans.map((p) => [p.key, p.seat_limit]));
   usePlans.setState((s) => ({
-    plans: s.plans.map((p) => (limits.has(SERVER_PLAN[p.id]) ? { ...p, employeeCap: limits.get(SERVER_PLAN[p.id]) ?? p.employeeCap } : p)),
+    plans: withLimits(s.plans, plans),
     // The server does not say which cycle is billed: keep the one chosen on screen, monthly by default.
     subscription: { billing: s.subscription?.billing ?? "monthly", planId: UI_PLAN[b.plan] ?? "starter", renewsOn: isoDay(b.current_period_end), trialEndsOn: b.plan === "trial" ? isoDay(b.trial_ends_at) : null, seatsUsed: b.seats_used, seatLimit: b.seat_limit },
   }));

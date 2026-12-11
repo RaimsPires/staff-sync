@@ -14,7 +14,7 @@ import { useTheme } from '@/core/theme/theme-provider';
 import { cameraColors, radius, spacing, type ThemeColors } from '@/core/theme/tokens';
 import { AppError, repos } from '@/data';
 import { toIsoDate } from '@/domain';
-import { Banner, Button, Icon, Screen, Text, type TextProps } from '@/ui';
+import { Banner, Button, Icon, Screen, Text, type TextProps, useOpenLink } from '@/ui';
 
 const SUPPORT_EMAIL = 'support@staffsync.co';
 const TOTAL = 4;
@@ -38,6 +38,7 @@ function Headline({ title, body }: { title: string; body: string }) {
 
 export function SetupScreen() {
   const { t, i18n } = useTranslation();
+  const openLink = useOpenLink();
   const { colors } = useTheme();
   const user = useSession((s) => s.user);
   const completeSetup = useSession((s) => s.completeSetup);
@@ -242,7 +243,7 @@ export function SetupScreen() {
         contentStyle={styles.content}
         footer={
           conflict ? (
-            <Button large variant="ink" label={t('setup.contactAdmin')} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+            <Button large variant="ink" label={t('setup.contactAdmin')} onPress={() => void openLink(`mailto:${SUPPORT_EMAIL}`)} />
           ) : (
             <Button large label={t('setup.confirmLink')} loading={busy} onPress={() => void register()} />
           )

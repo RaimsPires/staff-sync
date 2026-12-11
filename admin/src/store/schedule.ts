@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { background, fieldEdits, rowEdits, together, type Pending } from "@/store/optimistic";
 import { useSyncError } from "@/store/sync-error";
 import type { OpenIntervention, Shift } from "@/features/schedules/model";
 
@@ -14,14 +15,10 @@ export interface ScheduleRemote {
 }
 export const scheduleRemote: { current: ScheduleRemote | null } = { current: null };
 
-/** Send a change to the server; when it refuses, say why and reload the real state. */
-function sync(send: (r: ScheduleRemote) => Promise<void>) {
+/** Send a change to the server; when it refuses, say why and undo only `edit` (see `store/optimistic`). */
+function sync(send: (r: ScheduleRemote) => Promise<void>, edit: Pending) {
   const remote = scheduleRemote.current;
-  if (!remote) return;
-  send(remote).catch((e: unknown) => {
-    useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t save the change");
-    void remote.reload();
-  });
+  background(remote ? send(remote) : undefined, edit);
 }
 
 interface ScheduleState {
@@ -51,32 +48,46 @@ export const useSchedule = create<ScheduleState>((set, get) => ({
   addMany: (list, markDirty) => {
     const start = get().nextId;
     const added = list.map((x, i) => ({ ...x, id: `n${start + i}` }));
+    const ids = added.map((x) => x.id);
+    const marks = [shiftEdits.mark(ids), dirtyEdits.mark(markDirty ? ids : [])];
     set((s) => ({
       shifts: [...s.shifts, ...added],
       nextId: start + list.length,
       dirty: markDirty ? { ...s.dirty, ...Object.fromEntries(added.map((x) => [x.id, true as const])) } : s.dirty,
     }));
-    sync((r) => r.createShifts(list, !markDirty));
-    return added.map((x) => x.id);
+    sync((r) => r.createShifts(list, !markDirty), together(...marks));
+    return ids;
   },
   updateShift: (id, patch) => {
     const current = get().shifts.find((x) => x.id === id);
+    const marks = [shiftEdits.mark([id]), dirtyEdits.mark([id])];
     set((s) => ({ shifts: s.shifts.map((x) => (x.id === id ? { ...x, ...patch } : x)), dirty: { ...s.dirty, [id]: true } }));
-    if (current) sync((r) => r.updateShift(id, patch, current));
+    const edit = together(...marks);
+    if (current) sync((r) => r.updateShift(id, patch, current), edit);
+    else edit.settle(true);
   },
   removeShift: (id) => {
+    const counted = !get().dirty[id];
+    // After the row comes back, its deletion no longer counts as an unpublished change.
+    const uncount = (): Pending => ({
+      settle: (ok) => {
+        if (!ok && counted && get().shifts.some((x) => x.id === id)) set((s) => ({ deleted: Math.max(0, s.deleted - 1) }));
+      },
+    });
+    const marks = [shiftEdits.mark([id]), dirtyEdits.mark([id]), uncount];
     set((s) => {
       const { [id]: wasDirty, ...dirty } = s.dirty;
       return { shifts: s.shifts.filter((x) => x.id !== id), dirty, deleted: wasDirty ? s.deleted : s.deleted + 1 };
     });
-    sync((r) => r.removeShift(id));
+    sync((r) => r.removeShift(id), together(...marks));
   },
   scheduleIntervention: (interventionId, shift) => {
     // With a server the intervention is the schedule itself: update it instead of adding a second one.
     if (scheduleRemote.current) {
       const id = `n${get().nextId}`;
+      const marks = [shiftEdits.mark([id]), interventionEdits.mark([interventionId])];
       set((s) => ({ shifts: [...s.shifts, { ...shift, id }], nextId: s.nextId + 1, interventions: s.interventions.filter((i) => i.id !== interventionId) }));
-      sync((r) => r.scheduleIntervention(interventionId, shift));
+      sync((r) => r.scheduleIntervention(interventionId, shift), together(...marks));
       return id;
     }
     const id = get().addShift(shift);
@@ -90,8 +101,8 @@ export const useSchedule = create<ScheduleState>((set, get) => ({
       try {
         ok = await remote.publish(notify);
       } catch (e) {
+        // Nothing was changed before the answer, so there is nothing to undo: "Unpublished" stays as it was.
         useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t save the change");
-        void remote.reload();
         return false;
       }
     }
@@ -99,3 +110,7 @@ export const useSchedule = create<ScheduleState>((set, get) => ({
     return ok;
   },
 }));
+
+const shiftEdits = rowEdits(() => useSchedule.getState().shifts, (shifts) => useSchedule.setState({ shifts }));
+const interventionEdits = rowEdits(() => useSchedule.getState().interventions, (interventions) => useSchedule.setState({ interventions }));
+const dirtyEdits = fieldEdits(() => useSchedule.getState().dirty, (dirty) => useSchedule.setState({ dirty }));

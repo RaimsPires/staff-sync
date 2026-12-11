@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { WEB_URL } from '@/core/config/web-url';
 import { formatDate, formatTime } from '@/core/format';
@@ -14,7 +14,7 @@ import { repos } from '@/data';
 import { useOfflineQueue } from '@/data/offline-queue';
 import type { CheckEvent } from '@/data/repositories/types';
 import { qk } from '@/data/query-keys';
-import { BackHeader, BottomSheet, Button, Icon, RadioRow, Screen, Text, Toggle, useToast, type IconName } from '@/ui';
+import { BackHeader, BottomSheet, Button, Icon, RadioRow, Screen, Text, Toggle, useToast, type IconName, useOpenLink } from '@/ui';
 
 const SUPPORT_EMAIL = 'support@staffsync.co';
 const LEADS = [15, 30, 60] as const;
@@ -90,6 +90,7 @@ const dateOrDash = (value: string, pattern: string, lang: string) => (value && !
 
 export function SettingsScreen() {
   const { t, i18n } = useTranslation();
+  const openLink = useOpenLink();
   const { colors } = useTheme();
   const toast = useToast();
   const signOut = useSession((s) => s.signOut);
@@ -213,12 +214,12 @@ export function SettingsScreen() {
           </Text>
         ) : null}
         <View style={[styles.sep, { backgroundColor: colors.soft }]} />
-        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`${WEB_URL}/terms`)} style={styles.listRow}>
+        <Pressable accessibilityRole="link" onPress={() => void openLink(`${WEB_URL}/terms`)} style={styles.listRow}>
           <Text style={styles.listLabel}>{t('common.terms')}</Text>
           <Icon name="chevron-forward" size={18} tone="faint" />
         </Pressable>
         <View style={[styles.sep, { backgroundColor: colors.soft }]} />
-        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`${WEB_URL}/privacy`)} style={styles.listRow}>
+        <Pressable accessibilityRole="link" onPress={() => void openLink(`${WEB_URL}/privacy`)} style={styles.listRow}>
           <Text style={styles.listLabel}>{t('common.privacyPolicy')}</Text>
           <Icon name="chevron-forward" size={18} tone="faint" />
         </Pressable>
@@ -242,7 +243,7 @@ export function SettingsScreen() {
           </View>
         ) : null}
         <View style={[styles.sep, { backgroundColor: colors.soft }]} />
-        <Pressable accessibilityRole="button" onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} style={styles.listRow}>
+        <Pressable accessibilityRole="button" onPress={() => void openLink(`mailto:${SUPPORT_EMAIL}`)} style={styles.listRow}>
           <Text style={styles.listLabel}>{t('profile.contactAdminRow')}</Text>
           <Text variant="caption" tone="muted" style={styles.listValue}>
             {SUPPORT_EMAIL}

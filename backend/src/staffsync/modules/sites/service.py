@@ -15,7 +15,7 @@ from staffsync.core.context import RequestContext
 from staffsync.core.errors import BusinessRule, Conflict, NotFound, ValidationFailed
 from staffsync.core.outbox import emit
 from staffsync.core.security import hmac_sign
-from staffsync.modules.auth.models import User
+from staffsync.modules.auth.models import CompanyMember, User
 from staffsync.modules.branches.models import Branch
 from staffsync.modules.employees.models import Employee, EmployeeSite
 from staffsync.modules.sites import geo_queries as geo
@@ -125,6 +125,11 @@ async def _sync_manager_role(ctx: RequestContext, site: Site, role: Role | None,
             ctx.session.add(mine)
         elif how == "grant":
             ctx.session.add(UserRole(company_id=ctx.company_id, user_id=uid, role_id=role.id, scope_type="sites", scope_ids=[site.id]))
+            # dashboard access is given back: they are no longer a revoked user waiting to be restored
+            member = (await ctx.session.exec(select(CompanyMember).where(CompanyMember.company_id == ctx.company_id, CompanyMember.user_id == uid, CompanyMember.dashboard_revoked_at.is_not(None)))).first()  # type: ignore[union-attr]
+            if member is not None:
+                member.dashboard_revoked_at = None
+                ctx.session.add(member)
     for uid in removed:
         for r in (await ctx.session.exec(select(UserRole).where(UserRole.company_id == ctx.company_id, UserRole.user_id == uid, UserRole.role_id == role.id))).all():
             if r.scope_type != "sites":

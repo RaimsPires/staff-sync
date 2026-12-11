@@ -1,4 +1,4 @@
-import { Linking, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import type { LatLng } from '@/domain';
 
@@ -25,5 +25,3 @@ export const directionsUrl = (p: DirectionsProvider, to: LatLng, label: string):
       return `https://waze.com/ul?ll=${ll}&navigate=yes`;
   }
 };
-
-export const openDirectionsWith = (p: DirectionsProvider, to: LatLng, label: string) => void Linking.openURL(directionsUrl(p, to, label));

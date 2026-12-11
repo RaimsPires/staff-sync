@@ -1,21 +1,24 @@
 "use client";
 
 import { Search, TriangleAlert } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useToast } from "@/components/ui/toast";
-import { createRecord } from "@/services/attendance";
+import { createRecord, instantOn } from "@/services/attendance";
 import { useOrg } from "@/lib/org";
-import { DEMO_TODAY } from "@/data/live";
-import { parseTime, wrapDelta } from "@/lib/time";
+import { addDaysIso, labelOfIso } from "@/lib/dates";
+import { formatTime, parseTime, wrapDelta } from "@/lib/time";
+import { useSiteToday } from "@/lib/use-site-today";
+import { useSettings } from "@/store/settings";
+import { useSites } from "@/store/sites";
 import { cn } from "@/lib/utils";
 import { useData } from "@/store/data";
 import type { AttendanceRecord, RecordStatus } from "@/types/domain";
-import { employeeCode, withDate } from "./model";
+import { employeeCode, windowOf, withDate } from "./model";
 
 const STATUSES: RecordStatus[] = ["ontime", "late", "early", "absent", "missing", "overtime", "leave", "holiday"];
 const NO_TIMES: RecordStatus[] = ["absent", "leave", "holiday"];
@@ -41,7 +44,11 @@ export function AddRecordDialog({
 function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; actor: string; onClose: () => void; onOpenRecord: (id: number) => void }) {
   const org = useOrg();
   const t = useTranslations("Attendance.add");
-  const format = useFormatter();
+  const locale = useLocale();
+  const { todayOf, today: screenToday } = useSiteToday(siteIds);
+  // Zones for the overlap check, read reactively so it recomputes once the sites and company settings load.
+  const sites = useSites((s) => s.sites);
+  const companyTz = useSettings((s) => s.values.tz);
   const tStatus = useTranslations("Status");
   const tJobs = useTranslations("Data.jobs");
   const tKinds = useTranslations("Drawer.kinds");
@@ -53,7 +60,8 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
   const [searchOpen, setSearchOpen] = useState(false);
   const [empId, setEmpId] = useState<number | null>(null);
   const [site, setSite] = useState("");
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  /** The date picked, or "" for the site's today. */
+  const [picked, setDate] = useState("");
   const [timeIn, setTimeIn] = useState("08:00");
   const [timeOut, setTimeOut] = useState("17:00");
   const [status, setStatus] = useState<"auto" | RecordStatus>("auto");
@@ -68,27 +76,39 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
   );
 
   const noTimes = status !== "auto" && NO_TIMES.includes(status);
-  const day = Number(date.slice(8, 10));
+  // Dates are the site's: today in its zone, and the 30 days before it.
+  const recordSite = site || base?.site || "";
+  const siteToday = recordSite ? todayOf(recordSite) : screenToday;
+  const [minDate, maxDate] = windowOf(siteToday);
+  const date = !picked ? siteToday : picked < minDate ? minDate : picked > maxDate ? maxDate : picked;
   const crossesMidnight = base?.kind === "recurringN";
   const timeError = !noTimes && !!timeIn && !!timeOut && parseTime(timeOut) <= parseTime(timeIn) && !crossesMidnight;
   const inError = tried && !noTimes && !timeIn;
 
   const overlap = useMemo<AttendanceRecord | null>(() => {
-    if (!base || !day) return null;
-    const ni = parseTime(timeIn);
-    const no0 = timeOut ? parseTime(timeOut) : ni + 1;
-    const no = no0 <= ni ? no0 + 1440 : no0;
+    if (!base || !recordSite) return null;
+    // Rows carry an employee number shared by the board and the history (`emp`); a person is in one place at a time,
+    // so any site counts. Times are compared as instants, each in its own site's zone.
+    const person = base.emp || base.id;
+    /** [start, end) in ms of a span starting `from` on `day` at a site; an end not after the start runs into the next day. */
+    const span = (day: string, from: string, to: string, siteId: string): [number, number] => {
+      const tz = sites.find((s) => s.id === siteId)?.timezone || companyTz || "UTC";
+      const start = Date.parse(instantOn(day, from, tz));
+      const end = Date.parse(instantOn(parseTime(to) <= parseTime(from) ? addDaysIso(day, 1) : day, to, tz));
+      return [start, end];
+    };
+    const [ns, ne] = span(date, timeIn || "00:00", timeOut || formatTime(parseTime(timeIn || "00:00") + 1), recordSite);
     const all = [...today.map(withDate), ...history];
     return (
-      all.filter((r) => (r.emp || r.id) === base.id && (r.date ?? DEMO_TODAY) === day).find((r) => {
-        if (!r.in || noTimes) return true;
-        const ri = parseTime(r.in);
-        let ro = r.out ? parseTime(r.out) : parseTime(r.sched.split("–")[1]);
-        if (ro <= ri) ro += 1440;
-        return ni < ro && ri < no;
-      }) ?? null
+      all
+        .filter((r) => (r.emp || r.id) === person && r.date === date && !(r.status === "scheduled" && !r.in))
+        .find((r) => {
+          if (!r.in || noTimes) return true; // a day off or an absence covers the whole day
+          const [rs, re] = span(r.date, r.in, r.out || r.sched.split("–")[1] || formatTime(parseTime(r.in) + 1), r.site);
+          return ns < re && rs < ne;
+        }) ?? null
     );
-  }, [base, day, timeIn, timeOut, noTimes, today, history]);
+  }, [base, date, recordSite, timeIn, timeOut, noTimes, today, history, sites, companyTz]);
 
   const sched = base?.sched ?? "08:00–17:00";
   const [ss, se] = sched.split("–");
@@ -97,7 +117,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
     : wrapDelta(parseTime(timeIn), parseTime(ss)) > 10 ? "late"
     : timeOut && wrapDelta(parseTime(timeOut), parseTime(se)) < -5 ? "early"
     : timeOut && wrapDelta(parseTime(timeOut), parseTime(se)) > 20 ? "overtime"
-    : !timeOut && day < DEMO_TODAY ? "missing"
+    : !timeOut && date < siteToday ? "missing"
     : "ontime";
 
   const errors = [!base, timeError, inError, !!overlap, !reason.trim()].filter(Boolean).length;
@@ -207,7 +227,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-medium">
             {t("date")}
-            <input type="date" min="2026-10-01" max="2026-10-15" value={date} onChange={(e) => setDate(e.target.value)} className={cn(field, "border-border-strong")} />
+            <input type="date" min={minDate} max={maxDate} value={date} onChange={(e) => setDate(e.target.value)} className={cn(field, "border-border-strong")} />
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-medium">
             {t("checkIn")}
@@ -241,7 +261,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
               <TriangleAlert size={15} /> {t("overlapTitle")} <StatusChip status={overlap.status} className="ml-1" />
             </div>
             <div className="text-[12.5px]">
-              {t("overlapDescription", { range: overlap.in ? `${overlap.in}–${overlap.out || "…"}` : tStatus(overlap.status), site: org.siteById(overlap.site).name, date: format.dateTime(new Date(`${date}T00:00:00Z`), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) })}{" "}
+              {t("overlapDescription", { range: overlap.in ? `${overlap.in}–${overlap.out || "…"}` : tStatus(overlap.status), site: org.siteById(overlap.site).name, date: labelOfIso(date, locale, { day: "numeric", month: "long", year: "numeric" }) })}{" "}
               <a href="#" onClick={(e) => { e.preventDefault(); onClose(); onOpenRecord(overlap.id); }} className="font-medium text-inherit underline">
                 {t("openExisting")}
               </a>

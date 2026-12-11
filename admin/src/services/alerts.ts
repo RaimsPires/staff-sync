@@ -3,7 +3,8 @@ import { api } from "@/lib/api";
 import { clockIn, onFlagged } from "@/services/attendance";
 import { employeeNoOf } from "@/services/org";
 import { useEmployees } from "@/store/employees";
-import { useSites } from "@/store/sites";
+import { daysBetween, isoOfInstant, todayIso } from "@/lib/dates";
+import { zoneOfSite } from "@/lib/zones";
 import type { JobTitle } from "@/types/employee";
 
 interface ApiAlert {
@@ -43,25 +44,18 @@ export const alertRoleOf = (title: JobTitle | undefined): AlertRole => (title &&
 const SEVERITY: Record<string, Severity> = { high: "high", medium: "med", low: "low" };
 const STATUS: Record<string, AlertStatus> = { open: "open", escalated: "open", approved: "approved", rejected: "rejected" };
 
-const siteZone = (id: string) => useSites.getState().sites.find((s) => s.id === id)?.timezone ?? "UTC";
-const dayKey = (iso: string, tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
-
 /** Calendar days between an instant and now, in the site's zone. */
-function daysAgo(iso: string, tz: string): number {
-  const a = Date.parse(dayKey(iso, tz));
-  const b = Date.parse(dayKey(new Date().toISOString(), tz));
-  return Math.max(0, Math.round((b - a) / 86_400_000));
-}
+const daysAgo = (instant: string, tz: string): number => Math.max(0, daysBetween(isoOfInstant(instant, tz), todayIso(tz)));
 
 function toItem(a: ApiAlert): AlertItem {
-  const tz = siteZone(a.site_id);
+  const tz = zoneOfSite(a.site_id);
   const tab = TAB[a.type] ?? "flagged";
   const no = a.employee_id ? employeeNoOf(a.employee_id) : undefined;
   const emp = no ? useEmployees.getState().employees.find((e) => e.id === no) : undefined;
   const reason: AlertReason = tab === "miss" ? "miss" : tab === "unc" ? "unc" : (REASON[a.reasons[0]] ?? "geo");
   return {
     id: a.id, tab, reason, name: a.employee_name ?? "—", role: tab === "unc" ? "intervention" : ((emp && ROLE[emp.title]) ?? "technician"), site: a.site_id,
-    days: daysAgo(a.created_at, tz), time: clockIn(a.created_at, tz), severity: SEVERITY[a.severity] ?? "med", status: STATUS[a.status] ?? "open",
+    days: daysAgo(a.created_at, tz), createdAt: a.created_at, time: clockIn(a.created_at, tz), severity: SEVERITY[a.severity] ?? "med", status: STATUS[a.status] ?? "open",
     distance: 0, accuracy: 0, device: "—", registered: true, selfie: false, flagCount: 0, previous: [], notes: [],
     real: true, employeeId: a.employee_id ?? undefined, title: a.employee_name ?? undefined, description: a.reasons.join(", "), resolutionNote: a.resolution_note ?? undefined,
     ...(a.status === "approved" || a.status === "rejected" ? { resolution: { by: "", outcome: undefined } } : {}),

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { useSyncError } from "@/store/sync-error";
+import { background, rowEdits, type Pending } from "@/store/optimistic";
 import type { AccessRole, DashboardUser, RoleDraft } from "@/types/users";
 
 /** Persistence behind the store, installed once the user is signed in (see `services/users`). */
@@ -14,14 +14,10 @@ export interface UsersRemote {
 }
 export const usersRemote: { current: UsersRemote | null } = { current: null };
 
-/** Run a server change in the background; when it fails, say why and reload the real state. */
-function sync(send: (r: UsersRemote) => Promise<void>) {
+/** Run a server change in the background; when it fails, say why and undo only `edit` (see `store/optimistic`). */
+function sync(send: (r: UsersRemote) => Promise<void>, edit: Pending) {
   const remote = usersRemote.current;
-  if (!remote) return;
-  send(remote).catch((e: unknown) => {
-    useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t save the change");
-    void remote.reload();
-  });
+  background(remote ? send(remote) : undefined, edit);
 }
 
 interface UsersState {
@@ -30,7 +26,11 @@ interface UsersState {
   /** Resolves once the server accepted the change (rejects with its message). */
   invite: (email: string, roleId: string, scope: DashboardUser["scope"]) => Promise<void>;
   assign: (id: string, roleId: string, scope: DashboardUser["scope"]) => Promise<void>;
-  setStatus: (id: string, status: DashboardUser["status"]) => void;
+  /**
+   * Revoke or restore access. The row changes at once; the promise resolves once the server accepted the change and
+   * rejects with its message (the row is put back first), so the caller confirms only what the server kept.
+   */
+  setStatus: (id: string, status: DashboardUser["status"]) => Promise<void>;
   /** Send the invitation link again; rejects with the server's message. */
   resend: (id: string) => Promise<void>;
   saveRole: (draft: RoleDraft) => Promise<void>;
@@ -53,9 +53,17 @@ export const useUsers = create<UsersState>((set) => ({
     if (remote) return remote.assign(id, roleId, scope);
     set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, roleId, scope } : u)) }));
   },
-  setStatus: (id, status) => {
+  setStatus: async (id, status) => {
+    const mark = userEdits.mark([id]);
     set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, status, lastActive: status === "active" ? null : u.lastActive } : u)) }));
-    sync((r) => r.setStatus(id, status));
+    const edit = mark();
+    try {
+      await usersRemote.current?.setStatus(id, status);
+    } catch (e) {
+      edit.settle(false); // undoes only this change; the caller shows why
+      throw e;
+    }
+    edit.settle(true);
   },
   resend: async (id) => {
     await usersRemote.current?.resend(id);
@@ -70,10 +78,14 @@ export const useUsers = create<UsersState>((set) => ({
     });
   },
   deleteRole: (id) => {
+    const mark = roleEdits.mark([id]);
     set((s) => ({ roles: s.roles.filter((r) => r.id !== id) }));
-    sync((r) => r.deleteRole(id));
+    sync((r) => r.deleteRole(id), mark());
   },
 }));
+
+const userEdits = rowEdits(() => useUsers.getState().users, (users) => useUsers.setState({ users }));
+const roleEdits = rowEdits(() => useUsers.getState().roles, (roles) => useUsers.setState({ roles }));
 
 const isOwner = (roles: AccessRole[], roleId: string) => roles.find((r) => r.id === roleId)?.key === "owner";
 export const activeAdmins = (users: DashboardUser[], roles: AccessRole[]) => users.filter((u) => isOwner(roles, u.roleId) && u.status !== "revoked");

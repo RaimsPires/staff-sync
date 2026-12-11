@@ -20,6 +20,7 @@ export const en = {
     resend: 'Resend',
     offlineBanner: 'You are offline. Actions are saved and will sync later.',
     genericError: 'Something went wrong. Please try again.',
+    linkFailed: "Couldn't open the link.",
     updateTitle: 'Update required',
     updateBody: 'Please update StaffSync to the latest version to keep using it.',
     hoursShort: '{{h}}h {{m}}m',

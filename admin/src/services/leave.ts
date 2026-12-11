@@ -1,11 +1,13 @@
 import { api } from "@/lib/api";
+import { isoOfInstant, todayIso } from "@/lib/dates";
+import { companyZone } from "@/lib/zones";
 import { alertRoleOf } from "@/services/alerts";
 import { employeeNoOf } from "@/services/org";
 import { useAuth } from "@/store/auth";
 import { useEmployees } from "@/store/employees";
 import { leaveRemote, useLeave, type BalanceRow, type Decision } from "@/store/leave";
 import { useSettings } from "@/store/settings";
-import { staleCheck } from "@/store/load-errors";
+import { staleCheck, track } from "@/store/load-errors";
 import { useSites } from "@/store/sites";
 import type { LeaveRequest, LeaveStage, LeaveStatus } from "@/types/leave";
 import type { LeaveTypeDef } from "@/types/settings";
@@ -118,7 +120,9 @@ export async function loadLeaveTypes(): Promise<void> {
 
 /** Balances of every employee for a year (merged into what is already loaded). */
 export async function loadBalances(year: number): Promise<void> {
+  const stale = staleCheck();
   const rows = await api.get<ApiBalances[]>("/leave/balances", { params: { year } });
+  if (stale()) return;
   useLeave.setState((s) => ({ balances: { ...s.balances, ...toBalances(rows) } }));
 }
 
@@ -133,10 +137,10 @@ async function loadHolidays(year: number): Promise<{ calendars: { id: string; na
   }
 }
 
-/** Replace the demo requests with the company's real ones, plus balances and holidays. */
+/** Load the company's leave requests, plus balances and holidays. */
 export async function loadLeave(): Promise<void> {
   const stale = staleCheck();
-  const year = new Date().getFullYear();
+  const year = Number(todayIso(companyZone()).slice(0, 4));
   const [requests, thisYear, nextYear, { calendars, holidays }] = await Promise.all([
     api.get<ApiLeave[]>("/leave/requests", { params: { limit: 200 } }),
     api.get<ApiBalances[]>("/leave/balances", { params: { year } }),
@@ -150,7 +154,9 @@ export async function loadLeave(): Promise<void> {
 
 /** The approval trail and rejection reason, which only the detail endpoint returns. */
 export async function loadLeaveDetail(id: string): Promise<void> {
+  const stale = staleCheck();
   const d = await api.get<{ request: ApiLeave }>(`/leave/requests/${id}`);
+  if (stale()) return;
   const { balances, requests } = useLeave.getState();
   const full = toRequest(d.request, balances);
   useLeave.setState({ requests: requests.map((r) => (r.id === id ? { ...r, log: full.log, rejection: full.rejection } : r)) });
@@ -161,10 +167,23 @@ export async function loadLeaveAttachments(id: string): Promise<{ key: string; u
   return (await api.get<{ attachments: { key: string; url: string }[] }>(`/leave/requests/${id}`)).attachments;
 }
 
-/** Change a balance by `delta` days with a reason, then refresh that year. */
+/**
+ * Re-read the leave lists after a write. Never throws: a failed re-read shows in the load-error banner, not as a failed
+ * decision (which a retry would send twice).
+ */
+const reloadLeave = () => track("leave", loadLeave);
+
+/**
+ * Change a balance by `delta` days with a reason, then refresh the leave lists and that year's balances. The refresh is
+ * the whole leave area (a balance-only one would clear the banner of a failed requests load); a failure shows there.
+ */
 export async function adjustBalance(balanceId: string, delta: number, reason: string, year: number): Promise<void> {
   await api.post(`/leave/balances/${balanceId}/adjust`, { delta, reason });
-  await loadBalances(year);
+  const current = Number(todayIso(companyZone()).slice(0, 4));
+  await track("leave", async () => {
+    await loadLeave();
+    if (year !== current && year !== current + 1) await loadBalances(year);
+  });
 }
 
 const PATH: Record<Decision, string> = { approve: "approve", reject: "reject", changes: "request-changes", cancel: "cancel" };
@@ -174,12 +193,22 @@ export function installLeaveRemote(): void {
     async decide(ids, decision, comment) {
       if (ids.length > 1 && (decision === "approve" || decision === "reject")) {
         const out = await api.post<{ processed: string[]; failed: { id: string; error: string }[] }>("/leave/requests/bulk", { ids, action: decision, reason: comment || null });
-        await loadLeave();
+        await reloadLeave();
         if (out.failed.length) throw new Error(`${out.failed.length} request(s) could not be ${decision === "approve" ? "approved" : "rejected"}`);
         return;
       }
-      for (const id of ids) await api.post(`/leave/requests/${id}/${PATH[decision]}`, { comment: comment || null });
-      await loadLeave();
+      let saved = 0;
+      try {
+        for (const id of ids) {
+          await api.post(`/leave/requests/${id}/${PATH[decision]}`, { comment: comment || null });
+          saved++;
+        }
+      } catch (e) {
+        // Some were decided before one failed: show what the server kept (the store's rollback stands aside for reloaded rows).
+        if (saved) await reloadLeave();
+        throw e;
+      }
+      await reloadLeave();
     },
     reload: loadLeave,
   };
@@ -188,7 +217,7 @@ export function installLeaveRemote(): void {
 /** A site manager's opinion on a pending request. It does not decide it: the approver still does. */
 export async function recommendLeave(id: string, decision: "approve" | "reject", comment: string): Promise<void> {
   await api.post(`/leave/requests/${id}/recommend`, { decision, comment });
-  await loadLeave();
+  await reloadLeave();
 }
 
 /** The employee's shifts that fall inside a request (what the leave would remove), one entry per working day. */
@@ -197,7 +226,7 @@ export async function loadLeaveCoverage(id: string): Promise<{ t: number; interv
   const zones = new Map(useSites.getState().sites.map((x) => [x.id, x.timezone]));
   return c.affected_shifts.map((x) => {
     const tz = zones.get(x.site_id) ?? "UTC";
-    const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(x.starts_at)).split("-").map(Number);
+    const [y, m, d] = isoOfInstant(x.starts_at, tz).split("-").map(Number);
     const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: tz }).format(new Date(x.starts_at))) % 24;
     return { t: Date.UTC(y, m - 1, d), intervention: x.intervention, early: hour < 7 };
   });

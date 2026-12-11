@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { dayRolled, zoneDays } from "@/lib/dates";
+import { allZones } from "@/lib/zones";
 import { loadHistory, loadToday } from "@/services/attendance";
 import { loadLeave } from "@/services/leave";
 import { connectLive } from "@/services/realtime";
@@ -47,10 +49,25 @@ export function LiveFeed() {
         if (state && wasDown) reload(); // catch up on anything missed while disconnected
       },
     );
+    // A tab left open overnight: when any zone passes midnight, yesterday leaves the board for the history.
+    let days = zoneDays(allZones());
+    const rollOver = () => {
+      const now = zoneDays(allZones());
+      const rolled = dayRolled(days, now);
+      days = now;
+      if (!rolled || !attendance) return;
+      void track("today", loadToday);
+      void track("history", loadHistory);
+    };
     const poll = setInterval(() => {
+      rollOver();
       if (!up && document.visibilityState === "visible") reload();
     }, POLL_MS);
-    const onVisible = () => document.visibilityState === "visible" && reload();
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      rollOver();
+      reload();
+    };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       stop();

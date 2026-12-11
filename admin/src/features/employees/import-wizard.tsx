@@ -53,6 +53,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
   const [rows, setRows] = useState<string[][]>([]);
   const [map, setMap] = useState<ColumnMap>(DEFAULT_MAP);
   const [imported, setImported] = useState(0);
+  const [pins, setPins] = useState<{ name: string; badgePin: string }[]>([]);
 
   const preview = useMemo(() => (step >= 3 ? validateRows(rows, map, employees.map((e) => e.id), org) : []), [step, rows, map, employees, org]);
   const ok = preview.filter((p) => p.errors.length === 0);
@@ -81,9 +82,12 @@ function Wizard({ onClose }: { onClose: () => void }) {
       // One employee at a time so a bad row (for example a phone number without a country code) doesn't stop the others.
       setBusy(true);
       let done = 0;
+      const issued: { name: string; badgePin: string }[] = [];
       for (const p of ok) {
         try {
-          await upsert(draftFromEmployee(rowToEmployee(p, org)));
+          const employee = rowToEmployee(p, org);
+          const { badgePin } = await upsert(draftFromEmployee(employee));
+          if (badgePin) issued.push({ name: employee.name, badgePin });
           done += 1;
         } catch {
           // counted below
@@ -92,6 +96,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
       setBusy(false);
       if (done < ok.length) toast(t("someFailed", { count: ok.length - done }), "bad");
       setImported(done);
+      setPins(issued);
       setStep(4);
     } else if (step === 4) onClose();
   };
@@ -239,6 +244,20 @@ function Wizard({ onClose }: { onClose: () => void }) {
             >
               {t("downloadErrors")}
             </button>
+          )}
+          {pins.length > 0 && (
+            <div role="status" className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-5">
+              <div className="text-[13.5px] font-semibold">{t("pinsTitle")}</div>
+              <p className="m-0 text-[12.5px] text-text-2">{t("pinsWarning")}</p>
+              <ul className="m-0 flex max-h-60 list-none flex-col gap-2.5 overflow-auto p-0">
+                {pins.map((p, i) => (
+                  <li key={i} className="flex flex-col gap-0.5">
+                    <div className="text-[13.5px] font-semibold">{p.name}</div>
+                    <div className="font-mono text-[15px] font-semibold">{t("pin", { pin: p.badgePin })}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       )}

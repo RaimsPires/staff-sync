@@ -5,9 +5,9 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { loadOverview, loadToday, type Overview } from "@/services/attendance";
 import { useLiveFeed } from "@/store/live-feed";
-import { DEMO_TODAY } from "@/data/live";
 import { useRuledRecords } from "@/lib/attendance-rules";
 import { useOrg } from "@/lib/org";
+import { useSiteToday } from "@/lib/use-site-today";
 import { sitesIn } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { useData } from "@/store/data";
@@ -31,6 +31,8 @@ const SCOPE_ICON: Record<string, { icon: LucideIcon; chip: string }> = {
   site: { icon: MapPin, chip: "bg-accent-soft text-accent" },
 };
 
+const NO_SITES: string[] = [];
+
 export function DashboardScreen({ isNew = false, initialSite = null }: { isNew?: boolean; initialSite?: string | null }) {
   const org = useOrg();
   const t = useTranslations("Dashboard");
@@ -39,7 +41,11 @@ export function DashboardScreen({ isNew = false, initialSite = null }: { isNew?:
   const companyName = useSettings((st) => st.values.name);
   const leaveRequests = useLeave((s) => s.requests);
 
-  const [day, setDay] = useState(DEMO_TODAY);
+  // The date shown: today (in the company's zone) unless another one was picked; stays on today across midnight.
+  const { today } = useSiteToday(NO_SITES);
+  const companyTz = useSettings((st) => st.values.tz) || "UTC";
+  const [picked, setPicked] = useState<string | null>(null);
+  const day = picked ?? today;
   const [paused, setPaused] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [pinOpen, setPinOpen] = useState<string | null>(initialSite);
@@ -48,7 +54,7 @@ export function DashboardScreen({ isNew = false, initialSite = null }: { isNew?:
   const [overview, setOverview] = useState<Overview | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
-  const isToday = day === DEMO_TODAY;
+  const isToday = day === today;
   const loadedAt = useLiveFeed((st) => st.loadedAt);
   const setFeedPaused = useLiveFeed((st) => st.setPaused);
 
@@ -82,7 +88,7 @@ export function DashboardScreen({ isNew = false, initialSite = null }: { isNew?:
     };
   }, [range, signature, isNew]);
   const trend = useMemo(() => {
-    const points: TrendPoint[] = (overview?.trend ?? []).map((p, i) => ({ index: i, day: Number(p.date.slice(8, 10)), iso: p.date, rate: p.rate }));
+    const points: TrendPoint[] = (overview?.trend ?? []).map((p, i) => ({ index: i, iso: p.date, rate: p.rate }));
     return { points, average: overview?.average ?? 0, delta: overview?.delta ?? 0 };
   }, [overview]);
   const methods = useMemo(() => methodCounts(dayRecords.filter((r) => siteIds.includes(r.site))), [dayRecords, siteIds]);
@@ -153,7 +159,7 @@ export function DashboardScreen({ isNew = false, initialSite = null }: { isNew?:
             <span className="font-normal opacity-80">· {isToday ? agoText : t("live.dayClosed")}</span>
             {isToday && <RefreshCw size={13} className={cn(spinning && "animate-spin-fast")} />}
           </button>
-          <DatePicker day={day} onChange={(d) => { setDay(d); setPinOpen(null); }} />
+          <DatePicker value={day} today={today} zone={companyTz} onChange={(d) => { setPicked(d === today ? null : d); setPinOpen(null); }} />
         </div>
       </div>
 
@@ -166,12 +172,12 @@ export function DashboardScreen({ isNew = false, initialSite = null }: { isNew?:
 
       <div className="flex flex-wrap items-stretch gap-4">
         <TrendCard points={trend.points} average={trend.average} delta={trend.delta} range={range} onRange={setRange} />
-        <MethodsCard shares={methods} day={day} />
+        <MethodsCard shares={methods} date={day} isToday={isToday} />
       </div>
 
       <div className="flex flex-wrap items-stretch gap-4">
-        <PunctualityCard rows={punct} by={canGroup ? by : "site"} canGroup={canGroup} day={day} onBy={setBy} />
-        <ActivityCard day={day} siteIds={siteIds} paused={paused} onTogglePause={() => setPaused((p) => !p)} />
+        <PunctualityCard rows={punct} by={canGroup ? by : "site"} canGroup={canGroup} date={day} isToday={isToday} onBy={setBy} />
+        <ActivityCard date={day} isToday={isToday} siteIds={siteIds} paused={paused} onTogglePause={() => setPaused((p) => !p)} />
       </div>
     </div>
   );

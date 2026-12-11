@@ -372,7 +372,8 @@ async def test_a_revoked_dashboard_user_stays_listed_and_can_be_restored(client,
     assert restored.status_code == 204, restored.text
     back = {u["email"]: u for u in (await admin.get("/users")).json()}["hr@example.com"]
     assert back["status"] == "active" and back["roles"][0]["role"] == viewer["name"]
-    assert (await admin.post(f"/users/{user_id}/restore", {"role_id": viewer["id"], "scope_type": "company", "scope_ids": []})).status_code == 404  # no longer revoked
+    again = await admin.post(f"/users/{user_id}/restore", {"role_id": viewer["id"], "scope_type": "company", "scope_ids": []})
+    assert again.status_code == 409 and again.json()["code"] == "ALREADY_MEMBER"  # no longer revoked: they hold a role again
 
 
 async def test_resending_an_invitation_replaces_the_old_link(client, mailbox):

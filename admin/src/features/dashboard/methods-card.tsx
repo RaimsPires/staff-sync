@@ -1,9 +1,9 @@
 "use client";
 
 import { QrCode, Smartphone, UserCheck, type LucideIcon } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Cell, Pie, PieChart } from "recharts";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
+import { labelOfIso } from "@/lib/dates";
 import type { MethodShare } from "./metrics";
 
 const ROWS: { key: "self" | "proxy" | "qr"; icon: LucideIcon; color: string; bg: string }[] = [
@@ -13,14 +13,11 @@ const ROWS: { key: "self" | "proxy" | "qr"; icon: LucideIcon; color: string; bg:
 ];
 const SLICE: Record<"self" | "proxy" | "qr", string> = { self: "var(--accent)", proxy: "var(--violet-dot)", qr: "var(--warn-dot)" };
 
-export function MethodsCard({ shares, day }: { shares: MethodShare; day: number }) {
+export function MethodsCard({ shares, date, isToday }: { shares: MethodShare; date: string; isToday: boolean }) {
   const t = useTranslations("Dashboard.methods");
-  const format = useFormatter();
+  const locale = useLocale();
   const total = shares.total || 1;
-  const subtitle =
-    day === DEMO_TODAY
-      ? t("subtitleToday")
-      : t("subtitleDay", { date: format.dateTime(new Date(DEMO_YEAR, DEMO_MONTH, day), { weekday: "short", day: "numeric", month: "short" }) });
+  const subtitle = isToday ? t("subtitleToday") : t("subtitleDay", { date: labelOfIso(date, locale, { weekday: "short", day: "numeric", month: "short" }) });
 
   return (
     <section className="min-w-0 flex-[1_1_300px] rounded-xl border border-border bg-surface px-[18px] py-4 shadow-card">
