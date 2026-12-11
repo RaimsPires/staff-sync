@@ -250,8 +250,8 @@ function Wizard({ onClose }: { onClose: () => void }) {
               <div className="text-[13.5px] font-semibold">{t("pinsTitle")}</div>
               <p className="m-0 text-[12.5px] text-text-2">{t("pinsWarning")}</p>
               <ul className="m-0 flex max-h-60 list-none flex-col gap-2.5 overflow-auto p-0">
-                {pins.map((p) => (
-                  <li key={p.badgePin + p.name} className="flex flex-col gap-0.5">
+                {pins.map((p, i) => (
+                  <li key={i}className="flex flex-col gap-0.5">
                     <div className="text-[13.5px] font-semibold">{p.name}</div>
                     <div className="font-mono text-[15px] font-semibold">{t("pin", { pin: p.badgePin })}</div>
                   </li>

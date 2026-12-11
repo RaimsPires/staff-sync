@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fails when the English and French message catalogs differ in keys or ICU placeholders.
+// Fails when the English and French message catalogs differ in keys or ICU placeholders, or contain mojibake.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -23,6 +23,11 @@ for (const k of Object.keys(en)) if (!(k in fr)) problems.push(`missing in fr: $
 for (const k of Object.keys(fr)) if (!(k in en)) problems.push(`missing in en: ${k}`);
 for (const k of Object.keys(en)) {
   if (k in fr && placeholders(en[k]) !== placeholders(fr[k])) problems.push(`placeholder mismatch: ${k} (en: ${placeholders(en[k])} / fr: ${placeholders(fr[k])})`);
+}
+// UTF-8 text decoded as Latin-1 and saved again ("Ã©" for "é", "â\u0080\u0099" for "’").
+const MOJIBAKE = /Ã.|â\u0080/;
+for (const [locale, messages] of [["en", en], ["fr", fr]]) {
+  for (const [k, v] of Object.entries(messages)) if (MOJIBAKE.test(v)) problems.push(`mojibake in ${locale}: ${k}`);
 }
 
 if (problems.length) {
