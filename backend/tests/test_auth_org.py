@@ -127,3 +127,26 @@ async def test_mobile_login_needs_password_then_a_code_sent_by_email(client, mai
     assert mailbox[-1].channel == "email" and mailbox[-1].to == "eva@example.com"
     v2 = await client.post("/auth/otp/verify", json={"identifier": "+237670000055", "code": last_code(mailbox)})
     assert v2.status_code == 200 and v2.json()["needs_password"] is False
+
+
+async def test_select_company_sets_refresh_cookie(client, mailbox):
+    from sqlalchemy import func, select
+
+    from staffsync.core.db import session_scope
+    from staffsync.modules.auth.models import RefreshToken
+
+    admin = await signup_owner(client, mailbox)
+    old = admin.extra["tokens"]["refresh_token"]
+    r = await admin.post("/auth/select-company", json={"company_id": admin.company_id})
+    assert r.status_code == 200, r.text
+    new = r.json()["tokens"]["refresh_token"]
+    assert new != old
+    cookies = r.headers.get_list("set-cookie")
+    assert any(c.startswith(f"ss_refresh={new};") for c in cookies)
+    assert any(c.startswith("ss_csrf=") for c in cookies)
+    async with session_scope(bypass=True) as s:
+        revoked = (await s.exec(select(func.count()).select_from(RefreshToken).where(RefreshToken.revoked_at.is_not(None)))).one()  # type: ignore[union-attr]
+        families = (await s.exec(select(func.count(func.distinct(RefreshToken.family_id))).select_from(RefreshToken).where(RefreshToken.revoked_at.is_(None)))).one()  # type: ignore[union-attr]
+    assert revoked[0] == 1  # the old family, once
+    assert families[0] == 1  # a fresh family is live
+    assert (await client.post("/auth/refresh", json={"refresh_token": new})).status_code == 200

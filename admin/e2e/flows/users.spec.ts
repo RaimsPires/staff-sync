@@ -72,9 +72,7 @@ test("an employee given dashboard access can be revoked and restored", async ({ 
   await expect(page.getByRole("button", { name: "Revoke access", exact: true })).toBeVisible();
 });
 
-// App bug: lib/password.ts accepts 8 characters and the invitation form says "At least 8 characters", but the API
-// requires 10 (AcceptInviteIn / ResetIn: min_length=10), so an 8–9 character password passes the form and is refused.
-test.fixme("the invitation form asks for the API's 10-character minimum", async ({ page }) => {
+test("the invitation form asks for the API's 10-character minimum", async ({ page }) => {
   const email = `e2e-invite-pw-${Date.now()}@example.com`;
   await openAs(page, "/users", "Users & Roles");
   await invite(page, email, "Read-only viewer");
@@ -82,5 +80,10 @@ test.fixme("the invitation form asks for the API's 10-character minimum", async 
   await deleteMailTo(email);
   await page.context().clearCookies();
   await page.goto(new URL(link).pathname);
-  await expect(page.getByPlaceholder("At least 10 characters")).toBeVisible();
+  const password = page.getByPlaceholder("At least 10 characters");
+  await expect(password).toBeVisible();
+  await page.getByLabel("Full name").fill("Invited Person");
+  await password.fill("Abcdefg12"); // 9 characters: refused by the form, before any request
+  await page.getByRole("button", { name: /^Accept and join/ }).click();
+  await expect(page.getByText("Use at least 10 characters with letters and numbers.")).toBeVisible();
 });

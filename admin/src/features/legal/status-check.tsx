@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 
 type Health = "checking" | "ok" | "problem" | "unreachable";
 
-/** The health check lives at the API root (`/health/ready`), not under `/api/v1`. */
-const apiOrigin = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1").replace(/\/api\/v1\/?$/, "");
+/** The health check is served under the API prefix (`<api base>/health/ready`, i.e. `/api/v1/health/ready`), same base as every other call. */
+const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1").replace(/\/+$/, "");
 const TIMEOUT_MS = 5000;
 
 const DOT: Record<Health, string> = {
@@ -23,7 +23,7 @@ async function probe(): Promise<Exclude<Health, "checking">> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(`${apiOrigin}/health/ready`, { cache: "no-store", signal: controller.signal });
+    const res = await fetch(`${apiBase}/health/ready`, { cache: "no-store", signal: controller.signal });
     return res.status === 200 ? "ok" : "problem";
   } catch {
     return "unreachable";

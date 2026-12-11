@@ -47,7 +47,7 @@
     "email": "E-mail",
     "name": "Nom complet",
     "password": "Mot de passe",
-    "passwordPlaceholder": "8 caractères minimum",
+    "passwordPlaceholder": "10 caractères minimum",
     "accept": "Accepter et rejoindre {company}",
     "joining": "Connexion…",
     "legal": "En acceptant, vous acceptez les",
@@ -58,7 +58,7 @@
     "hide": "Masquer",
     "errors": {
       "name": "Saisissez votre nom complet.",
-      "password": "Au moins 8 caractères avec lettres et chiffres."
+      "password": "Au moins 10 caractères avec lettres et chiffres."
     },
     "strength": {
       "0": "",

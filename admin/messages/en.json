@@ -47,7 +47,7 @@
     "email": "Email",
     "name": "Full name",
     "password": "Password",
-    "passwordPlaceholder": "At least 8 characters",
+    "passwordPlaceholder": "At least 10 characters",
     "accept": "Accept and join {company}",
     "joining": "Joining…",
     "legal": "By accepting, you agree to the",
@@ -58,7 +58,7 @@
     "hide": "Hide password",
     "errors": {
       "name": "Enter your full name.",
-      "password": "Use at least 8 characters with letters and numbers."
+      "password": "Use at least 10 characters with letters and numbers."
     },
     "strength": {
       "0": "",

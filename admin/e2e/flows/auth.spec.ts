@@ -38,9 +38,7 @@ test.describe("sign in and out", () => {
     await expect(page.getByText("Enter your password.")).toBeVisible();
   });
 
-  // App bug: POST /auth/select-company revokes the session's refresh family and returns the new tokens only in the
-  // body (no Set-Cookie), so the next full page load fails /auth/refresh (401) and signs the user out.
-  test.fixme("choosing a workspace keeps the session across a page reload", async ({ page }) => {
+  test("choosing a workspace keeps the session across a page reload", async ({ page }) => {
     await signIn(page);
     await page.getByRole("button", { name: new RegExp(COMPANY) }).click();
     await page.waitForURL("**/dashboard");
@@ -65,9 +63,7 @@ test.describe("public pages", () => {
     await expect(page.getByText(/Checked at/)).toBeVisible();
   });
 
-  // App bug: features/legal/status-check.tsx probes `<origin>/health/ready`, but the API serves it at
-  // `/api/v1/health/ready`; the root path is a 404, so the page always says "Having problems".
-  test.fixme("the status page says all systems work when the API is ready", async ({ page }) => {
+  test("the status page says all systems work when the API is ready", async ({ page }) => {
     await page.goto("/status");
     await expect(page.getByRole("status")).toHaveText("All systems working");
   });

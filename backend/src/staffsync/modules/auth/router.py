@@ -118,9 +118,10 @@ async def otp_verify(request: Request, body: OtpVerifyIn, session: PublicSession
 
 
 @router.post("/auth/select-company")
-async def select_company(request: Request, body: SelectCompanyIn, ctx: CtxNoCompany):
+async def select_company(request: Request, body: SelectCompanyIn, response: Response, ctx: CtxNoCompany):
     ip, ua = _meta(request)
     pair, profile = await service.select_company(ctx.session, ctx, body.company_id, ip=ip, ua=ua)
+    _set_web_cookies(response, pair)  # the old family is revoked: the browser must hold the new refresh token
     return {"tokens": pair, "user": profile}
 
 
