@@ -72,7 +72,8 @@
           "photosPermission": "StaffSync accesses your photos only to attach a document to a leave or correction request."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true,
