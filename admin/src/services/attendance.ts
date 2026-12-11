@@ -6,6 +6,7 @@ import { formatDuration, parseTime } from "@/lib/time";
 import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
 import { fetchAllAlerts } from "@/services/alerts";
 import { employeeNoOf } from "@/services/org";
+import { useAuth } from "@/store/auth";
 import { useData } from "@/store/data";
 import { useEmployees } from "@/store/employees";
 import { useLiveFeed } from "@/store/live-feed";
@@ -132,6 +133,8 @@ export function onFlagged(fn: (n: FlagNotice) => void): () => void {
 }
 
 let loading: Promise<void> | null = null;
+/** Staleness of the read behind today's board: true once the company or session it was read for has changed. */
+let todayStale: (() => boolean) | null = null;
 /** Whether the read in flight was started before a company switch or sign-out; a new call then starts its own. */
 let loadingStale: () => boolean = () => true;
 
@@ -150,6 +153,7 @@ export function loadToday(): Promise<void> {
       const today = sites.flatMap((s) => s.rows.map((r) => toRecord(r, s.site_id, zoneOfSite(s.site_id))));
       const changed = today.filter((r) => before.has(r.id) && before.get(r.id) !== `${r.in}|${r.out}|${r.status}`).map((r) => r.id);
       useData.setState({ today });
+      todayStale = stale;
       useLiveFeed.setState({ loadedAt: Date.now() });
       if (prior.length)
         for (const r of today)
@@ -271,10 +275,13 @@ function applyHistory(): void {
 
 // The org (site zones) and the company settings load after the first history read: re-read it in the right zones.
 const zoneKey = (sites: { id: string; timezone: string }[]) => sites.map((s) => `${s.id}=${s.timezone}`).join(";");
-// Today's board is re-read too: its clock times and dates were taken in the fallback zone.
+// Today's board is re-read too, on its own gate (it usually loads before the org, and before any history): its clock
+// times and dates were taken in the fallback zone. Nothing happens once signed out: `signOut` clears `me` first, then
+// bumps the generation, then clears the stores, so either check stops a late call.
 const zonesChanged = () => {
+  if (!useAuth.getState().me) return;
   applyHistory(); // drops a read from before a sign-out or company switch
-  if (lastHistory && useData.getState().today.length) loadToday().catch(() => undefined); // a failure here is retried by the next poll or push
+  if (todayStale && !todayStale() && useData.getState().today.length) loadToday().catch(() => undefined); // a failure here is retried by the next poll or push
 };
 useSites.subscribe((s, prev) => s.sites !== prev.sites && zoneKey(s.sites) !== zoneKey(prev.sites) && zonesChanged());
 useSettings.subscribe((s, prev) => s.values.tz !== prev.values.tz && zonesChanged());

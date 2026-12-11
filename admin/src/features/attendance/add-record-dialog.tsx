@@ -12,7 +12,9 @@ import { createRecord, instantOn } from "@/services/attendance";
 import { useOrg } from "@/lib/org";
 import { addDaysIso, labelOfIso } from "@/lib/dates";
 import { formatTime, parseTime, wrapDelta } from "@/lib/time";
-import { useSiteToday, zoneOfSite } from "@/lib/use-site-today";
+import { useSiteToday } from "@/lib/use-site-today";
+import { useSettings } from "@/store/settings";
+import { useSites } from "@/store/sites";
 import { cn } from "@/lib/utils";
 import { useData } from "@/store/data";
 import type { AttendanceRecord, RecordStatus } from "@/types/domain";
@@ -44,6 +46,9 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
   const t = useTranslations("Attendance.add");
   const locale = useLocale();
   const { todayOf, today: screenToday } = useSiteToday(siteIds);
+  // Zones for the overlap check, read reactively so it recomputes once the sites and company settings load.
+  const sites = useSites((s) => s.sites);
+  const companyTz = useSettings((s) => s.values.tz);
   const tStatus = useTranslations("Status");
   const tJobs = useTranslations("Data.jobs");
   const tKinds = useTranslations("Drawer.kinds");
@@ -87,7 +92,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
     const person = base.emp || base.id;
     /** [start, end) in ms of a span starting `from` on `day` at a site; an end not after the start runs into the next day. */
     const span = (day: string, from: string, to: string, siteId: string): [number, number] => {
-      const tz = zoneOfSite(siteId);
+      const tz = sites.find((s) => s.id === siteId)?.timezone || companyTz || "UTC";
       const start = Date.parse(instantOn(day, from, tz));
       const end = Date.parse(instantOn(parseTime(to) <= parseTime(from) ? addDaysIso(day, 1) : day, to, tz));
       return [start, end];
@@ -103,7 +108,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
           return ns < re && rs < ne;
         }) ?? null
     );
-  }, [base, date, recordSite, timeIn, timeOut, noTimes, today, history]);
+  }, [base, date, recordSite, timeIn, timeOut, noTimes, today, history, sites, companyTz]);
 
   const sched = base?.sched ?? "08:00–17:00";
   const [ss, se] = sched.split("–");
