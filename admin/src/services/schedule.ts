@@ -5,6 +5,7 @@ import { employeeNameByUuid, employeeUuidByName } from "@/services/org";
 import { usePublishConflicts, type PublishConflict } from "@/store/publish-conflicts";
 import { staleCheck } from "@/store/load-errors";
 import { scheduleRemote, useSchedule } from "@/store/schedule";
+import { useSyncError } from "@/store/sync-error";
 import { useSites } from "@/store/sites";
 import { indexOfIso, isoOf, weekdayOf, type OpenIntervention, type Shift } from "@/features/schedules/model";
 
@@ -207,14 +208,41 @@ export async function copyWeek(fromDay: number, toDay: number, siteId?: string):
   return out.copied;
 }
 
+/** Planner writes sent from the store that the server has not answered yet. */
+let inFlight = 0;
+
+/**
+ * Send one planner write, then reload the planner once no write is left waiting. A reload replaces every row, so one
+ * that ran while another write was out would drop that write's optimistic rows. The reload also runs after a failure
+ * (nothing else is pending then): a write that failed half-way, with some rows saved, then shows what the server kept,
+ * and the store's rollback stands aside for rows the reload replaced. A failed reload after a failed write stays quiet,
+ * since the write's own error is the one to show.
+ */
+async function plannerWrite<T>(send: () => Promise<T>): Promise<T> {
+  inFlight++;
+  let ok = false;
+  try {
+    const out = await send();
+    ok = true;
+    return out;
+  } finally {
+    inFlight--;
+    if (inFlight === 0) {
+      await loadSchedule().catch((e: unknown) => {
+        if (ok) useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t refresh the schedule");
+      });
+    }
+  }
+}
+
 export function installScheduleRemote(): void {
   scheduleRemote.current = {
-    async createShifts(rows, publish) {
-      const ids: string[] = [];
-      for (const row of rows) ids.push((await api.post<{ id: string }>("/schedules", oneOffBody(row))).id);
-      if (publish && ids.length) await publishSchedules(ids, true, false);
-      await loadSchedule();
-    },
+    createShifts: (rows, publish) =>
+      plannerWrite(async () => {
+        const ids: string[] = [];
+        for (const row of rows) ids.push((await api.post<{ id: string }>("/schedules", oneOffBody(row))).id);
+        if (publish && ids.length) await publishSchedules(ids, true, false);
+      }),
 
     async updateShift(id, patch, current) {
       const m = meta.get(id);
@@ -224,39 +252,37 @@ export function installScheduleRemote(): void {
       const tz = zoneOf(next.site);
       const startsAt = instantOn(isoOf(next.d), hhmm(next.s), tz);
       const endsAt = m.overnight ? new Date(Date.parse(startsAt) + m.durationMs).toISOString() : instantOn(isoOf(next.d), hhmm(next.e), tz);
-      await api.patch(`/shifts/${id}`, {
+      const body = {
         starts_at: startsAt,
         ends_at: endsAt,
         employee_id: next.emp !== current.emp ? need(next.emp) : undefined,
         site_id: next.site !== current.site ? next.site : undefined,
         notify: !m.draft,
-      });
-      await loadSchedule();
+      };
+      await plannerWrite(() => api.patch(`/shifts/${id}`, body));
     },
 
     async removeShift(id) {
       if (!meta.has(id)) return;
-      await api.delete(`/shifts/${id}`, { data: { reason: "Removed from the planner" } });
-      await loadSchedule();
+      await plannerWrite(() => api.delete(`/shifts/${id}`, { data: { reason: "Removed from the planner" } }));
     },
 
-    async scheduleIntervention(interventionId, shift) {
-      await api.patch(`/schedules/${interventionId}`, {
-        site_id: shift.site,
-        valid_from: isoOf(shift.d),
-        start_time: hhmm(shift.s),
-        end_time: hhmm(shift.e),
-        employee_ids: shift.emp ? [need(shift.emp)] : [],
-      });
-      await loadSchedule();
-    },
+    scheduleIntervention: (interventionId, shift) =>
+      plannerWrite(async () => {
+        await api.patch(`/schedules/${interventionId}`, {
+          site_id: shift.site,
+          valid_from: isoOf(shift.d),
+          start_time: hhmm(shift.s),
+          end_time: hhmm(shift.e),
+          employee_ids: shift.emp ? [need(shift.emp)] : [],
+        });
+      }),
 
-    async publish(notify) {
-      const ids = [...new Set([...meta.values()].filter((m) => m.draft).map((m) => m.scheduleId))];
-      const published = ids.length > 0 && (await publishSchedules(ids, notify, false));
-      await loadSchedule();
-      return published;
-    },
+    publish: (notify) =>
+      plannerWrite(async () => {
+        const ids = [...new Set([...meta.values()].filter((m) => m.draft).map((m) => m.scheduleId))];
+        return ids.length > 0 && (await publishSchedules(ids, notify, false));
+      }),
 
     reload: loadSchedule,
   };

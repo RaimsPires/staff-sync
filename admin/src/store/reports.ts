@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { useSyncError } from "@/store/sync-error";
+import { background, rowEdits, type Pending } from "@/store/optimistic";
 import type { ReportConfig, ReportSchedule, SavedReport } from "@/types/reports";
 
 /** Persistence behind the store, installed once the user is signed in (see `services/reports`). */
@@ -11,13 +11,10 @@ export interface ReportsRemote {
 }
 export const reportsRemote: { current: ReportsRemote | null } = { current: null };
 
-function sync(send: (r: ReportsRemote) => Promise<unknown>) {
+/** Run a server change in the background; when it fails, say why and undo only `edit` (see `store/optimistic`). */
+function sync(send: (r: ReportsRemote) => Promise<unknown>, edit: Pending) {
   const remote = reportsRemote.current;
-  if (!remote) return;
-  send(remote).catch((e: unknown) => {
-    useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t save the change");
-    void remote.reload();
-  });
+  background(remote ? send(remote) : undefined, edit);
 }
 
 interface ReportsState {
@@ -40,16 +37,22 @@ export const useReports = create<ReportsState>((set, get) => ({
   },
   update: (id, cfg, name) => {
     const current = get().saved.find((r) => r.id === id);
+    const mark = savedEdits.mark([id]);
     set((s) => ({ saved: s.saved.map((r) => (r.id === id ? { ...r, ...cfg, name } : r)) }));
-    sync((r) => r.update(id, cfg, name, current?.schedule ?? null));
+    sync((r) => r.update(id, cfg, name, current?.schedule ?? null), mark());
   },
   setSchedule: (id, schedule, delivery) => {
     const current = get().saved.find((r) => r.id === id);
+    const mark = savedEdits.mark([id]);
     set((s) => ({ saved: s.saved.map((r) => (r.id === id ? { ...r, schedule, delivery } : r)) }));
-    if (current) sync((r) => r.update(id, current, current.name, schedule));
+    if (current) sync((r) => r.update(id, current, current.name, schedule), mark());
+    else mark().settle(true);
   },
   remove: (id) => {
+    const mark = savedEdits.mark([id]);
     set((s) => ({ saved: s.saved.filter((r) => r.id !== id) }));
-    sync((r) => r.remove(id));
+    sync((r) => r.remove(id), mark());
   },
 }));
+
+const savedEdits = rowEdits(() => useReports.getState().saved, (saved) => useReports.setState({ saved }));

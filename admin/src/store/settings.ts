@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { DEFAULT_SETTINGS } from "@/data/settings";
-import { useSyncError } from "@/store/sync-error";
+import { background, fieldEdits, NOTHING, rowEdits, type Pending } from "@/store/optimistic";
 import type { ApiKey, LeaveTypeDef, SettingsValues, Webhook } from "@/types/settings";
 
 const random = (len: number) => Array.from({ length: len }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]).join("");
@@ -19,14 +19,10 @@ export interface SettingsRemote {
 }
 export const settingsRemote: { current: SettingsRemote | null } = { current: null };
 
-/** Run a server change in the background; when it fails, say why and reload the real settings. */
-function sync(send: (r: SettingsRemote) => Promise<unknown>) {
+/** Run a server change in the background; when it fails, say why and undo only `edit` (see `store/optimistic`). */
+function sync(send: (r: SettingsRemote) => Promise<unknown>, edit: Pending = NOTHING) {
   const remote = settingsRemote.current;
-  if (!remote) return;
-  send(remote).catch((e: unknown) => {
-    useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t save the change");
-    void remote.reload();
-  });
+  background(remote ? send(remote) : undefined, edit);
 }
 
 interface SettingsState {
@@ -53,8 +49,9 @@ export const useSettings = create<SettingsState>((set, get) => ({
   keys: [],
   hooks: [],
   patch: (p) => {
+    const mark = valueEdits.mark(Object.keys(p));
     set((s) => ({ values: { ...s.values, ...p } }));
-    sync((r) => r.patch(p));
+    sync((r) => r.patch(p), mark());
   },
   saveLeaveType: ({ id, ...rest }) => {
     if (settingsRemote.current) return sync((r) => r.saveLeaveType({ id, ...rest })); // the list refreshes from the server afterwards
@@ -63,8 +60,9 @@ export const useSettings = create<SettingsState>((set, get) => ({
     }));
   },
   deleteLeaveType: (id) => {
+    const mark = leaveTypeEdits.mark([id]);
     set((s) => ({ leaveTypes: s.leaveTypes.filter((x) => x.id !== id) }));
-    sync((r) => r.deleteLeaveType(id));
+    sync((r) => r.deleteLeaveType(id), mark());
   },
   createKey: async (name) => {
     const remote = settingsRemote.current;
@@ -74,8 +72,9 @@ export const useSettings = create<SettingsState>((set, get) => ({
     return secret;
   },
   revokeKey: (id) => {
+    const mark = keyEdits.mark([id]);
     set((s) => ({ keys: s.keys.filter((k) => k.id !== id) }));
-    sync((r) => r.revokeKey(id));
+    sync((r) => r.revokeKey(id), mark());
   },
   addHook: async (url, events) => {
     const remote = settingsRemote.current;
@@ -85,11 +84,18 @@ export const useSettings = create<SettingsState>((set, get) => ({
   },
   toggleHook: (id) => {
     const on = !get().hooks.find((h) => h.id === id)?.on;
+    const mark = hookEdits.mark([id]);
     set((s) => ({ hooks: s.hooks.map((h) => (h.id === id ? { ...h, on } : h)) }));
-    sync((r) => r.toggleHook(id, on));
+    sync((r) => r.toggleHook(id, on), mark());
   },
   deleteHook: (id) => {
+    const mark = hookEdits.mark([id]);
     set((s) => ({ hooks: s.hooks.filter((h) => h.id !== id) }));
-    sync((r) => r.deleteHook(id));
+    sync((r) => r.deleteHook(id), mark());
   },
 }));
+
+const valueEdits = fieldEdits(() => useSettings.getState().values, (values) => useSettings.setState({ values }));
+const leaveTypeEdits = rowEdits(() => useSettings.getState().leaveTypes, (leaveTypes) => useSettings.setState({ leaveTypes }));
+const keyEdits = rowEdits(() => useSettings.getState().keys, (keys) => useSettings.setState({ keys }));
+const hookEdits = rowEdits(() => useSettings.getState().hooks, (hooks) => useSettings.setState({ hooks }));

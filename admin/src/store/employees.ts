@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { useSyncError } from "@/store/sync-error";
+import { background, rowEdits } from "@/store/optimistic";
 import type { Employee, EmployeeDraft, EmployeeStatus } from "@/types/employee";
 
 /** Persistence behind the store; see `SitesRemote`. */
@@ -57,11 +57,11 @@ export const useEmployees = create<EmployeesState>((set, get) => ({
   },
   addMany: (list) => set((s) => ({ employees: [...s.employees, ...list] })),
   setStatus: (id, status) => {
+    const mark = employeeEdits.mark([id]);
     set((s) => ({ employees: s.employees.map((e) => (e.id === id ? { ...e, status } : e)) }));
-    const remote = employeesRemote.current;
-    remote?.setStatus(id, status).catch((e: unknown) => {
-      useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t save the change");
-      void remote.reload();
-    });
+    // When the server refuses, say why and put back only this person's previous status (see `store/optimistic`).
+    background(employeesRemote.current?.setStatus(id, status), mark());
   },
 }));
+
+const employeeEdits = rowEdits(() => useEmployees.getState().employees, (employees) => useEmployees.setState({ employees }));

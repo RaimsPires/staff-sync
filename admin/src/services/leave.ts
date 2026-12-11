@@ -178,7 +178,17 @@ export function installLeaveRemote(): void {
         if (out.failed.length) throw new Error(`${out.failed.length} request(s) could not be ${decision === "approve" ? "approved" : "rejected"}`);
         return;
       }
-      for (const id of ids) await api.post(`/leave/requests/${id}/${PATH[decision]}`, { comment: comment || null });
+      let saved = 0;
+      try {
+        for (const id of ids) {
+          await api.post(`/leave/requests/${id}/${PATH[decision]}`, { comment: comment || null });
+          saved++;
+        }
+      } catch (e) {
+        // Some were decided before one failed: show what the server kept (the store's rollback stands aside for reloaded rows).
+        if (saved) await loadLeave().catch(() => undefined);
+        throw e;
+      }
       await loadLeave();
     },
     reload: loadLeave,

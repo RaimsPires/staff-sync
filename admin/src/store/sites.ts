@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { useSyncError } from "@/store/sync-error";
+import { background, rowEdits, together, type Pending } from "@/store/optimistic";
 import type { ManagedBranch, ManagedSite } from "@/types/site";
 
 type SiteInput = Omit<ManagedSite, "id"> & { id?: string };
@@ -12,7 +12,7 @@ export interface SitesRemote {
   saveBranch: (branch: ManagedBranch, isNew: boolean) => Promise<ManagedBranch>;
   retireBranch: (id: string, mode: "archive" | "delete", moveTo?: string) => Promise<void>;
   restoreBranch: (id: string) => Promise<void>;
-  /** Re-read everything from the API (used to roll back a failed save). */
+  /** Re-read everything from the API. */
   reload: () => Promise<void>;
 }
 export const sitesRemote: { current: SitesRemote | null } = { current: null };
@@ -33,14 +33,10 @@ interface SitesState {
   restoreBranch: (id: string) => void;
 }
 
-/** Apply an optimistic change, send it, and roll back by reloading when the server refuses. */
-function optimistic(send: ((r: SitesRemote) => Promise<unknown>) | null) {
+/** Send an optimistic change; when the server refuses, say why and undo only `edit` (see `store/optimistic`). */
+function optimistic(send: ((r: SitesRemote) => Promise<unknown>) | null, edit: Pending) {
   const remote = sitesRemote.current;
-  if (!remote || !send) return;
-  send(remote).catch((e: unknown) => {
-    useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t save the change");
-    void remote.reload();
-  });
+  background(remote && send ? send(remote) : undefined, edit);
 }
 
 export const useSites = create<SitesState>((set, get) => ({
@@ -56,13 +52,15 @@ export const useSites = create<SitesState>((set, get) => ({
     }
     const id = input.id ?? `n${Date.now()}`;
     const site: ManagedSite = { ...input, id };
+    const mark = siteEdits.mark([id]);
     set((s) => ({ sites: s.sites.some((x) => x.id === id) ? s.sites.map((x) => (x.id === id ? site : x)) : [...s.sites, site] }));
-    optimistic(remote && ((r) => r.updateSite(id, site)));
+    optimistic(remote && ((r) => r.updateSite(id, site)), mark());
     return id;
   },
   patchSite: (id, patch) => {
+    const mark = siteEdits.mark([id]);
     set((s) => ({ sites: s.sites.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
-    optimistic((r) => r.updateSite(id, patch));
+    optimistic((r) => r.updateSite(id, patch), mark());
   },
   saveBranch: async (branch) => {
     const remote = sitesRemote.current;
@@ -72,16 +70,22 @@ export const useSites = create<SitesState>((set, get) => ({
     return saved.id;
   },
   retireBranch: (id, mode, moveTo) => {
+    const moved = moveTo ? get().sites.filter((x) => x.branchId === id).map((x) => x.id) : [];
+    const marks = [siteEdits.mark(moved), branchEdits.mark([id])];
     set((s) => ({
       sites: moveTo ? s.sites.map((x) => (x.branchId === id ? { ...x, branchId: moveTo } : x)) : s.sites,
       branches: mode === "delete" ? s.branches.filter((b) => b.id !== id) : s.branches.map((b) => (b.id === id ? { ...b, archived: true } : b)),
     }));
-    optimistic((r) => r.retireBranch(id, mode, moveTo));
+    optimistic((r) => r.retireBranch(id, mode, moveTo), together(...marks));
   },
   restoreBranch: (id) => {
+    const mark = branchEdits.mark([id]);
     set((s) => ({ branches: s.branches.map((b) => (b.id === id ? { ...b, archived: false } : b)) }));
-    optimistic((r) => r.restoreBranch(id));
+    optimistic((r) => r.restoreBranch(id), mark());
   },
 }));
+
+const siteEdits = rowEdits(() => useSites.getState().sites, (sites) => useSites.setState({ sites }));
+const branchEdits = rowEdits(() => useSites.getState().branches, (branches) => useSites.setState({ branches }));
 
 export const siteRate = (s: ManagedSite): number => (s.active && s.expected ? Math.round((s.present / s.expected) * 100) : 0);
