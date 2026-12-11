@@ -2952,7 +2952,8 @@
       "revoked": "Accès révoqué pour {name}",
       "roleUpdated": "Rôle mis à jour",
       "roleCreated": "Rôle créé",
-      "failed": "Enregistrement impossible. Réessayez."
+      "failed": "Enregistrement impossible. Réessayez.",
+      "managesSites": "{message} (sites : {sites})"
     },
     "defaultRoles": {
       "admin": {

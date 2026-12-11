@@ -11,7 +11,7 @@ import type { ScopeKind } from "@/types/auth";
 import { cn } from "@/lib/utils";
 import { activeAdmins, isOwnerRole, useUsers } from "@/store/users";
 import type { DashboardUser } from "@/types/users";
-import { useRoleText, useScopeOptions } from "./model";
+import { useRoleText, useScopeOptions, useUserError } from "./model";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -37,6 +37,7 @@ function InviteForm({ target, onClose }: { target: NonNullable<InviteTarget>; on
   const t = useTranslations("Users.invite");
   const tScope = useTranslations("Users.scopeKinds");
   const toast = useToast();
+  const userError = useUserError();
   const roleText = useRoleText();
   const scopeOptions = useScopeOptions();
   const { users, roles, invite, assign } = useUsers();
@@ -75,7 +76,7 @@ function InviteForm({ target, onClose }: { target: NonNullable<InviteTarget>; on
         toast(t("toasts.changed", { name: target.user.name, role: roleText.name(role) }));
       }
     } catch (e) {
-      return toast(e instanceof Error ? e.message : t("toasts.failed"), "bad");
+      return toast(userError(e), "bad");
     }
     onClose();
   };

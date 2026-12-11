@@ -26,7 +26,11 @@ interface UsersState {
   /** Resolves once the server accepted the change (rejects with its message). */
   invite: (email: string, roleId: string, scope: DashboardUser["scope"]) => Promise<void>;
   assign: (id: string, roleId: string, scope: DashboardUser["scope"]) => Promise<void>;
-  setStatus: (id: string, status: DashboardUser["status"]) => void;
+  /**
+   * Revoke or restore access. The row changes at once; the promise resolves once the server accepted the change and
+   * rejects with its message (the row is put back first), so the caller confirms only what the server kept.
+   */
+  setStatus: (id: string, status: DashboardUser["status"]) => Promise<void>;
   /** Send the invitation link again; rejects with the server's message. */
   resend: (id: string) => Promise<void>;
   saveRole: (draft: RoleDraft) => Promise<void>;
@@ -49,10 +53,17 @@ export const useUsers = create<UsersState>((set) => ({
     if (remote) return remote.assign(id, roleId, scope);
     set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, roleId, scope } : u)) }));
   },
-  setStatus: (id, status) => {
+  setStatus: async (id, status) => {
     const mark = userEdits.mark([id]);
     set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, status, lastActive: status === "active" ? null : u.lastActive } : u)) }));
-    sync((r) => r.setStatus(id, status), mark());
+    const edit = mark();
+    try {
+      await usersRemote.current?.setStatus(id, status);
+    } catch (e) {
+      edit.settle(false); // undoes only this change; the caller shows why
+      throw e;
+    }
+    edit.settle(true);
   },
   resend: async (id) => {
     await usersRemote.current?.resend(id);

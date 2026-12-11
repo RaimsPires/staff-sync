@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useSettings } from "@/store/settings";
 import { activeAdmins, useUsers } from "@/store/users";
 import type { DashboardUser, UserStatus } from "@/types/users";
-import { roleTone, useRoleText, useScopeText } from "./model";
+import { roleTone, useRoleText, useScopeText, useUserError } from "./model";
 
 const STATUS_TONE: Record<UserStatus, string> = {
   active: "bg-ok-bg text-ok", invited: "bg-info-bg text-info", revoked: "bg-neutral-bg text-neutral",
@@ -34,6 +34,7 @@ export function UsersTable({ roleFilter, onRoleFilter, onChangeRole, onRevoke, l
   const tStatus = useTranslations("Users.status");
   const format = useFormatter();
   const toast = useToast();
+  const userError = useUserError();
   const roleText = useRoleText();
   const scopeText = useScopeText();
   const { users, roles, setStatus, resend } = useUsers();
@@ -87,7 +88,7 @@ export function UsersTable({ roleFilter, onRoleFilter, onChangeRole, onRevoke, l
             const actions: { label: string; tone?: string; run: () => void }[] = [];
             if (u.status !== "revoked") actions.push({ label: t("actions.changeRole"), run: () => onChangeRole(u) });
             if (u.status === "invited") actions.push({ label: t("actions.resend"), run: () => { resend(u.id).then(() => toast(t("toasts.resent", { email: u.email }))).catch((e: unknown) => toast(e instanceof Error ? e.message : String(e))); } });
-            if (u.status === "revoked") actions.push({ label: t("actions.restore"), tone: "text-ok", run: () => { setStatus(u.id, "active"); toast(t("toasts.restored", { name: u.name })); } });
+            if (u.status === "revoked") actions.push({ label: t("actions.restore"), tone: "text-ok", run: () => { setStatus(u.id, "active").then(() => toast(t("toasts.restored", { name: u.name })), (e: unknown) => toast(userError(e), "bad")); } });
             else if (u.me) actions.push({ label: t("actions.cantRevokeSelf"), tone: "text-text-3", run: () => {} });
             else actions.push({ label: t("actions.revoke"), tone: "text-bad", run: () => (lastAdmin ? toast(t("toasts.keepAdmin"), "bad") : onRevoke(u)) });
             return (

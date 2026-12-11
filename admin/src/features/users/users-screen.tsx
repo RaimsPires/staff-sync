@@ -12,12 +12,14 @@ import { activeAdmins, useUsers } from "@/store/users";
 import type { DashboardUser } from "@/types/users";
 import { InviteDialog, type InviteTarget } from "./invite-dialog";
 import { RolesGrid } from "./roles-grid";
+import { useUserError } from "./model";
 import { UsersTable } from "./users-table";
 
 export function UsersScreen({ initialTab = "users" }: { initialTab?: "users" | "roles" }) {
   const router = useRouter();
   const t = useTranslations("Users");
   const toast = useToast();
+  const userError = useUserError();
   const { users, roles, setStatus } = useUsers();
   const [tab, setTab] = useState<"users" | "roles">(initialTab);
   const [roleFilter, setRoleFilter] = useState("all");
@@ -58,7 +60,13 @@ export function UsersScreen({ initialTab = "users" }: { initialTab?: "users" | "
         okLabel={t("revoke.confirm")}
         danger
         onCancel={() => setRevoking(null)}
-        onOk={() => { if (revoking && !locked) { setStatus(revoking.id, "revoked"); toast(t("toasts.revoked", { name: revoking.name })); } setRevoking(null); }}
+        onOk={() => {
+          if (revoking && !locked) {
+            const { id, name } = revoking;
+            setStatus(id, "revoked").then(() => toast(t("toasts.revoked", { name })), (e: unknown) => toast(userError(e), "bad"));
+          }
+          setRevoking(null);
+        }}
       />
     </div>
   );

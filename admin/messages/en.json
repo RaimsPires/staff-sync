@@ -2952,7 +2952,8 @@
       "revoked": "Access revoked for {name}",
       "roleUpdated": "Role updated",
       "roleCreated": "Role created",
-      "failed": "Couldn’t save. Try again."
+      "failed": "Couldn’t save. Try again.",
+      "managesSites": "{message} (sites: {sites})"
     },
     "defaultRoles": {
       "admin": {

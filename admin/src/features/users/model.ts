@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { ApiError } from "@/lib/api";
 import { useOrg } from "@/lib/org";
 import type { AccessRole, DashboardUser } from "@/types/users";
 
@@ -54,5 +55,20 @@ export function useScopeOptions() {
     branches: org.branches.map((b) => ({ id: b.id, name: b.name })),
     branchName: (id: string) => org.branchById(id)?.name ?? id,
     siteName: (id: string) => org.siteById(id).name,
+  };
+}
+
+/**
+ * The message to show for a failed user change: the server's own (already in the page's language), and when it
+ * refused because the person still manages sites (`MANAGES_SITES`), the names of those sites.
+ */
+export function useUserError() {
+  const t = useTranslations("Users.toasts");
+  return (e: unknown): string => {
+    if (!(e instanceof Error)) return t("failed");
+    const sites = e instanceof ApiError && e.code === "MANAGES_SITES" ? (e.extra.details as { sites?: { name?: unknown }[] } | undefined)?.sites : undefined;
+    const names = Array.isArray(sites) ? sites.map((x) => x?.name).filter((n): n is string => typeof n === "string" && n !== "") : [];
+    const message = e.message || t("failed");
+    return names.length ? t("managesSites", { message, sites: names.join(", ") }) : message;
   };
 }
