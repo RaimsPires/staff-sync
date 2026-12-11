@@ -320,7 +320,13 @@ const need = (id: number): RowRef => {
 };
 const zoneOf = zoneOfSite;
 const dateOf = (ref: RowRef) => ref.date ?? todayIso(zoneOf(ref.siteId));
-const refresh = () => Promise.all([loadToday(), loadHistory()]).then(() => undefined);
+/** Plain re-read of today and history: rejects on failure. Used as the conflict retry, which must see a failed reload. */
+const reload = () => Promise.all([loadToday(), loadHistory()]).then(() => undefined);
+/**
+ * Re-read after a write the server accepted. Never throws: a failed reload shows in the load-error banner, so the
+ * write resolves as done instead of reporting an error that invites a duplicate retry.
+ */
+const refresh = () => Promise.all([track("today", loadToday), track("history", loadHistory)]).then(() => undefined);
 
 /** Change a record's times or status. Rows with no record yet (not arrived) get one created. */
 export async function editRecord(id: number, edit: { in?: string; out?: string; status?: RecordStatus; reason: string }): Promise<void> {
@@ -331,7 +337,7 @@ export async function editRecord(id: number, edit: { in?: string; out?: string; 
   const status = edit.status ? STATUS_OUT[edit.status] : undefined;
   if (ref.recordId) {
     const recordId = ref.recordId;
-    await reloadOnConflict(() => api.patch(`/attendance/${recordId}`, { check_in_at: at(edit.in), check_out_at: at(edit.out), status, reason: edit.reason }, ifMatch("attendance", recordId)), refresh);
+    await reloadOnConflict(() => api.patch(`/attendance/${recordId}`, { check_in_at: at(edit.in), check_out_at: at(edit.out), status, reason: edit.reason }, ifMatch("attendance", recordId)), reload);
   } else {
     if (!edit.in) throw new Error("A check-in time is required");
     await api.post("/attendance", { employee_id: ref.employeeId, site_id: ref.siteId, check_in_at: at(edit.in), check_out_at: at(edit.out), status, reason: edit.reason });
