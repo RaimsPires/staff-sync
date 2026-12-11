@@ -32,6 +32,9 @@ EMPLOYEES = [
     ("Grace Tabi", "E-004", "+237670000004", "b"),
 ]
 MANAGER = ("Karim Mbarga", "M-001", "+2250511223344", "a")
+# Joseph has an e-mail address, so his sign-in codes go by e-mail (to Mailpit locally) and e2e tests can read them there.
+# example.com never receives mail, so nothing reaches a real inbox if SMTP points elsewhere.
+EMAILS = {"E-002": "joseph.ewane@example.com"}
 
 
 def last_code(mailbox: list) -> str:
@@ -71,7 +74,7 @@ async def main() -> None:
 
         employees: dict[str, dict] = {}
         for name, no, phone, site in [*EMPLOYEES, MANAGER]:
-            employees[no] = await post("/employees", {"full_name": name, "employee_no": no, "phone": phone, "branch_id": branch["id"], "site_ids": [sites[site]], "has_smartphone": True, "send_invite": False})
+            employees[no] = await post("/employees", {"full_name": name, "employee_no": no, "phone": phone, "email": EMAILS.get(no), "branch_id": branch["id"], "site_ids": [sites[site]], "has_smartphone": True, "send_invite": False})
 
         # Give every demo employee the fixed password, through the same two calls the phone makes: the first code
         # sign-in, then "create your password" (no device is registered here, the phone does that).
@@ -100,7 +103,7 @@ async def main() -> None:
     print(f"  Admin (web)    {OWNER_EMAIL} / {OWNER_PASSWORD}")
     print(f"  Employees (mobile: phone + password {EMPLOYEE_PASSWORD}, then the 6-digit code from the API log):")
     for name, no, phone, site in [*EMPLOYEES, MANAGER]:
-        print(f"    {name:<14} {phone}  {'(site manager)' if no == MANAGER[1] else ''}")
+        print(f"    {name:<14} {phone}  {'(site manager)' if no == MANAGER[1] else ''}{f'(codes by e-mail to {EMAILS[no]}, see Mailpit)' if no in EMAILS else ''}")
     print("  Sites: Bonanjo Tower (9.7679, 4.0511), Akwa Warehouse (9.7043, 4.0483), 150 m circles")
 
 

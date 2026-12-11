@@ -23,5 +23,14 @@ services:
     ports:
       - "127.0.0.1:6380:6379"
 
+  # Catches every e-mail the API sends (SMTP_HOST=localhost, SMTP_PORT=1025 in .env). Read them at http://localhost:8025;
+  # tests read them through its API (GET /api/v1/messages). Messages live in memory: `make reset` or a restart clears them.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    container_name: staffsync-mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
 volumes:
   staffsync-pg:

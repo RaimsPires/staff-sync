@@ -5,7 +5,7 @@
 #   make backend-test-isolated   pytest on throwaway Postgres/Redis on spare ports, for when 5433/6380 are taken
 #   make admin | mobile | secrets | audit
 #   make setup         start Postgres + Redis, run the migrations, load the demo company
-#   make db-up | migrate | seed | db-down | dev
+#   make db-up | migrate | seed | reset | db-down | dev
 #   make help          list targets
 
 .DEFAULT_GOAL := help
@@ -24,7 +24,7 @@ ISO_REDIS := staffsync-ci-redis
 
 .PHONY: help ci install backend backend-lint backend-heads backend-test backend-test-isolated \
         admin mobile secrets audit audit-backend audit-admin audit-mobile clean-isolated \
-        setup db-up migrate seed report-site-manager-gaps db-down dev
+        setup db-up migrate seed reset report-site-manager-gaps db-down dev
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-24s\033[0m %s\n",$$1,$$2}'
@@ -69,7 +69,7 @@ clean-isolated: ## remove the throwaway test containers
 # --- local dev ---------------------------------------------------------------------------------------
 setup: seed ## start Postgres + Redis, run the migrations, load the demo company
 
-db-up: ## start Postgres + Redis (docker compose, ports 5433/6380)
+db-up: ## start Postgres, Redis and Mailpit (docker compose, ports 5433/6380, 1025/8025)
 	cd $(BACKEND) && docker compose up -d --wait
 
 migrate: db-up ## apply the database migrations (creates backend/.env from the example if missing)
@@ -80,6 +80,9 @@ seed: migrate ## load the demo company (admin@admin.com / admin12345); skipped i
 
 report-site-manager-gaps: ## list site managers whose roles lack the site-manager powers (read-only)
 	cd $(BACKEND) && uv run python scripts/report_site_manager_gaps.py
+
+reset: ## wipe the dev containers' data (database, Redis, Mailpit); run `make seed` afterwards
+	cd $(BACKEND) && docker compose down -v
 
 db-down: ## stop Postgres + Redis (data is kept)
 	cd $(BACKEND) && docker compose down

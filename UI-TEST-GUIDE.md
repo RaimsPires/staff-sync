@@ -12,15 +12,15 @@ How to use this guide: do **0 Set up**, then the **15-minute smoke test**. After
 
 1. Clean start (wipes old data and device bindings):
    ```bash
-   cd backend && make reset
-   cd .. && ./scripts/dev.sh --seed --lan
+   make reset
+   ./scripts/dev.sh --seed --lan
    ```
-   `--seed` loads the demo company, `--lan` lets the phone reach the API and writes `mobile/.env`. The script runs the migrations, the API (:8000), the worker and the dashboard (:3000). Keep the terminal visible: it shows every login code, invitation link and reset link.
+   `--seed` loads the demo company, `--lan` lets the phone reach the API and writes `mobile/.env`. The script runs the migrations, the API (:8000), the worker and the dashboard (:3000). Keep the terminal visible (it shows SMS codes) and open **Mailpit at http://localhost:8025**: every e-mail the API sends (codes, invitations, reset links) lands there.
 2. Phone app (second terminal): `cd mobile && npx expo run:ios`. Use `run:ios` again whenever a package with native code was added; reloading JavaScript is not enough. Later runs: `npx expo start`.
 3. **Time matters.** The seeded shifts run **08:00 to 17:00 in Douala (UTC+1)**. Outside those hours a check-in is "unscheduled" and goes to review (intended). For an all-day test, first create an all-day schedule (section A8).
 4. **Simulator location:** Features > Location > Custom Location, `4.0511, 9.7679` (Bonanjo Tower). Akwa Warehouse is `4.0483, 9.7043`. Both have a 150 m circle.
-5. **Codes and links:** until you put SMTP/Twilio keys in `backend/.env`, nothing is really sent. Look for `notify` lines in the terminal.
-   - The seeded employees have **no e-mail address**, so their codes go out as SMS (a log line). To test the e-mail path, open an employee in the dashboard, add an e-mail address, save, and use that address to sign in.
+5. **Codes and links:** e-mails go to **Mailpit** (http://localhost:8025), the local mail catcher started with the database; nothing leaves your machine. This needs `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_STARTTLS=false` in `backend/.env` (the defaults in `.env.example`). SMS is never sent without Twilio/Africa's Talking keys: look for `notify` lines in the terminal.
+   - **Joseph** has the e-mail `joseph.ewane@example.com`, so his sign-in codes arrive in Mailpit. The other seeded employees have **no e-mail address**, so their codes go out as SMS (a terminal line). To test the e-mail path with someone else, open an employee in the dashboard, add an e-mail address, save, and use that address to sign in.
    - Asking for a code twice within a minute is refused ("please wait").
 
 ### Logins
@@ -28,13 +28,13 @@ How to use this guide: do **0 Set up**, then the **15-minute smoke test**. After
 | Who | App | Login | Role |
 | --- | --- | --- | --- |
 | Owner "Claire Vasseur" | Admin | `admin@admin.com` / `admin12345` | Super admin (everything) |
-| Joseph Ewane | Mobile | phone `+237695681690` / `admin12345` | Employee |
+| Joseph Ewane | Mobile | phone `+237695681690` or `joseph.ewane@example.com` / `admin12345` (code in Mailpit) | Employee |
 | Amina Nkodo | Mobile | phone `+2250712345678` / `admin12345` | Employee |
 | Paul Mbella | Mobile | phone `+237670000003` / `admin12345` | Employee |
 | Grace Tabi | Mobile | phone `+237670000004` / `admin12345` | Employee |
 | Karim Mbarga | Mobile | phone `+2250511223344` / `admin12345` | Site manager |
 
-The seed gives everyone the **same fixed password** (`admin12345`, set in `backend/scripts/seed_dev.py`). On the phone you enter the number and the password, then the 6-digit code (shown in the terminal; the seeded employees have no e-mail, so it arrives as an SMS line).
+The seed gives everyone the **same fixed password** (`admin12345`, set in `backend/scripts/seed_dev.py`). On the phone you enter the number and the password, then the 6-digit code: Joseph's arrives by e-mail in Mailpit, everyone else's is an SMS line in the terminal (they have no e-mail).
 
 People **you create** are different: a new employee or invited dashboard user gets a **random temporary password by e-mail** (SMS if the employee has no e-mail) and must choose their own at first sign-in. See A7, A12 and B1.
 
@@ -62,11 +62,11 @@ If any of these fails, stop and tell me before testing further.
 - [ ] To see it clearly, throttle the network in the browser (developer tools, Network, "Slow 3G") and save something.
 - [ ] It does **not** appear for reading pages, live updates, chat, previews while you edit filters, or the sign-in forms (those have their own spinner on the button).
 
-### A0b. E-mails (Mailtrap)
+### A0b. E-mails (Mailpit)
 
-Needs `SMTP_*` set in `backend/.env` and the API **restarted**; the start-up log line `delivery … sending_for_real: ["email"]` confirms it. Open your Mailtrap inbox after each action.
+Needs `SMTP_*` set in `backend/.env` (Mailpit: the `.env.example` defaults) and the API **restarted**; the start-up log line `delivery … sending_for_real: ["email"]` confirms it. Open Mailpit (http://localhost:8025), or your Mailtrap inbox if you point SMTP there, after each action.
 
-- [ ] Every e-mail has the **same design**: the StaffSync logo and name on top, a white card with a green-to-blue top bar, the heading, the text, and a small footer ("If you did not expect this e-mail…", "Sent to …", "StaffSync · Attendance for job sites"). Check the HTML tab, the "Text" tab (plain version) and, in Mailtrap, **Device previews** (phone and desktop).
+- [ ] Every e-mail has the **same design**: the StaffSync logo and name on top, a white card with a green-to-blue top bar, the heading, the text, and a small footer ("If you did not expect this e-mail…", "Sent to …", "StaffSync · Attendance for job sites"). Check the HTML tab, the "Text" tab (plain version) and the phone/tablet/desktop width buttons above the HTML view (Mailpit) or **Device previews** (Mailtrap).
 - [ ] **New employee with an e-mail:** "Welcome to StaffSync", the login, and the **temporary password in a large highlighted box**.
 - [ ] **Invite a dashboard user:** "You're invited", the temporary password box and an **Open the invitation** button; the address is repeated in small print under the button.
 - [ ] **Sign-in code** (phone sign-in by e-mail) and **sign-up verification code**: the 6-digit code large in the box, with how long it stays valid.
@@ -82,7 +82,7 @@ Needs `SMTP_*` set in `backend/.env` and the API **restarted**; the start-up log
 - [ ] Workspace picker (`/workspaces`) lists "Demo Logistics"; choosing it opens the Overview. With one workspace you may skip the picker.
 - [ ] Account menu (top right): language EN/FR, light/dark/system, my profile, sign out. The choices survive a reload.
 - [ ] **Temporary password:** a user created by an admin signs in with the e-mailed password and must pick their own on the "Choose your password" screen (10+ characters, different from the temporary one) before reaching the workspace.
-- [ ] **Forgot password:** request a reset, take the link from the terminal, set a new password, sign in. Reuse of the old link is refused.
+- [ ] **Forgot password:** request a reset, take the link from the e-mail in Mailpit, set a new password, sign in. Reuse of the old link is refused.
 - [ ] **Single sign-on buttons** (Google, Microsoft): without keys they say single sign-on isn't set up. With `GOOGLE_CLIENT_ID/SECRET` in `backend/.env` and `PUBLIC_API_URL/api/v1/auth/sso/google/callback` registered at Google: signing in with an address that has a StaffSync account lands in the dashboard; an unknown address returns to sign-in with "no StaffSync account uses this address".
 - [ ] **Two-factor:** see A14.
 
@@ -133,7 +133,7 @@ Needs `SMTP_*` set in `backend/.env` and the API **restarted**; the start-up log
 ### A7. Employees
 
 - [ ] List of employees with search and filters (branch, site, status, app status). More than 200 employees load completely (try a bigger CSV import).
-- [ ] **Add** an employee with a smartphone, an e-mail address and "Send sign-in details" on: the terminal shows an **e-mail** to that address with a **temporary password** (12 characters). Add another with **only a phone**: the same text appears as an **SMS** line. Either an e-mail or a phone is enough; the form says where the details will go.
+- [ ] **Add** an employee with a smartphone, an e-mail address and "Send sign-in details" on: Mailpit shows an **e-mail** to that address with a **temporary password** (12 characters). Add another with **only a phone**: the same text appears as an **SMS** line. Either an e-mail or a phone is enough; the form says where the details will go.
 - [ ] **Phone field with country selector:** next to the phone input is a button with a flag and the calling code (for example 🇨🇲 +237).
   - It opens a list with a **search box**; type part of a **country name** (accents and case ignored, in the current language: "cote" finds Côte d'Ivoire, "allem" or "germ" finds Germany) or a code starting with `+` (`+237`). Names starting with your text come first. With nothing typed, Cameroon, Côte d'Ivoire, Senegal and France are on top.
   - Choosing a country keeps what you typed and changes the code. The field starts on the country most of your employees' numbers belong to (Cameroon in the demo data).
@@ -142,7 +142,7 @@ Needs `SMTP_*` set in `backend/.env` and the API **restarted**; the start-up log
   - Open an existing employee: the country and local number show correctly; saving stores the number in international form (`+237695681690`).
 - [ ] Adding someone whose e-mail already belongs to an account (for example a dashboard admin) reuses that account and **keeps their password** (they get a plain invitation, no temporary password).
 - [ ] **Add** an employee without a smartphone: the drawer says the badge and PIN are issued from the profile after saving; no password is sent.
-- [ ] Row menu on an "invited" employee: **Resend invitation** works (new terminal line). If the person has not yet chosen their own password, this issues a **new temporary password** and the old one stops working; after they have chosen one it only sends a reminder. On an installed employee: **Reset device** works (the phone must register again).
+- [ ] Row menu on an "invited" employee: **Resend invitation** works (a new e-mail in Mailpit, or SMS line in the terminal). If the person has not yet chosen their own password, this issues a **new temporary password** and the old one stops working; after they have chosen one it only sends a reminder. On an installed employee: **Reset device** works (the phone must register again).
 - [ ] Deactivate and reactivate. A deactivated person cannot sign in on the phone.
 - [ ] **Import CSV:** upload `employees-template.csv` filled in, map columns, fix a bad row (errors are listed by row), import.
 - [ ] **Profile page** tabs: overview, attendance (month calendar), schedule, leave, notes, device, activity.
@@ -179,12 +179,12 @@ Needs `SMTP_*` set in `backend/.env` and the API **restarted**; the start-up log
 - [ ] Choose a report type, dates, grouping (employee/site/branch/day) and columns; preview the table with totals.
 - [ ] Export **CSV, Excel and PDF**: all three download and open.
 - [ ] Save a report, reopen it from the saved list, rename/delete it.
-- [ ] Add a **weekly or monthly schedule** with recipient e-mails. The worker sends a download link by e-mail (a terminal line without SMTP) on Monday / the 1st, or at the next hourly run after that moment.
+- [ ] Add a **weekly or monthly schedule** with recipient e-mails. The worker sends a download link by e-mail (in Mailpit) on Monday / the 1st, or at the next hourly run after that moment.
 
 ### A12. Users and roles
 
 - [ ] Tabs: Users and Roles. User statuses: active, invited, revoked.
-- [ ] **Invite** a user (e-mail, role, scope): the terminal shows **one e-mail with the link and a temporary password**. Two ways in:
+- [ ] **Invite** a user (e-mail, role, scope): Mailpit shows **one e-mail with the link and a temporary password**. Two ways in:
   - open the link in a private window, choose a password, sign in (no forced change afterwards); or
   - skip the link, sign in at the dashboard with the e-mail and the temporary password: you are taken to **"Choose your password"** first, and the invitation counts as accepted.
   A used or expired link shows the "used/expired" message; after 7 days the temporary password stops working too (sign-in answers that the invitation expired), and **Resend invitation** issues a new link and a new password.
@@ -209,12 +209,12 @@ Needs `SMTP_*` set in `backend/.env` and the API **restarted**; the start-up log
 - [ ] **Leave:** one or two approval levels (two levels: a site manager must recommend first), leave types (create, edit, delete, restore), accrual.
 - [ ] **Notifications**, **API keys** (shown once; delete), **Webhooks** (create, see deliveries, retry).
 - [ ] **Billing and plans:** plan list and current plan. Checkout and invoices say billing is not configured until Stripe keys are set.
-- [ ] **Export all data:** the ZIP of CSV files downloads and a link is e-mailed (terminal line); asking again within an hour says to wait.
+- [ ] **Export all data:** the ZIP of CSV files downloads and a link is e-mailed (Mailpit); asking again within an hour says to wait.
 - [ ] **Danger zone:** scheduling company deletion needs the exact company name (do not confirm on data you want to keep).
 
 ### A16. Sign-up wizard (new company)
 
-- [ ] In a private window open the sign-up/onboarding page: create an owner, enter the 6-digit code from the terminal.
+- [ ] In a private window open the sign-up/onboarding page: create an owner, enter the 6-digit code from the e-mail in Mailpit.
 - [ ] Walk the steps (company, first branch, first site, first employees, invite teammates, plan). The new owner lands in an empty workspace and can add an employee.
 
 ---
@@ -236,7 +236,7 @@ Screens with fields: sign-in, code entry, create password, check-in comment, new
 ### B1. First launch and sign-in
 
 - [ ] The app opens (no crash). Onboarding slides, then the sign-in screen with a language toggle.
-- [ ] **Seeded employee:** enter Joseph's phone `+237695681690` and the password `admin12345`, continue; the code (terminal) is accepted and you go straight into setup. A wrong password shows an error; leaving it empty asks for it.
+- [ ] **Seeded employee:** enter Joseph's phone `+237695681690` and the password `admin12345`, continue; the code (e-mailed: Mailpit) is accepted and you go straight into setup. A wrong password shows an error; leaving it empty asks for it.
 - [ ] **Employee you created in the dashboard (A7):** enter their e-mail (or phone) and the **temporary password** from the e-mail/SMS, then the code. The **Choose your own password** screen appears (10+ characters twice, different from the temporary one); afterwards the temporary password no longer works.
 - [ ] An employee who was created without an invitation has no password yet: the password field can stay empty once, the code is accepted, then the same "Choose your own password" screen appears.
 - [ ] Sign out and in again with the **number and your password**, then the code. Repeated wrong passwords show a lock message. Signing in with the e-mail address instead of the phone number works the same (switch the tab); the code is e-mailed when the account has an address.
@@ -335,7 +335,7 @@ Screens with fields: sign-in, code entry, create password, check-in comment, new
 | C5 | Chat both ways | Group and direct messages with attachments flow in both directions live; unread badges agree on both sides. |
 | C6 | Proxy check-in | Create a no-smartphone employee in A7, issue the badge, schedule them, then do the B11 proxy check-in. It appears on the board as a proxy check-in. |
 | C7 | Device reset | Reset an employee's device in A7; the phone must register again; a different phone is refused before that. |
-| C8 | Invite → sign in | Invite a dashboard user (A12); open the link; sign in. Add an e-mail to an employee (A7) and sign in on the phone with it: the code arrives as an e-mail line in the terminal. |
+| C8 | Invite → sign in | Invite a dashboard user (A12); open the link; sign in. Add an e-mail to an employee (A7) and sign in on the phone with it: the code arrives as an e-mail in Mailpit. |
 | C9 | Roles at a glance | Compare what each person sees: Super admin (everything), Branch admin (own branches, no billing/roles), HR/Viewer (read-only, no site chat groups), Site manager (own sites, recommend only), Employee (own data). |
 | C10 | Languages and theme | Walk the main screens of both apps in French and in dark mode: no English leftovers, nothing cut off, larger text sizes still fit. |
 
@@ -343,7 +343,7 @@ Screens with fields: sign-in, code entry, create password, check-in comment, new
 
 ## Known limits (not bugs)
 
-- E-mail, SMS and push are really sent only when their credentials are in `backend/.env` (see `backend/.env.example`); otherwise they appear in the terminal.
+- E-mail, SMS and push are really sent only when their credentials are in `backend/.env` (see `backend/.env.example`); otherwise they appear in the terminal. With the `.env.example` defaults, e-mail goes to the local Mailpit (http://localhost:8025).
 - Without `R2_BUCKET` (Cloudflare R2) files (selfies, attachments, chat media, photos, exports) are stored on the backend's disk in `backend/.storage`: fine for testing, not for production.
 - **Not built:** iOS App Attest verification (Android Play Integrity is, but the app does not send attestation tokens yet), recording voice notes inside chat (audio files can be attached), editing or deleting chat messages, typing indicators, a dashboard button to erase a person (the API exists), Stripe checkout without your keys.
 - Messages are not queued offline; check-ins, notes and proxy check-ins are.

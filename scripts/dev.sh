@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One command for the whole stack: Postgres + Redis, migrations, API, worker and the admin dashboard.
+# One command for the whole stack: Postgres + Redis + Mailpit, migrations, API, worker and the admin dashboard.
 # The mobile app runs separately (it needs a device or simulator): see the line printed at the end.
 #
 #   ./scripts/dev.sh            API and admin on localhost
@@ -53,6 +53,7 @@ cat <<MSG
 
   API      http://localhost:8000/api/v1/docs
   Admin    http://localhost:$ADMIN_PORT   (admin@admin.com / admin12345 after --seed)
+  Mail     http://localhost:8025   (Mailpit: every e-mail the API sends, with SMTP_HOST=localhost SMTP_PORT=1025)
   Mobile   cd mobile && npx expo run:ios      (first run, or after adding native packages)
           cd mobile && npx expo start        (later runs)
   Stop     Ctrl+C
