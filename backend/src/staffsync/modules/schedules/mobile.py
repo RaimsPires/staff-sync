@@ -72,4 +72,4 @@ async def my_holidays(ctx: RequestContext, start: date, end: date) -> list[date]
     branch = await ctx.session.get(Branch, emp.branch_id) if emp else None
     if not branch or not branch.holiday_calendar_id:
         return []
-    return list((await ctx.session.exec(select(Holiday.date).where(Holiday.calendar_id == branch.holiday_calendar_id, Holiday.date >= start, Holiday.date <= end))).all())
+    return list((await ctx.session.exec(select(Holiday.date).where(Holiday.calendar_id == branch.holiday_calendar_id, Holiday.company_id == ctx.company_id, Holiday.date >= start, Holiday.date <= end))).all())

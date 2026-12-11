@@ -97,7 +97,7 @@ async def detect_conflicts(ctx: RequestContext, rule: Rule, site_id: UUID, emplo
     branch = await ctx.session.get(Branch, site.branch_id) if site else None
     holidays: set[date] = set()
     if branch and branch.holiday_calendar_id:
-        holidays = set((await ctx.session.exec(select(Holiday.date).where(Holiday.calendar_id == branch.holiday_calendar_id))).all())
+        holidays = set((await ctx.session.exec(select(Holiday.date).where(Holiday.calendar_id == branch.holiday_calendar_id, Holiday.company_id == ctx.company_id))).all())
     assigned = {(e, s) for e, s in (await ctx.session.exec(select(EmployeeSite.employee_id, EmployeeSite.site_id).where(EmployeeSite.employee_id.in_(employee_ids)))).all()}  # type: ignore[attr-defined]
     leaves = (await ctx.session.exec(select(LeaveRequest).where(LeaveRequest.employee_id.in_(employee_ids), LeaveRequest.status == "approved"))).all()  # type: ignore[attr-defined]
     for emp in employee_ids:

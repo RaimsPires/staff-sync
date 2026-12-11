@@ -9,10 +9,11 @@ from staffsync.common.repository import TenantRepository
 from staffsync.common.softdelete import restore, soft_delete
 from staffsync.core.audit import audit
 from staffsync.core.context import RequestContext
-from staffsync.core.errors import Conflict, ValidationFailed
+from staffsync.core.errors import Conflict, NotFound, ValidationFailed
 from staffsync.modules.branches.models import Branch
 from staffsync.modules.branches.schemas import BranchCreate, BranchRead, BranchUpdate
 from staffsync.modules.employees.models import Employee
+from staffsync.modules.leave.models import HolidayCalendar
 from staffsync.modules.sites.models import Site
 from staffsync.modules.users_roles.models import Role, UserRole
 
@@ -34,6 +35,15 @@ def _tz(name: str) -> None:
         raise ValidationFailed("Unknown timezone") from exc
 
 
+async def _check_calendar(ctx: RequestContext, calendar_id: UUID | None) -> None:
+    """A branch may only use its own company's holiday calendar; another company's looks like a missing one (404)."""
+    if calendar_id is None:
+        return
+    cal = (await ctx.session.exec(select(HolidayCalendar.id).where(HolidayCalendar.id == calendar_id, HolidayCalendar.company_id == ctx.company_id))).first()
+    if cal is None:
+        raise NotFound("Calendar not found")
+
+
 async def counts(ctx: RequestContext, branch_ids: list[UUID]) -> dict[UUID, tuple[int, int]]:
     sites = dict((await ctx.session.exec(select(Site.branch_id, func.count()).where(Site.branch_id.in_(branch_ids), Site.status == "active").group_by(Site.branch_id))).all())  # type: ignore[attr-defined]
     emps = dict((await ctx.session.exec(select(Employee.branch_id, func.count()).where(Employee.branch_id.in_(branch_ids), Employee.status != "deactivated").group_by(Employee.branch_id))).all())  # type: ignore[attr-defined]
@@ -52,6 +62,7 @@ async def to_read(ctx: RequestContext, branches: list[Branch]) -> list[BranchRea
 
 async def create(ctx: RequestContext, body: BranchCreate) -> Branch:
     _tz(body.timezone)
+    await _check_calendar(ctx, body.holiday_calendar_id)
     branch = Branch(company_id=ctx.company_id, **body.model_dump(exclude={"admin_user_ids"}))
     ctx.session.add(branch)
     try:
@@ -72,6 +83,8 @@ async def update(ctx: RequestContext, branch: Branch, body: BranchUpdate) -> Bra
     data = body.model_dump(exclude_unset=True)
     if "timezone" in data:
         _tz(data["timezone"])
+    if "holiday_calendar_id" in data:
+        await _check_calendar(ctx, data["holiday_calendar_id"])
     before = branch.model_dump(mode="json", include=set(data))  # JSON-safe: the audit row is JSONB and holiday_calendar_id is a UUID
     for k, v in data.items():
         setattr(branch, k, v)

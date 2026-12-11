@@ -157,3 +157,89 @@ async def test_employee_cannot_read_a_colleagues_records(client, mailbox):
     assert (await omar.get(f"/me/attendance/{record_id}")).status_code == 404
     assert (await omar.post(f"/me/attendance/{record_id}/comment", {"comment": "not mine"})).status_code in (403, 404)
     assert (await omar.get(f"/employees/{emma.id}")).status_code in (403, 404)
+
+
+def _next_weekday(start_in_days: int = 3) -> date:
+    d = date.today() + timedelta(days=start_in_days)
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    return d
+
+
+async def test_branch_cannot_point_at_another_companys_holiday_calendar(client, mailbox):
+    a = await signup_owner(client, mailbox, "a@example.com", "A Corp")
+    cal_a = await a.post("/holidays/calendars", {"name": "A holidays"})
+    assert cal_a.status_code == 201, cal_a.text
+    foreign = cal_a.json()["id"]
+
+    b = await signup_owner(client, mailbox, "b@example.com", "B Corp")
+    ids = await seed_org(b)
+
+    created = await b.post("/branches", {"name": "Leaky", "code": "LEAK", "holiday_calendar_id": foreign})
+    assert created.status_code == 404, created.text
+    assert all(br["code"] != "LEAK" for br in _items((await b.get("/branches")).json()))
+
+    patched = await b.patch(f"/branches/{ids['branch_id']}", {"holiday_calendar_id": foreign})
+    assert patched.status_code == 404, patched.text
+    assert (await b.get(f"/branches/{ids['branch_id']}")).json()["holiday_calendar_id"] is None
+
+    # B's own calendar is accepted on both paths, and the link can be cleared again.
+    cal_b = (await b.post("/holidays/calendars", {"name": "B holidays"})).json()["id"]
+    ok = await b.post("/branches", {"name": "Own", "code": "OWN", "holiday_calendar_id": cal_b})
+    assert ok.status_code == 201, ok.text
+    ok = await b.patch(f"/branches/{ids['branch_id']}", {"holiday_calendar_id": cal_b})
+    assert ok.status_code == 200 and ok.json()["holiday_calendar_id"] == cal_b, ok.text
+    cleared = await b.patch(f"/branches/{ids['branch_id']}", {"holiday_calendar_id": None})
+    assert cleared.status_code == 200 and cleared.json()["holiday_calendar_id"] is None, cleared.text
+
+
+def _items(payload) -> list[dict]:
+    return payload if isinstance(payload, list) else payload.get("items", [])
+
+
+async def test_holiday_readers_ignore_another_companys_calendar(client, mailbox):
+    """Legacy bad data: B's branch row points at A's calendar. No reader may then use A's holidays, over HTTP (RLS) or
+    from a worker-style session that bypasses RLS (only the code's company filter protects that path)."""
+    from datetime import time
+    from uuid import UUID
+
+    from sqlalchemy import text
+
+    from staffsync.core.context import RequestContext, Scope
+    from staffsync.modules.employees.models import Employee as EmployeeRow
+    from staffsync.modules.leave import service as leave_service
+    from staffsync.modules.schedules import mobile
+    from staffsync.modules.schedules import service as sched_service
+    from staffsync.modules.schedules.expansion import Rule
+
+    day = _next_weekday()
+    a = await signup_owner(client, mailbox, "a@example.com", "A Corp")
+    cal_a = (await a.post("/holidays/calendars", {"name": "A holidays"})).json()["id"]
+    assert (await a.post("/holidays", {"calendar_id": cal_a, "date": day.isoformat(), "name": "A-only day"})).status_code == 201
+
+    b = await signup_owner(client, mailbox, "b@example.com", "B Corp")
+    ids = await seed_org(b)
+    emp = await make_employee(b, mailbox, ids)
+    lt = await b.post("/leave/types", {"name_en": "Annual", "name_fr": "Annuel", "yearly_allowance": 20})
+    assert lt.status_code == 201, lt.text
+
+    async with session_scope(bypass=True) as s:
+        await s.exec(text("UPDATE branches SET holiday_calendar_id = CAST(:c AS uuid) WHERE id = CAST(:b AS uuid)").bindparams(c=cal_a, b=ids["branch_id"]))
+
+    # Over HTTP
+    hol = await emp.client.get("/me/holidays", params={"from": day.isoformat(), "to": day.isoformat()}, headers={**emp.headers, "X-Device-Id": emp.device})
+    assert hol.status_code == 200 and hol.json() == [], hol.text
+    prev = await emp.post("/me/leave/requests/preview", {"leave_type_id": lt.json()["id"], "start_date": day.isoformat(), "end_date": day.isoformat()})
+    assert prev.status_code == 200 and prev.json()["days"] == 1, prev.text
+
+    # From a session that bypasses RLS (as the nightly workers do)
+    async with session_scope(bypass=True) as s:
+        ctx = RequestContext(session=s, user=None, company_id=UUID(b.company_id), session_id=UUID(int=0), perms=frozenset(),  # type: ignore[arg-type]
+                             scope=Scope(), employee_id=UUID(emp.id))
+        employee = await s.get(EmployeeRow, UUID(emp.id))
+        assert await leave_service._holidays(ctx, employee, day, day) == set()
+        assert await mobile.my_holidays(ctx, day, day) == []
+        rule = Rule(type="intervention", days_of_week=(), start_time=time(8), end_time=time(17),
+                    crosses_midnight=False, valid_from=day, valid_to=day)
+        conflicts, _ = await sched_service.detect_conflicts(ctx, rule, UUID(ids["site_id"]), [UUID(emp.id)])
+        assert not [c for c in conflicts if c.code == "HOLIDAY"], conflicts
