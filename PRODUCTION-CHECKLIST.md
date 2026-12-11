@@ -127,6 +127,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Employee attendance rate shows 0; "invited" status not read from the API
 - [ ] Branch admins appear as "admin" in the workspace picker
 - [ ] Employee documents (contracts, IDs) have no backend
+- [ ] Employee profile overview (`overview-tabs.tsx`): the upcoming card covers the current month only and shows a hard-coded 08:00–16:00
 - [ ] A shared schedule can't be edited from one person's profile; device tab has no login history (server keeps none)
 - [ ] Site detail: map positions are approximate, "arrival time" is a monthly average (managers are now held by user id, so any listed manager can be removed: 300e261)
 - [ ] Sites page headcounts are filled once at sign-in and go stale
@@ -171,6 +172,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 
 ### Schedules
 
+- [ ] The planner's anchor and the leave calendar open on the day known at mount (UTC until settings load); the Today button follows the zone
 - [ ] Overnight shifts are cut at midnight; resizing them is ignored
 - [ ] A shift cannot be unassigned; employee groups don't exist on the server
 - [ ] Planner loads one fixed window; no live updates for schedules
@@ -184,8 +186,8 @@ Customers must never see demo data, and nothing they type may be silently lost.
 ### Dashboard, live board and attendance
 
 - [ ] Trend chart only shows days with data; "vs yesterday" changes are flat
-- [ ] Past days cover the current month only; unrecorded absences undercount "expected"
-- [ ] Attendance page covers the current month only; export uses loaded rows only
+- [ ] Past days cover a rolling 31 days only (today and the 30 before); unrecorded absences undercount "expected"
+- [ ] Attendance page covers a rolling 31 days only (earlier days are not reachable); export uses loaded rows only
 - [ ] Live board clock uses the first site's time zone for every site
 - [ ] Proxy check-ins from the dashboard show as "admin", not "proxy"
 - [ ] Job titles mapped best-effort (default "site technician")
@@ -204,6 +206,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 ### Reports and audit
 
 - [ ] "Leave" report type removed (server has no leave report)
+- [ ] Dates still built in the browser's zone (not the company's or site's): `features/audit/audit-screen.tsx`, `features/reports/model.ts`, `store/plans.ts`
 - [ ] Audit log has no per-site data (filters removed, scope always "Company", "open target" removed: daa68d1); actor devices come from the user agent
 
 ### Removed for launch, build later
