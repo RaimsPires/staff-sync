@@ -55,6 +55,7 @@
   - Admin: `@sentry/nextjs`, env `NEXT_PUBLIC_SENTRY_DSN`.
   - Mobile: `@sentry/react-native` with its Expo plugin, env `EXPO_PUBLIC_SENTRY_DSN`.
   - Vet both packages before adding them.
+- **Local Sentry via Docker (user Q5: GlitchTip):** add GlitchTip (Sentry-compatible) to `backend/docker-compose.yml` under compose profile `observability`: `glitchtip-web` (UI on 127.0.0.1:8001), `glitchtip-worker`, its own small Postgres and Redis (separate volumes; don't share staffsync's DB). `scripts/dev.sh` starts the profile by default (flag `--no-sentry` skips it). A one-shot bootstrap (script or documented `make sentry-bootstrap`) creates an org, a project per app (backend, admin, mobile) and prints the three DSNs; `.env.example` files show where to paste them. Verify an error raised in backend, admin and mobile lands in GlitchTip.
 - **Worker:**
   - Make the Dockerfile healthcheck role-aware (an env `ROLE=api|worker`; the worker check uses an arq health-check or process test).
   - Add `deploy/compose.prod.example.yml` with api, worker and a one-shot migrate service.
