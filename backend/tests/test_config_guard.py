@@ -45,8 +45,24 @@ def test_defaults_rejected(env):
         ({"field_encryption_key": None}, "FIELD_ENCRYPTION_KEY"),
         ({"cors_origins": ["http://localhost:3000"]}, "CORS_ORIGINS"),
         ({"public_api_url": "http://api.example.com"}, "PUBLIC_API_URL"),
+        ({"r2_access_key_id": "staffsync-dev"}, "R2_ACCESS_KEY_ID"),
+        ({"r2_secret_access_key": "staffsync-dev-secret"}, "R2_SECRET_ACCESS_KEY"),
+        ({"r2_endpoint_url": "http://localhost:8333"}, "R2_ENDPOINT_URL"),
+        ({"r2_endpoint_url": "http://127.0.0.1:8333"}, "R2_ENDPOINT_URL"),
+        ({"smtp_host": "localhost"}, "SMTP_HOST"),
+        ({"smtp_host": "127.0.0.1"}, "SMTP_HOST"),
     ],
 )
 def test_each_unsafe_value_is_rejected(over, needle):
     with pytest.raises(ValidationError, match=needle):
         make(**over)
+
+
+def test_real_storage_and_mail_hosts_are_accepted():
+    s = make(
+        r2_access_key_id="a" * 32,
+        r2_secret_access_key="b" * 64,
+        r2_endpoint_url="https://acct.r2.cloudflarestorage.com",
+        smtp_host="smtp.resend.com",
+    )
+    assert s.smtp_host == "smtp.resend.com"

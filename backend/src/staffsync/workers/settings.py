@@ -5,6 +5,7 @@ from arq.connections import RedisSettings
 
 from staffsync.core.config import get_settings
 from staffsync.core.db import session_scope
+from staffsync.core.observability import init_sentry
 from staffsync.workers import tasks
 
 
@@ -21,7 +22,14 @@ def _job(fn):
 relay, deliver, absences, checkouts, shifts, retention, pushes, reports, grace = (_job(f) for f in (tasks.relay_outbox, tasks.deliver_webhooks, tasks.detect_absences, tasks.missing_checkouts, tasks.extend_shifts, tasks.retention, tasks.push_notifications, tasks.scheduled_reports, tasks.billing_grace))
 
 
+async def startup(ctx):
+    # Same gate as the API: without SENTRY_DSN this does nothing. The SDK's arq integration (auto-enabled when arq is
+    # installed) reports exceptions raised by jobs.
+    init_sentry("worker")
+
+
 class WorkerSettings:
+    on_startup = startup
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     functions = [relay, deliver, absences, checkouts, shifts, retention, pushes, reports, grace]
     cron_jobs = [

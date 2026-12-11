@@ -19,6 +19,7 @@ from staffsync.core.i18n import set_request_locale, title_for, validation_messag
 from staffsync.core.idempotency import IdempotencyMiddleware
 from staffsync.core.limits import limiter
 from staffsync.core.logging import configure_logging, get_logger
+from staffsync.core.observability import init_sentry
 from staffsync.core.redis import close_redis
 
 PROBLEM = "application/problem+json"
@@ -34,10 +35,7 @@ def _field_error(e: dict) -> dict:
 async def lifespan(app: FastAPI):
     configure_logging()
     settings = get_settings()
-    if settings.sentry_dsn:
-        import sentry_sdk
-
-        sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.app_env, traces_sample_rate=0.1)
+    init_sentry("api")
     # Settings are read once, at start: say what was picked up, so a forgotten restart after editing .env shows at a glance.
     from staffsync.core.adapters import get_notifier
 

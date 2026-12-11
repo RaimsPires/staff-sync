@@ -1,11 +1,24 @@
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_JWT_SECRET = "dev-only-secret-change-me-dev-only-secret"
 _DEV_PEPPER = "dev-pepper"
+# Fixed keys of the local SeaweedFS in docker-compose.yml: never valid outside development.
+_DEV_S3_KEY = "staffsync-dev"
+_DEV_S3_SECRET = "staffsync-dev-secret"
+_LOCAL_HOSTS = ("localhost", "127.0.0.1", "0.0.0.0", "::1", "host.docker.internal")
+
+
+def _is_local_host(value: str | None) -> bool:
+    """True when a host name or URL names this machine (a dev-only service such as Mailpit or SeaweedFS)."""
+    if not value:
+        return False
+    host = urlsplit(value).hostname if "://" in value else value.strip().strip("[]")
+    return (host or "").lower() in _LOCAL_HOSTS
 
 
 class Settings(BaseSettings):
@@ -115,6 +128,12 @@ class Settings(BaseSettings):
             problems.append("CORS_ORIGINS must list the real dashboard origin(s), not localhost")
         if not self.public_api_url.startswith("https://"):
             problems.append("PUBLIC_API_URL must be an https:// URL")
+        if self.r2_access_key_id == _DEV_S3_KEY or self.r2_secret_access_key == _DEV_S3_SECRET:
+            problems.append("R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY must be real R2 keys, not the local SeaweedFS dev keys")
+        if _is_local_host(self.r2_endpoint_url):
+            problems.append("R2_ENDPOINT_URL must not point at localhost (leave it empty to use R2)")
+        if _is_local_host(self.smtp_host):
+            problems.append("SMTP_HOST must be a real mail server, not localhost (Mailpit is for development)")
         if problems:
             raise ValueError(f"Unsafe {self.app_env} configuration: " + "; ".join(problems))
         return self
