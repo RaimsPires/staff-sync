@@ -928,6 +928,9 @@ msgstr ""
 msgid "System roles are locked"
 msgstr ""
 
+msgid "Remove them as manager of these sites first"
+msgstr ""
+
 msgid "They already have another role; change it in Users & roles first"
 msgstr ""
 

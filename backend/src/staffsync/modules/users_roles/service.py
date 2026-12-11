@@ -16,7 +16,8 @@ from staffsync.core.security import hash_password, new_opaque_token, new_tempora
 from staffsync.modules.auth.models import CompanyMember, Invitation, User
 from staffsync.modules.auth.tokens import revoke_user_sessions
 from staffsync.modules.branches.models import Branch
-from staffsync.modules.sites.models import Site
+from staffsync.modules.sites.models import Site, SiteManager
+from staffsync.modules.users_roles.catalog import SITE_MANAGER
 from staffsync.modules.users_roles.models import Role, RolePermission, UserRole
 from staffsync.modules.users_roles.schemas import InviteIn, PreviewIn, RoleCreate, RoleRead, RoleUpdate, ScopeIn, UserRead
 
@@ -145,6 +146,17 @@ async def _role_perms(ctx: RequestContext, role: Role) -> set[str]:
     return set((await ctx.session.exec(select(RolePermission.permission).where(RolePermission.role_id == role.id))).all())
 
 
+async def _managed_sites(ctx: RequestContext, user_id: UUID) -> list[dict]:
+    """Sites this person is linked to as manager, in this company -> [{id, name}]."""
+    rows = (await ctx.session.exec(select(Site.id, Site.name).join(SiteManager, SiteManager.site_id == Site.id)  # type: ignore[arg-type]
+                                   .where(SiteManager.user_id == user_id, SiteManager.company_id == ctx.company_id).order_by(Site.name))).all()
+    return [{"id": str(i), "name": n} for i, n in rows]
+
+
+def _manages_sites(sites: list[dict]) -> Conflict:
+    return Conflict("Remove them as manager of these sites first", code="MANAGES_SITES", details={"sites": sites})
+
+
 async def list_users(ctx: RequestContext) -> list[UserRead]:
     rows = (await ctx.session.exec(select(CompanyMember, User).join(User, User.id == CompanyMember.user_id).where(CompanyMember.company_id == ctx.company_id))).all()
     out = []
@@ -154,8 +166,11 @@ async def list_users(ctx: RequestContext) -> list[UserRead]:
             continue  # employees without dashboard access are listed under /employees
         out.append(UserRead(id=u.id, full_name=u.full_name, email=u.email, status=m.status, roles=[{"role_id": r.id, "role": r.name, "scope_type": ur.scope_type, "scope_ids": ur.scope_ids} for ur, r in rs],
                             last_active_at=m.last_active_at.isoformat() if m.last_active_at else None))
-    # People whose dashboard access was revoked stay listed (with no role) so it can be given back.
-    gone = (await ctx.session.exec(select(CompanyMember, User).join(User, User.id == CompanyMember.user_id).where(CompanyMember.company_id == ctx.company_id, CompanyMember.status == "revoked").execution_options(include_deleted=True))).all()  # type: ignore[attr-defined]
+    # People whose dashboard access was revoked stay listed (with no role) so it can be given back: members revoked outright,
+    # and employees who keep their employee record but lost dashboard access. Other role-less members (plain employees) stay hidden.
+    gone = (await ctx.session.exec(select(CompanyMember, User).join(User, User.id == CompanyMember.user_id).where(  # type: ignore[arg-type]
+        CompanyMember.company_id == ctx.company_id, (CompanyMember.status == "revoked") | CompanyMember.dashboard_revoked_at.is_not(None))  # type: ignore[union-attr]
+        .execution_options(include_deleted=True))).all()
     listed = {o.id for o in out}
     for m, u in gone:
         if u.id not in listed:
@@ -223,6 +238,9 @@ async def invite_user(ctx: RequestContext, body: InviteIn) -> dict:
     temporary = _issue_temporary_password(ctx, user)
     if member is None:
         ctx.session.add(CompanyMember(company_id=ctx.company_id, user_id=user.id, status="invited"))
+    elif member.dashboard_revoked_at is not None:
+        member.dashboard_revoked_at = None
+        ctx.session.add(member)
     ctx.session.add(UserRole(company_id=ctx.company_id, user_id=user.id, role_id=role.id, scope_type=body.scope_type.value, scope_ids=body.scope_ids))
     token = new_opaque_token()
     ctx.session.add(Invitation(company_id=ctx.company_id, user_id=user.id, token_hash=sha256(token), role_id=role.id, scope_type=body.scope_type.value,
@@ -265,6 +283,10 @@ async def change_roles(ctx: RequestContext, user_id: UUID, role_id: UUID, scope:
         owners = (await ctx.session.exec(select(func.count()).select_from(UserRole).where(UserRole.role_id == owner_role.id))).one()
         if owners <= 1:
             raise BusinessRule("The company needs at least one owner", code="LAST_OWNER")
+    # A site manager keeps their SiteManager links, so the new role must still carry the site-manager powers.
+    sites = await _managed_sites(ctx, user_id)
+    if sites and role.key != "site_manager" and not {p.value for p in SITE_MANAGER} <= await _role_perms(ctx, role):
+        raise _manages_sites(sites)
     before = [{"role_id": str(e.role_id), "scope_type": e.scope_type} for e in existing]
     for e in existing:
         await ctx.session.delete(e)
@@ -275,13 +297,16 @@ async def change_roles(ctx: RequestContext, user_id: UUID, role_id: UUID, scope:
 
 async def restore_user(ctx: RequestContext, user_id: UUID, role_id: UUID, scope: ScopeIn) -> None:
     """Give a revoked person dashboard access again, with a role and scope chosen now."""
-    member = (await ctx.session.exec(select(CompanyMember).where(CompanyMember.user_id == user_id, CompanyMember.company_id == ctx.company_id, CompanyMember.status == "revoked").execution_options(include_deleted=True))).first()  # type: ignore[attr-defined]
+    member = (await ctx.session.exec(select(CompanyMember).where(
+        CompanyMember.user_id == user_id, CompanyMember.company_id == ctx.company_id,
+        (CompanyMember.status == "revoked") | CompanyMember.dashboard_revoked_at.is_not(None))  # type: ignore[union-attr]
+        .execution_options(include_deleted=True))).first()
     if member is None:
         raise NotFound()
     role = await get_role(ctx, role_id)
     _cannot_exceed(ctx, await _role_perms(ctx, role))
     await _validate_scope(ctx, scope)
-    member.status, member.deleted_at, member.deleted_by = "active", None, None
+    member.status, member.deleted_at, member.deleted_by, member.dashboard_revoked_at = "active", None, None, None
     ctx.session.add(member)
     ctx.session.add(UserRole(company_id=ctx.company_id, user_id=user_id, role_id=role.id, scope_type=scope.scope_type.value, scope_ids=scope.scope_ids))
     audit(ctx, "user.access_restored", "user", user_id, after={"role": role.name, "scope_type": scope.scope_type.value})
@@ -298,18 +323,23 @@ async def revoke_user(ctx: RequestContext, user_id: UUID) -> None:
         owners = (await ctx.session.exec(select(func.count()).select_from(UserRole).where(UserRole.role_id == owner_role.id))).one()
         if owners <= 1:
             raise BusinessRule("The company needs at least one owner", code="LAST_OWNER")
+    sites = await _managed_sites(ctx, user_id)
+    if sites:
+        raise _manages_sites(sites)
     for r in rows:
         await ctx.session.delete(r)
-    still_employee = False
     from staffsync.modules.employees.models import Employee
 
     still_employee = (await ctx.session.exec(select(Employee).where(Employee.user_id == user_id, Employee.company_id == ctx.company_id, Employee.status != "deactivated"))).first() is not None
-    if not still_employee:
-        member = (await ctx.session.exec(select(CompanyMember).where(CompanyMember.user_id == user_id, CompanyMember.company_id == ctx.company_id))).first()
-        if member:
+    member = (await ctx.session.exec(select(CompanyMember).where(CompanyMember.user_id == user_id, CompanyMember.company_id == ctx.company_id))).first()
+    if member:
+        now = datetime.now(UTC)
+        member.dashboard_revoked_at = now  # an employee who stays one stays listed under Users as revoked, so access can be given back
+        if not still_employee:
             member.status = "revoked"
-            member.deleted_at = datetime.now(UTC)
+            member.deleted_at = now
             member.deleted_by = ctx.user.id
+        ctx.session.add(member)
     await revoke_user_sessions(ctx.session, user_id, company_id=ctx.company_id)
     audit(ctx, "user.access_revoked", "user", user_id)
 
