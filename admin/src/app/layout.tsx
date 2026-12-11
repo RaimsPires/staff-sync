@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
+import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { Providers } from "@/components/providers";
 import "./globals.css";
@@ -16,6 +16,8 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
+  // The long legal documents are rendered on the server only; keep them out of the client bundle.
+  const legal = Object.fromEntries(Object.entries(messages.Legal as AbstractIntlMessages).filter(([key]) => key !== "terms" && key !== "privacy"));
   return (
     <html
       lang={locale}
@@ -23,7 +25,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        <NextIntlClientProvider locale={locale} messages={{ ...messages, Legal: legal }}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
       </body>

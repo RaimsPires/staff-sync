@@ -10,7 +10,7 @@ import { useSession } from '@/core/session/session-store';
 import { repos } from '@/data';
 import { useTheme } from '@/core/theme/theme-provider';
 import { radius, spacing } from '@/core/theme/tokens';
-import { BottomSheet, Button, Icon, Screen, Text, initialsOf, useToast } from '@/ui';
+import { BottomSheet, Button, Icon, Screen, Text, initialsOf, useToast, useOpenLink } from '@/ui';
 
 export function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -25,6 +25,7 @@ export function Row({ label, value }: { label: string; value: string }) {
 
 export function ProfileScreen() {
   const { t } = useTranslation();
+  const openLink = useOpenLink();
   const { colors } = useTheme();
   const user = useSession((s) => s.user);
   const [picked, setPicked] = useState<string | null | undefined>(); // undefined: show the saved photo
@@ -149,14 +150,14 @@ export function ProfileScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('profile.callManager')}
-            onPress={() => void Linking.openURL(`tel:${user.managerPhone}`)}
+            onPress={() => void openLink(`tel:${user.managerPhone}`)}
             style={[styles.round, { backgroundColor: colors.primary }]}>
             <Icon name="call" size={18} tone="onPrimary" />
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('profile.messageManager')}
-            onPress={() => void Linking.openURL(`sms:${user.managerPhone}`)}
+            onPress={() => void openLink(`sms:${user.managerPhone}`)}
             style={[styles.round, styles.roundOutline, { backgroundColor: colors.card, borderColor: colors.primary }]}>
             <Icon name="chatbubble-ellipses-outline" size={18} tone="primary" />
           </Pressable>

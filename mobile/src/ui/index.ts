@@ -29,3 +29,4 @@ export { Toggle } from './toggle';
 export { RoundButton } from './round-button';
 export { TimeField, isValidTime } from './time-field';
 export { Splash } from './splash';
+export { useOpenLink } from './use-open-link';

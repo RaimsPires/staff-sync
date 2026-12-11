@@ -1796,6 +1796,9 @@
         "error": "Erreur"
       },
       "downloadErrors": "Télécharger les lignes ignorées",
+      "pinsTitle": "Codes PIN borne",
+      "pinsWarning": "Remettez ces codes PIN maintenant. Ils ne seront plus affichés.",
+      "pin": "Code PIN borne : {pin}",
       "back": "Retour",
       "next": {
         "1": "Continuer",

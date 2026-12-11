@@ -2,19 +2,20 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { capitalize, formatDate, formatTime } from '@/core/format';
 import { useTheme } from '@/core/theme/theme-provider';
 import { radius, spacing } from '@/core/theme/tokens';
 import { repos } from '@/data';
-import { Button, ResultView, Screen, Text } from '@/ui';
+import { Button, ResultView, Screen, Text, useOpenLink } from '@/ui';
 
 const SUPPORT_EMAIL = 'support@staffsync.co';
 
 /** Reached from the "You didn't check out" reminder; explains the gap and points to the admin. */
 export function ForgottenCheckoutScreen() {
   const { t, i18n } = useTranslation();
+  const openLink = useOpenLink();
   const { colors } = useTheme();
   const { recordId } = useLocalSearchParams<{ recordId?: string }>();
   const { data: record } = useQuery({
@@ -40,7 +41,7 @@ export function ForgottenCheckoutScreen() {
       scroll={false}
       footer={
         <>
-          <Button large label={t('check.contactAdmin')} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+          <Button large label={t('check.contactAdmin')} onPress={() => void openLink(`mailto:${SUPPORT_EMAIL}`)} />
           <Button variant="ghost" label={t('check.backHome')} onPress={() => router.dismissTo('/')} />
         </>
       }>

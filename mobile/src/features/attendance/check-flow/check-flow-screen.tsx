@@ -12,7 +12,7 @@ import { repos } from '@/data';
 import { selectPending, useOfflineQueue } from '@/data/offline-queue';
 import { qk } from '@/data/query-keys';
 import { BREAK_MINUTES, daySummary, workedMinutes, type Assignment } from '@/domain';
-import { Banner, Button, Icon, ResultView, Screen, SiteMap, Text, useToast } from '@/ui';
+import { Banner, Button, Icon, ResultView, Screen, SiteMap, Text, useToast, useOpenLink } from '@/ui';
 
 import { useAssignmentRecord } from '../../home/queries';
 import { QrStep, SelfieStep } from './camera-steps';
@@ -62,6 +62,7 @@ const signed = (minutes: number, t: Parameters<typeof formatDuration>[1]) => `${
 
 export function CheckFlowScreen({ mode }: { mode: FlowMode }) {
   const { t, i18n } = useTranslation();
+  const openLink = useOpenLink();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -141,7 +142,7 @@ export function CheckFlowScreen({ mode }: { mode: FlowMode }) {
     return (
       <Screen
         scroll={false}
-        footer={footer({ label: t('check.contactAdmin'), onPress: () => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`) }, { label: t('common.cancel'), onPress: close })}>
+        footer={footer({ label: t('check.contactAdmin'), onPress: () => void openLink(`mailto:${SUPPORT_EMAIL}`) }, { label: t('common.cancel'), onPress: close })}>
         <ResultView tone="danger" icon="phone-portrait-outline" title={t('check.deviceTitle')} body={t('check.deviceBody')} />
       </Screen>
     );

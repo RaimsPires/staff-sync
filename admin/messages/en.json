@@ -12,10 +12,10 @@
     "trialEnded": "Trial ended",
     "trialEndedDescription": "Only an admin can reactivate this workspace.",
     "choosePlan": "Choose a plan",
-    "emptyTitle": "No companies match “{query}”",
+    "emptyTitle": "No companies match â{query}â",
     "emptyDescription": "Check the spelling, or ask the company admin to invite you.",
     "clearSearch": "Clear search",
-    "missing": "Don’t see your company? Ask its admin to send an invitation to {email}.",
+    "missing": "Donât see your company? Ask its admin to send an invitation to {email}.",
     "roles": {
       "admin": "Company admin",
       "branch": "Branch manager",
@@ -27,12 +27,12 @@
       "branch": "{name} branch",
       "site": "{name}"
     },
-    "meta": "{employees} employees · {sites, plural, one {# site} other {# sites}}",
+    "meta": "{employees} employees Â· {sites, plural, one {# site} other {# sites}}",
     "last": {
       "today": "Today, {time}",
       "yesterday": "Yesterday, {time}"
     },
-    "openFailed": "Couldn’t open this workspace."
+    "openFailed": "Couldnât open this workspace."
   },
   "Invite": {
     "invitedYou": "invited you to join the workspace",
@@ -49,7 +49,7 @@
     "password": "Password",
     "passwordPlaceholder": "At least 8 characters",
     "accept": "Accept and join {company}",
-    "joining": "Joining…",
+    "joining": "Joiningâ¦",
     "legal": "By accepting, you agree to the",
     "terms": "Terms of Service",
     "and": "and the",
@@ -80,7 +80,7 @@
     "toasts": {
       "expiredLink": "This invitation has expired. Ask for a new one.",
       "invalidLink": "This invitation is no longer valid.",
-      "failed": "Couldn’t accept the invitation. Try again."
+      "failed": "Couldnât accept the invitation. Try again."
     },
     "allowedScope": "Access set by your administrator"
   },
@@ -89,7 +89,7 @@
     "rail": {
       "title": "Set up your workspace"
     },
-    "progress": "Step {step} of {total} · {label}",
+    "progress": "Step {step} of {total} Â· {label}",
     "complete": "Setup complete",
     "eyebrow": "STEP {step} / {total}",
     "summary": "{count, plural, one {Fix # field to continue.} other {Fix # fields to continue.}}",
@@ -183,19 +183,19 @@
       "agreeTail": ", including processing of employee location data.",
       "haveAccount": "Already have an account?",
       "signIn": "Sign in",
-      "ssoSignedIn": "Signed in with SSO — email already verified"
+      "ssoSignedIn": "Signed in with SSO â email already verified"
     },
     "verify": {
       "sentTo": "We sent a 6-digit code to",
       "yourEmail": "your email",
       "digit": "Digit {n}",
       "resendIn": "Resend code in",
-      "didntGet": "Didn’t get it?",
+      "didntGet": "Didnât get it?",
       "resend": "Resend code",
       "changeEmail": "Change email",
       "newCode": "New code sent to {email}",
       "hint": "Prototype: any 6 digits work (000000 is rejected).",
-      "resendFailed": "Couldn’t send a new code."
+      "resendFailed": "Couldnât send a new code."
     },
     "company": {
       "name": "Company name",
@@ -224,7 +224,7 @@
       "language": "Default language",
       "languageHint": "Employees can change it in the app",
       "english": "English",
-      "french": "Français"
+      "french": "FranÃ§ais"
     },
     "branch": {
       "companyFallback": "Company",
@@ -241,7 +241,7 @@
       "name": "Site name",
       "address": "Address",
       "searchAddress": "Search an address",
-      "searching": "Searching…",
+      "searching": "Searchingâ¦",
       "searchFailed": "Address search is unavailable. Click the map to place the pin.",
       "noResults": "No address found",
       "radius": "Geofence radius",
@@ -254,7 +254,7 @@
       "mapHint": "Click the map to move the pin"
     },
     "hours": {
-      "weekdays": "Mon–Fri",
+      "weekdays": "MonâFri",
       "noDays": "no days",
       "days": {
         "mon": "Mon",
@@ -275,7 +275,7 @@
       "late": "Late",
       "ruleOnTime": "On time: check-in before {time} ({start} + {grace} min grace)",
       "ruleLate": "Late: check-in from {time} onwards",
-      "ruleHours": "{days}, {start}–{end} · {hours} per day",
+      "ruleHours": "{days}, {start}â{end} Â· {hours} per day",
       "defaultsNote": "These are company defaults. You can override them per site or per employee later."
     },
     "team": {
@@ -283,7 +283,7 @@
       "contact": "Phone or email",
       "role": "Role",
       "namePlaceholder": "Name",
-      "contactPlaceholder": "+33 6… or name@company.com",
+      "contactPlaceholder": "+33 6â¦ or name@company.com",
       "roles": {
         "employee": "Employee",
         "site": "Site manager",
@@ -297,17 +297,17 @@
     },
     "done": {
       "fallbackName": "there",
-      "title": "You’re all set, {name}!",
+      "title": "Youâre all set, {name}!",
       "subtitle": "{company} is ready. Employees can start checking in at {site} as soon as they install the app.",
       "fallbackCompany": "Your company",
       "fallbackSite": "your first site",
       "fallbackSiteLower": "your site",
       "recap": {
         "company": "Company",
-        "branchSite": "Branch → Site",
+        "branchSite": "Branch â Site",
         "hours": "Hours",
-        "invitedPlan": "Invited · Plan",
-        "trial": "{plan} · {days}-day trial"
+        "invitedPlan": "Invited Â· Plan",
+        "trial": "{plan} Â· {days}-day trial"
       },
       "nextSteps": "Next steps",
       "checklist": {
@@ -317,7 +317,7 @@
         },
         "managers": {
           "title": "Invite site managers",
-          "description": "They can check in employees who don’t have a smartphone"
+          "description": "They can check in employees who donât have a smartphone"
         },
         "schedules": {
           "title": "Create schedules",
@@ -331,7 +331,7 @@
       "nameFull": "Enter your first and last name.",
       "emailRequired": "Enter your work email.",
       "emailInvalid": "Enter a valid email address, like name@company.com.",
-      "emailPersonal": "Use your work email. Personal addresses (Gmail, Outlook…) can’t create a company workspace.",
+      "emailPersonal": "Use your work email. Personal addresses (Gmail, Outlookâ¦) canât create a company workspace.",
       "passwordRequired": "Create a password.",
       "passwordWeak": "Password is too weak. Use at least 10 characters with a mix of letters and numbers.",
       "phoneInvalid": "Enter a valid phone number for the selected country",
@@ -351,13 +351,13 @@
       "endBeforeStart": "End time must be after start time. For night shifts, create a custom schedule after setup.",
       "personName": "Add a name for this person.",
       "personContact": "Add a phone number or email so we can send the invite.",
-      "personInvalid": "That doesn’t look like a valid phone number or email.",
+      "personInvalid": "That doesnât look like a valid phone number or email.",
       "planRequired": "Select a plan to continue.",
       "emailTaken": "An account with this email already exists",
       "tooMany": "Too many attempts. Try again later.",
       "serverFailed": "Something went wrong on our side. Try again.",
-      "offline": "Can’t reach the server. Check your connection.",
-      "personFailed": "Couldn’t add this person",
+      "offline": "Canât reach the server. Check your connection.",
+      "personFailed": "Couldnât add this person",
       "phoneTaken": "That phone number is already used by another account"
     },
     "plan": {
@@ -404,7 +404,7 @@
       "searchCountry": "Search country by name",
       "noCountry": "No country found"
     },
-    "working": "Working…",
+    "working": "Workingâ¦",
     "close": "Close"
   },
   "Auth": {
@@ -417,7 +417,7 @@
     "forgot": "Forgot password?",
     "remember": "Remember me for 30 days",
     "signIn": "Sign in",
-    "signingIn": "Signing in…",
+    "signingIn": "Signing inâ¦",
     "or": "or",
     "google": "Continue with Google",
     "microsoft": "Continue with Microsoft",
@@ -428,7 +428,7 @@
     "theme": "Toggle theme",
     "language": "Language",
     "footer": {
-      "copyright": "© 2026 StaffSync",
+      "copyright": "Â© 2026 StaffSync",
       "privacy": "Privacy",
       "terms": "Terms",
       "status": "System status"
@@ -456,67 +456,67 @@
       "other": "Use another account"
     },
     "offline": {
-      "title": "You’re offline",
-      "description": "Check your connection. You can sign in once you’re back online.",
+      "title": "Youâre offline",
+      "description": "Check your connection. You can sign in once youâre back online.",
       "button": "Waiting for connection"
     },
     "toasts": {
-      "signedIn": "Signed in — redirecting…",
-      "ssoUnavailable": "Single sign-on isn’t available yet.",
-      "redirecting": "Redirecting to {provider}…",
+      "signedIn": "Signed in â redirectingâ¦",
+      "ssoUnavailable": "Single sign-on isnât available yet.",
+      "redirecting": "Redirecting to {provider}â¦",
       "resetSent": "Reset link sent to {email}",
       "yourEmail": "your email",
-      "failed": "Couldn’t send the email. Try again.",
-      "offline": "Can’t reach the server. Check your connection.",
-      "unverified": "Verify your email first — check your inbox.",
-      "mfa": "Two-factor sign-in isn’t available here yet.",
+      "failed": "Couldnât send the email. Try again.",
+      "offline": "Canât reach the server. Check your connection.",
+      "unverified": "Verify your email first â check your inbox.",
+      "mfa": "Two-factor sign-in isnât available here yet.",
       "sso": {
         "cancelled": "Sign-in was cancelled.",
-        "failed": "Single sign-on didn’t work. Try again or use your password.",
-        "unverified": "Your provider hasn’t verified this e-mail address.",
+        "failed": "Single sign-on didnât work. Try again or use your password.",
+        "unverified": "Your provider hasnât verified this e-mail address.",
         "not_invited": "No StaffSync account uses this address. Ask an administrator to invite you.",
-        "not_configured": "Single sign-on isn’t set up for this company yet."
+        "not_configured": "Single sign-on isnât set up for this company yet."
       }
     },
     "brandPanel": {
-      "title": "Know who’s on site, right now.",
+      "title": "Know whoâs on site, right now.",
       "subtitle": "Geofenced check-ins, live attendance across every branch and site, and fraud flags you can actually act on.",
       "chips": {
         "gps": "GPS geofencing",
         "leave": "Leave approvals",
         "roles": "Role-based access"
       },
-      "today": "Today · all sites",
+      "today": "Today Â· all sites",
       "live": "Live",
       "present": "present",
       "onTime": "On time",
       "late": "Late",
       "flagged": "Flagged",
       "person": "Camille Durand",
-      "checkin": "Checked in · Part-Dieu Tower"
+      "checkin": "Checked in Â· Part-Dieu Tower"
     },
     "mfa": {
       "title": "Two-step verification",
       "subtitle": "Enter the 6-digit code from your authenticator app, or one of your backup codes.",
       "code": "Verification code",
       "short": "Enter the 6-digit code",
-      "wrong": "That code isn’t right",
+      "wrong": "That code isnât right",
       "expired": "This sign-in expired. Please start again.",
-      "failed": "Couldn’t verify the code. Try again.",
+      "failed": "Couldnât verify the code. Try again.",
       "trust": "Trust this device for 30 days",
       "verify": "Verify",
       "back": "Back to sign in"
     },
     "reset": {
       "title": "Choose a new password",
-      "subtitle": "Pick a strong password you don’t use anywhere else.",
+      "subtitle": "Pick a strong password you donât use anywhere else.",
       "password": "New password",
       "confirm": "Confirm password",
       "weak": "Use at least 10 characters with a mix of letters and numbers",
-      "mismatch": "The two passwords don’t match",
+      "mismatch": "The two passwords donât match",
       "submit": "Set new password",
       "done": "Password updated. Sign in with your new password.",
-      "failed": "Couldn’t reset the password. Try again.",
+      "failed": "Couldnât reset the password. Try again.",
       "invalidTitle": "This link no longer works",
       "invalidBody": "The reset link is invalid or has expired. Ask for a new one from the sign-in page.",
       "backToSignIn": "Back to sign in",
@@ -525,16 +525,16 @@
     },
     "changePassword": {
       "title": "Choose your password",
-      "subtitle": "You signed in with a temporary password. Choose your own now ({n} characters or more); you’ll use it from now on.",
+      "subtitle": "You signed in with a temporary password. Choose your own now ({n} characters or more); youâll use it from now on.",
       "newPassword": "New password",
       "confirm": "Confirm password",
       "show": "Show passwords",
       "tooShort": "Use at least {n} characters.",
-      "mismatch": "The two passwords don’t match.",
+      "mismatch": "The two passwords donât match.",
       "same": "Choose a password different from the temporary one.",
       "save": "Save and continue",
       "saved": "Password saved",
-      "failed": "Couldn’t save your password. Try again."
+      "failed": "Couldnât save your password. Try again."
     }
   },
   "Status": {
@@ -563,13 +563,13 @@
       "annual": "Annual leave"
     },
     "reject": {
-      "title": "Reject {name}’s request",
+      "title": "Reject {name}âs request",
       "reason": "Reason",
       "placeholder": "Tell the employee why this request cannot be approved",
       "hint": "The employee is notified with this reason.",
       "cancel": "Cancel",
       "confirm": "Reject request",
-      "done": "{name}’s request rejected"
+      "done": "{name}âs request rejected"
     },
     "title": "Leave",
     "subtitle": "Review requests, see who is away and keep balances accurate.",
@@ -581,7 +581,7 @@
     "stages": {
       "chg": "Changes requested",
       "site": "Site manager review",
-      "rec": "Recommended · awaiting HR",
+      "rec": "Recommended Â· awaiting HR",
       "hr": "HR review",
       "done": "Approved",
       "no": "Rejected",
@@ -590,7 +590,7 @@
         "certificate": "Medical certificate attached",
         "recommended": "Recommended by {name}",
         "insufficient": "Insufficient balance",
-        "shortNotice": "Short notice · {name}"
+        "shortNotice": "Short notice Â· {name}"
       },
       "approvedBy": "Approved by {name}",
       "cancelledOn": "Cancelled on {date}"
@@ -619,7 +619,7 @@
         "clear": "Clear filters"
       },
       "waitingOnMe": "Waiting on me",
-      "summary": "{pending, plural, one {# pending request} other {# pending requests}} · {mine} waiting on you",
+      "summary": "{pending, plural, one {# pending request} other {# pending requests}} Â· {mine} waiting on you",
       "selected": "{count, plural, one {# selected} other {# selected}}",
       "negativeWarning": "{count, plural, one {# request takes the balance below zero.} other {# requests take the balance below zero.}}",
       "approveSelected": "Approve selected",
@@ -638,16 +638,16 @@
         "actions": "Actions"
       },
       "days": "{count, plural, one {# day} other {# days}}",
-      "halfDay": "½ day ({half})",
+      "halfDay": "Â½ day ({half})",
       "attachment": "Attachment",
       "overlapWith": "Also off: {names} ({site})",
       "goesNegative": "balance goes negative",
       "approve": "Approve",
       "reject": "Reject",
-      "rejectReason": "Reason for rejecting {name}’s request",
+      "rejectReason": "Reason for rejecting {name}âs request",
       "confirmRejectOne": "Confirm rejection",
-      "approvedToast": "{name}’s request approved",
-      "rejectedToast": "{name}’s request rejected",
+      "approvedToast": "{name}âs request approved",
+      "rejectedToast": "{name}âs request rejected",
       "remaining": "{count, plural, one {# day} other {# days}} left",
       "exceedsBalance": "Exceeds the balance by {count, plural, one {# day} other {# days}}",
       "bulkApproved": "{count, plural, one {# request approved} other {# requests approved}}",
@@ -657,7 +657,7 @@
       "confirmApprove": "{count, plural, one {Approve # request} other {Approve # requests}}",
       "confirmReject": "{count, plural, one {Reject # request} other {Reject # requests}}",
       "empty": {
-        "zero": "You’re all caught up",
+        "zero": "Youâre all caught up",
         "none": "No requests found",
         "nothingWaiting": "Nothing is waiting for a decision.",
         "tryAnother": "Try another tab or clear the filters."
@@ -694,18 +694,18 @@
       "coverage": "Team coverage",
       "coverageStates": {
         "good": "Good coverage",
-        "tight": "Tight · {count} off",
-        "short": "Short staffed · {count} off"
+        "tight": "Tight Â· {count} off",
+        "short": "Short staffed Â· {count} off"
       },
       "offTooltip": "Off: {names}",
       "colleagueOff": "Colleagues off on these dates",
       "thisRequest": "This request",
       "sameSite": "Same site",
-      "sameBranch": "Same branch · {site}",
+      "sameBranch": "Same branch Â· {site}",
       "alsoOff": "Also off",
       "nobodyElse": "Nobody else is off at {site}.",
       "affected": "{count, plural, one {# affected shift} other {# affected shifts}}",
-      "affectedShift": "Shift {hours} · {site}",
+      "affectedShift": "Shift {hours} Â· {site}",
       "affectedIntervention": "Planned intervention",
       "noAffected": "No shifts are affected.",
       "reassign": "Reassign",
@@ -787,7 +787,7 @@
           "approve": "Recommendation sent",
           "reject": "Advice sent"
         },
-        "failed": "Couldn’t send your recommendation"
+        "failed": "Couldnât send your recommendation"
       },
       "noHistory": "No other leave on record.",
       "noReason": "No reason given.",
@@ -824,9 +824,9 @@
       "onlyWithLeave": "Only people with leave",
       "pendingHatched": "Pending (hatched)",
       "employee": "Employee",
-      "groupMeta": "{count, plural, one {# person} other {# people}} · peak {peak} off",
+      "groupMeta": "{count, plural, one {# person} other {# people}} Â· peak {peak} off",
       "empty": "No one matches these filters.",
-      "holidayTitle": "Public holiday · {name}",
+      "holidayTitle": "Public holiday Â· {name}",
       "holidays": {
         "allSaints": "All Saints",
         "armistice": "Armistice Day",
@@ -874,7 +874,7 @@
         "title": "Adjustments this session"
       },
       "modal": {
-        "title": "Adjust balance · {name}",
+        "title": "Adjust balance Â· {name}",
         "type": "Leave type",
         "days": "Days to add or remove",
         "minus": "Remove half a day",
@@ -887,7 +887,7 @@
         "cancel": "Cancel",
         "apply": "Apply adjustment"
       },
-      "adjustFailed": "Couldn’t adjust the balance."
+      "adjustFailed": "Couldnât adjust the balance."
     }
   },
   "Data": {
@@ -923,14 +923,14 @@
     "viewAttendance": "Attendance",
     "openSite": "Open site",
     "scope": {
-      "company": "{company} – all branches",
-      "branch": "{branch} Branch – all sites",
-      "site": "{site} – {branch} Branch",
-      "meta": "{sites, plural, one {# site} other {# sites}} · {employees} employees scheduled"
+      "company": "{company} â all branches",
+      "branch": "{branch} Branch â all sites",
+      "site": "{site} â {branch} Branch",
+      "meta": "{sites, plural, one {# site} other {# sites}} Â· {employees} employees scheduled"
     },
     "live": {
       "refresh": "Refresh now",
-      "refreshing": "refreshing…",
+      "refreshing": "refreshingâ¦",
       "paused": "paused",
       "justNow": "just now",
       "ago": "updated {seconds}s ago",
@@ -952,7 +952,7 @@
     },
     "map": {
       "title": "Live map",
-      "subtitle": "{count, plural, one {# site} other {# sites}} · present / expected",
+      "subtitle": "{count, plural, one {# site} other {# sites}} Â· present / expected",
       "good": "On track",
       "watch": "Watch",
       "risk": "At risk"
@@ -979,27 +979,27 @@
         "uncov": "Interventions"
       },
       "fraud": {
-        "title": "Fraud flag · {name}",
+        "title": "Fraud flag Â· {name}",
         "distance": "{distance} outside the geofence",
         "mock": "Mock location detected",
         "dismissed": "Flag dismissed"
       },
       "missing": {
-        "title": "Missing check-out · {name}",
+        "title": "Missing check-out Â· {name}",
         "description": "Shift ended {time}",
         "setOut": "Set check-out 06:00",
         "done": "{name} checked out at 06:00"
       },
       "unsched": {
-        "title": "Unscheduled check-in · {name}",
+        "title": "Unscheduled check-in Â· {name}",
         "description": "No shift planned today",
         "add": "Accept check-in",
         "added": "{name}'s check-in accepted",
         "rejected": "Check-in rejected"
       },
       "leave": {
-        "title": "Leave request · {name}",
-        "approved": "{name}’s leave approved"
+        "title": "Leave request Â· {name}",
+        "approved": "{name}âs leave approved"
       },
       "uncov": {
         "title": "Intervention without assignee",
@@ -1008,7 +1008,7 @@
         "notified": "Team notified",
         "noManagers": "No managers on this site to notify"
       },
-      "failed": "Couldn’t complete the action. Try again."
+      "failed": "Couldnât complete the action. Try again."
     },
     "trend": {
       "title": "Attendance rate",
@@ -1020,7 +1020,7 @@
     },
     "methods": {
       "title": "Check-in method",
-      "subtitleToday": "Today’s check-ins",
+      "subtitleToday": "Todayâs check-ins",
       "subtitleDay": "Check-ins on {date}",
       "checkins": "check-ins",
       "chartLabel": "{total} check-ins by method",
@@ -1039,13 +1039,13 @@
     },
     "punctuality": {
       "title": "Punctuality",
-      "subtitle": "Share of on-time arrivals · {when}",
+      "subtitle": "Share of on-time arrivals Â· {when}",
       "today": "today",
       "byBranch": "By branch",
       "bySite": "By site",
       "sites": "{count, plural, one {# site} other {# sites}}",
       "present": "{count} present",
-      "tooltip": "{onTime}% on time · {late} late",
+      "tooltip": "{onTime}% on time Â· {late} late",
       "onTime": "On time",
       "late": "Late"
     },
@@ -1101,7 +1101,7 @@
   },
   "Live": {
     "title": "Live board",
-    "subtitle": "{state} · {time} · {count} people scheduled today",
+    "subtitle": "{state} Â· {time} Â· {count} people scheduled today",
     "live": "Live",
     "paused": "Paused",
     "pause": "Pause",
@@ -1147,10 +1147,10 @@
     "viewRecord": "View record",
     "selectAll": "Select everyone at {site}",
     "fence": {
-      "flags": "Geofence active · flags today",
+      "flags": "Geofence active Â· flags today",
       "lowGps": "Low GPS accuracy",
-      "circle": "Geofence active · circle {radius} m",
-      "polygon": "Geofence active · polygon"
+      "circle": "Geofence active Â· circle {radius} m",
+      "polygon": "Geofence active Â· polygon"
     },
     "noMatch": "No employees match in this site.",
     "emptyTitle": "No employees match",
@@ -1198,17 +1198,17 @@
       "optional": "optional",
       "notePlaceholder": "e.g. Seen at the site gate by the foreman",
       "verified": "I verified this employee is on site in person",
-      "audit": "Recorded as “{method}” by {actor} and visible in the audit log.",
+      "audit": "Recorded as â{method}â by {actor} and visible in the audit log.",
       "methodAdmin": "Admin correction",
       "methodProxy": "Proxy"
     },
-    "failed": "Couldn’t complete the action. Try again."
+    "failed": "Couldnât complete the action. Try again."
   },
   "Attendance": {
     "title": "Attendance records",
-    "subtitle": "{count} records · {range} · {scope}",
+    "subtitle": "{count} records Â· {range} Â· {scope}",
     "today": "Today",
-    "approvedBy": "Approved · {name}",
+    "approvedBy": "Approved Â· {name}",
     "offlineTip": "Recorded offline, synced when back online",
     "selectPage": "Select all rows on this page",
     "scope": {
@@ -1293,7 +1293,7 @@
       "approved": "{count, plural, one {# record approved} other {# records approved}}",
       "absent": "{count} marked absent",
       "leaveSkipped": "leave days skipped",
-      "failed": "Couldn’t complete the action. Try again.",
+      "failed": "Couldnât complete the action. Try again.",
       "nothingToApprove": "Nothing to approve"
     },
     "emptyCompany": {
@@ -1330,7 +1330,7 @@
       "timeError": "Check-out must be after check-in.",
       "status": "Status",
       "auto": "Auto",
-      "autoWith": "Auto · {status}",
+      "autoWith": "Auto Â· {status}",
       "noTimesHint": "No times needed for this status.",
       "scheduledHint": "Scheduled {sched}",
       "willBe": "status will be {status}",
@@ -1340,9 +1340,9 @@
       "reason": "Reason",
       "reasonPlaceholder": "e.g. Employee had no phone, confirmed by the site manager",
       "reasonError": "A reason is required.",
-      "audit": "Saved as an admin entry by {actor} — visible in the audit log and the record’s edit history.",
+      "audit": "Saved as an admin entry by {actor} â visible in the audit log and the recordâs edit history.",
       "added": "Manual record added for {name}",
-      "failed": "Couldn’t complete the action. Try again."
+      "failed": "Couldnât complete the action. Try again."
     }
   },
   "Drawer": {
@@ -1354,13 +1354,13 @@
     "noCheckIn": "No check-in",
     "methodShort": {
       "app": "Self",
-      "proxy": "Proxy · {name}",
+      "proxy": "Proxy Â· {name}",
       "qr": "QR",
       "admin": "Admin",
       "proxyUnknown": "Proxy"
     },
     "offline": "Synced from offline mode",
-    "approvedBy": "Approved · {name}",
+    "approvedBy": "Approved Â· {name}",
     "diff": {
       "late": "+{span} late",
       "early": "{span} early",
@@ -1372,13 +1372,13 @@
     "inside": "inside",
     "outside": "outside",
     "accuracy": {
-      "suspicious": "Suspicious · mock location",
+      "suspicious": "Suspicious Â· mock location",
       "kiosk": "Fixed kiosk"
     },
     "methodLong": {
-      "app": "Self · mobile app",
+      "app": "Self Â· mobile app",
       "proxy": "Proxy by {name}",
-      "qr": "QR code · site kiosk",
+      "qr": "QR code Â· site kiosk",
       "admin": "Admin entry by {name}",
       "proxyUnknown": "Proxy check-in"
     },
@@ -1391,22 +1391,22 @@
       "title": "Flagged check-in",
       "distance": "{distance} outside the geofence",
       "mock": "Mock location detected",
-      "approve": "Approve — valid check-in",
-      "reject": "Reject — confirm fraud",
+      "approve": "Approve â valid check-in",
+      "reject": "Reject â confirm fraud",
       "noPermission": "You do not have permission to review flags.",
       "fraudConfirmed": "Fraud confirmed"
     },
     "kinds": {
       "recurring": "Recurring schedule",
-      "recurringN": "Recurring · night shift",
+      "recurringN": "Recurring Â· night shift",
       "intervention": "One-off intervention"
     },
     "events": {
       "scheduledStart": "Scheduled start",
-      "checkedIn": "Checked in · {method}",
+      "checkedIn": "Checked in Â· {method}",
       "flagged": "Flagged automatically",
       "checkedOut": "Checked out",
-      "noCheckOut": "Scheduled end — no check-out",
+      "noCheckOut": "Scheduled end â no check-out",
       "editedBy": "Edited by {name}",
       "flagApproved": "Flag approved as valid",
       "fraudConfirmed": "Fraud confirmed",
@@ -1428,7 +1428,7 @@
       "timeError": "Check-out must be after check-in.",
       "reason": "Reason (required)",
       "reasonPlaceholder": "e.g. Employee forgot to check out, confirmed by site manager",
-      "reasonError": "Add a reason — it is saved in the edit history.",
+      "reasonError": "Add a reason â it is saved in the edit history.",
       "save": "Save changes"
     },
     "location": {
@@ -1441,17 +1441,17 @@
     },
     "timeline": "Timeline",
     "detail": {
-      "failed": "Couldn’t load this record’s notes, edit history and location.",
-      "refreshFailed": "Couldn’t refresh this record’s notes and edit history. What’s shown may be out of date.",
-      "unavailable": "Not available — couldn’t load"
+      "failed": "Couldnât load this recordâs notes, edit history and location.",
+      "refreshFailed": "Couldnât refresh this recordâs notes and edit history. Whatâs shown may be out of date.",
+      "unavailable": "Not available â couldnât load"
     },
     "history": {
       "title": "Edit history",
-      "none": "No edits — this record is as captured."
+      "none": "No edits â this record is as captured."
     },
     "notes": {
       "title": "Notes",
-      "placeholder": "Add a note for other managers…",
+      "placeholder": "Add a note for other managersâ¦",
       "post": "Post note"
     },
     "delete": {
@@ -1464,13 +1464,13 @@
     "checkInBehalf": "Check in on behalf",
     "approveRecord": "Approve record",
     "toasts": {
-      "flagApproved": "Flag approved — check-in counted as valid",
-      "fraudConfirmed": "Fraud confirmed — HR notified",
+      "flagApproved": "Flag approved â check-in counted as valid",
+      "fraudConfirmed": "Fraud confirmed â HR notified",
       "approved": "Record approved",
       "checkedIn": "{name} checked in at {time}",
       "deleted": "Record deleted",
-      "updated": "Record updated — change saved to history",
-      "failed": "Couldn’t complete the action. Try again.",
+      "updated": "Record updated â change saved to history",
+      "failed": "Couldnât complete the action. Try again.",
       "nothingToApprove": "Nothing to approve"
     },
     "fields": {
@@ -1481,7 +1481,7 @@
   },
   "Alerts": {
     "title": "Fraud & alerts center",
-    "subtitle": "{open} open alerts across {sites, plural, one {# site} other {# sites}} · {high} high severity",
+    "subtitle": "{open} open alerts across {sites, plural, one {# site} other {# sites}} Â· {high} high severity",
     "searchPlaceholder": "Search employee",
     "today": "Today",
     "yesterday": "Yesterday",
@@ -1573,16 +1573,16 @@
     },
     "toasts": {
       "approved": "Approved as valid",
-      "rejectedAbsent": "Rejected · marked absent",
-      "rejectedInvalid": "Rejected · record marked invalid",
+      "rejectedAbsent": "Rejected Â· marked absent",
+      "rejectedInvalid": "Rejected Â· record marked invalid",
       "noteSaved": "Note saved",
       "escalated": "Escalated to {to}",
       "bulkApproved": "{count} alerts approved",
       "bulkRejected": "{count} alerts rejected",
-      "failed": "Couldn’t complete the action. Try again."
+      "failed": "Couldnât complete the action. Try again."
     },
     "detail": {
-      "meta": "{when} · {severity} severity",
+      "meta": "{when} Â· {severity} severity",
       "geofence": "Geofence {meters} m",
       "reportedPosition": "Reported position",
       "noGps": "No GPS point: nobody checked in for this intervention.",
@@ -1604,7 +1604,7 @@
         "suspicious": "suspicious",
         "good": "good",
         "yes": "Yes",
-        "newDevice": "No — new device",
+        "newDevice": "No â new device",
         "noCoverage": "0 of 1 staffed"
       },
       "selfie": {
@@ -1612,7 +1612,7 @@
         "none": "NONE",
         "title": "Selfie",
         "captured": "Captured at check-in.",
-        "denied": "Not captured — camera permission denied.",
+        "denied": "Not captured â camera permission denied.",
         "notApplicable": "Not applicable."
       },
       "history": {
@@ -1625,8 +1625,8 @@
       },
       "resolved": {
         "approved": "Approved as valid by {name}",
-        "rejectedInvalid": "Rejected · record invalid by {name}",
-        "rejectedAbsent": "Rejected · marked absent by {name}"
+        "rejectedInvalid": "Rejected Â· record invalid by {name}",
+        "rejectedAbsent": "Rejected Â· marked absent by {name}"
       },
       "actions": {
         "approve": "Approve as valid",
@@ -1654,13 +1654,13 @@
       "placeholder": {
         "approve": "Why is this check-in valid? (required)",
         "reject": "Reason for rejection (required)",
-        "note": "Write a note…",
+        "note": "Write a noteâ¦",
         "esc": "Context for the next admin (required)"
       },
       "confirm": {
         "approve": "Approve as valid",
-        "rejectAbsent": "Reject · mark absent",
-        "rejectInvalid": "Reject · mark invalid",
+        "rejectAbsent": "Reject Â· mark absent",
+        "rejectInvalid": "Reject Â· mark invalid",
         "note": "Save note",
         "esc": "Escalate"
       }
@@ -1668,7 +1668,7 @@
   },
   "Employees": {
     "title": "Employees",
-    "subtitle": "{total} employees · {active} active · {invited} invited",
+    "subtitle": "{total} employees Â· {active} active Â· {invited} invited",
     "planUsage": "{used} of {limit} seats used",
     "export": "Export",
     "importCsv": "Import CSV",
@@ -1676,10 +1676,10 @@
     "searchPlaceholder": "Search name, ID or phone",
     "exported": "Exported {count} employees",
     "reactivated": "{name} reactivated",
-    "actionFailed": "Couldn’t complete that. Try again.",
+    "actionFailed": "Couldnât complete that. Try again.",
     "inviteResent": "Invite resent to {name}",
     "alreadyActive": "{name} has already signed in and set a password. There is no invitation to resend.",
-    "deviceReset": "{name}’s device was reset",
+    "deviceReset": "{name}âs device was reset",
     "deactivated": "{name} deactivated",
     "filters": {
       "branch": "Branch",
@@ -1756,12 +1756,12 @@
       },
       "emptyFile": "That file has no data rows.",
       "choose": "Choose a CSV file",
-      "ready": "Ready · {count, plural, one {# row} other {# rows}}. Click to replace.",
-      "dropHint": "or drag it here · .csv up to 5 MB",
+      "ready": "Ready Â· {count, plural, one {# row} other {# rows}}. Click to replace.",
+      "dropHint": "or drag it here Â· .csv up to 5 MB",
       "downloadTemplate": "Download the template",
       "templateDownloaded": "Template downloaded",
       "mapHint": "Match each StaffSync field to a column of your file. {count, plural, one {# row} other {# rows}} found.",
-      "skip": "— Skip —",
+      "skip": "â Skip â",
       "example": "e.g. {value}",
       "fields": {
         "name": "Full name",
@@ -1785,9 +1785,9 @@
         "nameRequired": "Full name is required",
         "idRequired": "Employee ID is required",
         "idExists": "Employee ID {value} already exists",
-        "phoneInvalid": "Phone “{value}” is not valid",
-        "unknownSite": "Unknown site “{value}”",
-        "unknownTitle": "Unknown job title “{value}”"
+        "phoneInvalid": "Phone â{value}â is not valid",
+        "unknownSite": "Unknown site â{value}â",
+        "unknownTitle": "Unknown job title â{value}â"
       },
       "result": {
         "imported": "Imported",
@@ -1796,6 +1796,9 @@
         "error": "Error"
       },
       "downloadErrors": "Download skipped rows",
+      "pinsTitle": "Kiosk PINs",
+      "pinsWarning": "Hand these PINs out now. They won’t be shown again.",
+      "pin": "Kiosk PIN: {pin}",
       "back": "Back",
       "next": {
         "1": "Continue",
@@ -1814,7 +1817,7 @@
       "save": "Save employee",
       "saveAnother": "Save and add another",
       "saveChanges": "Save changes",
-      "select": "Select…",
+      "select": "Selectâ¦",
       "added": "{name} added",
       "updated": "{name} updated",
       "inviteSent": "invite sent",
@@ -1846,14 +1849,14 @@
       "sites": "Sites",
       "defaultSite": "Default site",
       "makeDefault": "Make default",
-      "sitesSummary": "{count} assigned · default {site}",
+      "sitesSummary": "{count} assigned Â· default {site}",
       "noSites": "None assigned",
       "attendance": "Attendance",
       "hasSmartphone": "Has a smartphone",
       "smartphoneOn": "Checks in with the StaffSync app.",
-      "smartphoneOff": "Checks in by badge QR with a site manager’s proxy check-in.",
+      "smartphoneOff": "Checks in by badge QR with a site managerâs proxy check-in.",
       "badge": "Badge and PIN",
-      "badgeAfterSave": "The badge QR and PIN are issued from the employee’s profile after saving, and shown once.",
+      "badgeAfterSave": "The badge QR and PIN are issued from the employeeâs profile after saving, and shown once.",
       "newPin": "Generate a new PIN",
       "print": "Print",
       "badgePrinted": "Badge sent to the printer",
@@ -1884,7 +1887,7 @@
         "sitesRequired": "Assign at least one site",
         "contactRequired": "Enter an email address or a phone number"
       },
-      "saveFailed": "Couldn’t save. Try again.",
+      "saveFailed": "Couldnât save. Try again.",
       "sendDetails": "Send sign-in details",
       "detailsByEmail": "A temporary password is sent to {value}. They choose their own at first sign-in.",
       "detailsBySms": "No email: a temporary password is sent by SMS to {value}. They choose their own at first sign-in.",
@@ -1909,7 +1912,7 @@
       "newPin": "New PIN issued",
       "toasts": {
         "badge": "New badge and PIN generated",
-        "failed": "Couldn’t complete the request.",
+        "failed": "Couldnât complete the request.",
         "invited": "Invitation sent to {name}",
         "alreadyActive": "{name} has already signed in and set a password. There is no invitation to resend."
       },
@@ -1977,7 +1980,7 @@
         "none": "No recurring schedule.",
         "edit": "Edit schedule",
         "remove": "Remove schedule",
-        "weekdays": "Monday – Friday",
+        "weekdays": "Monday â Friday",
         "interventions": "Upcoming interventions",
         "items": {
           "boiler": "Boiler inspection",
@@ -1997,13 +2000,13 @@
           "days": "Select at least one day",
           "time": "End time must be after start time"
         },
-        "failed": "Couldn’t save the schedule.",
+        "failed": "Couldnât save the schedule.",
         "shared": "This schedule is shared with {count} other people. Change it in Schedules.",
         "noInterventions": "No interventions planned.",
         "intervention": "Intervention",
         "publishFailed": "Saved as a draft; publishing failed: {reason}",
         "publishFailedGeneric": "Saved as a draft; publishing failed.",
-        "draftBadge": "Draft — not published"
+        "draftBadge": "Draft â not published"
       },
       "leave": {
         "balances": "Balances",
@@ -2011,7 +2014,7 @@
         "adjust": "Adjust a balance",
         "type": "Leave type",
         "days": "Days",
-        "daysPlaceholder": "+2 or −1.5",
+        "daysPlaceholder": "+2 or â1.5",
         "reason": "Reason",
         "reasonPlaceholder": "Reason (required, min. 3 characters)",
         "apply": "Apply adjustment",
@@ -2023,7 +2026,7 @@
           "pending": "Pending",
           "rejected": "Rejected"
         },
-        "adjustFailed": "Couldn’t adjust the balance."
+        "adjustFailed": "Couldnât adjust the balance."
       },
       "device": {
         "registered": "Registered device",
@@ -2056,8 +2059,8 @@
         "logins": "Login history",
         "noLogins": "No logins yet.",
         "success": "Success",
-        "failed": "Failed — wrong code",
-        "resetFailed": "Couldn’t reset the device."
+        "failed": "Failed â wrong code",
+        "resetFailed": "Couldnât reset the device."
       },
       "docs": {
         "documents": "Documents",
@@ -2068,11 +2071,11 @@
         "uploaded": "Uploaded {name}",
         "justNow": "just now",
         "notes": "Admin notes",
-        "notePlaceholder": "Add a note…",
+        "notePlaceholder": "Add a noteâ¦",
         "addNote": "Add note",
         "seedNote": "Prefers early shifts. Has asked to be considered for team lead.",
-        "failed": "Couldn’t save the note.",
-        "documentsSoon": "Document storage isn’t available yet.",
+        "failed": "Couldnât save the note.",
+        "documentsSoon": "Document storage isnât available yet.",
         "noNotes": "No notes yet."
       },
       "activity": {
@@ -2080,7 +2083,7 @@
         "by": "By {name}",
         "to": "To {value}",
         "standard": "Standard full-time",
-        "flagDetail": "Outside geofence · by {name}",
+        "flagDetail": "Outside geofence Â· by {name}",
         "actions": {
           "created": "Employee created",
           "assigned": "Assigned to {site}",
@@ -2116,14 +2119,14 @@
       "passwordHint": "Confirm with your own password",
       "cancel": "Cancel",
       "confirm": "Erase permanently",
-      "done": "{name}’s personal data was erased",
-      "failed": "Couldn’t erase this person"
+      "done": "{name}âs personal data was erased",
+      "failed": "Couldnât erase this person"
     }
   },
   "Sites": {
     "title": "Branches & sites",
     "subtitleSites": "{count, plural, one {# site} other {# sites}} with their geofence, team and live attendance",
-    "subtitleBranches": "Branches group sites; each site’s geofence is what check-ins are validated against",
+    "subtitleBranches": "Branches group sites; each siteâs geofence is what check-ins are validated against",
     "tabs": {
       "branches": "Branches",
       "sites": "Sites"
@@ -2168,8 +2171,8 @@
       "status": "Status"
     },
     "fence": {
-      "circle": "Circle · {radius} m",
-      "polygon": "Polygon · {area} ha"
+      "circle": "Circle Â· {radius} m",
+      "polygon": "Polygon Â· {area} ha"
     },
     "actions": {
       "menu": "Actions for {name}",
@@ -2191,16 +2194,16 @@
       "updated": "Site updated",
       "reactivated": "{name} reactivated",
       "deactivated": "{name} deactivated",
-      "failed": "Couldn’t save. Try again.",
+      "failed": "Couldnât save. Try again.",
       "manager": {
         "otherRole": "This person already has another dashboard role. Change it in Users & roles first.",
-        "escalation": "You can’t make this person a site manager: they would get access you don’t have.",
+        "escalation": "You canât make this person a site manager: they would get access you donât have.",
         "otherRoleNamed": "{name} already has another dashboard role. Change it in Users & roles first.",
-        "escalationNamed": "You can’t make {name} a site manager: they would get access you don’t have."
+        "escalationNamed": "You canât make {name} a site manager: they would get access you donât have."
       }
     },
     "qr": {
-      "title": "QR code · {name}",
+      "title": "QR code Â· {name}",
       "close": "Close",
       "print": "Print",
       "sent": "Sent to the printer",
@@ -2224,7 +2227,7 @@
       "timezone": "Timezone",
       "address": "Address",
       "addressPlaceholder": "Search an address",
-      "searching": "Searching…",
+      "searching": "Searchingâ¦",
       "searchFailed": "Address search is unavailable. Click the map to place the pin.",
       "noResults": "No address found",
       "managers": "Site managers",
@@ -2273,10 +2276,10 @@
       "zoomOut": "Zoom out",
       "hint": {
         "circleEmpty": "Click the map to place the pin",
-        "circleSet": "Drag the pin to move it · drag the white handle to resize",
+        "circleSet": "Drag the pin to move it Â· drag the white handle to resize",
         "polyDrawing": "Click to add points ({count}/3 minimum)",
-        "polyClose": "Click the first point or “Finish shape” to close",
-        "polyEdit": "Drag vertices to reshape · right-click a vertex to delete it",
+        "polyClose": "Click the first point or âFinish shapeâ to close",
+        "polyEdit": "Drag vertices to reshape Â· right-click a vertex to delete it",
         "minVertices": "A polygon needs at least 3 vertices"
       },
       "radius": "Radius",
@@ -2298,7 +2301,7 @@
         "download": "Download"
       },
       "qrDownloaded": "QR code downloaded",
-      "otherBranch": "From another branch — ask its admin",
+      "otherBranch": "From another branch â ask its admin",
       "errors": {
         "nameRequired": "Name is required",
         "nameExists": "A site with this name exists",
@@ -2318,7 +2321,7 @@
       "qr": "QR code",
       "outside": "outside the geofence",
       "noRoster": "No one is scheduled here today.",
-      "proxyBy": "Proxy · {name}",
+      "proxyBy": "Proxy Â· {name}",
       "tabs": {
         "today": "Today",
         "employees": "Employees",
@@ -2366,11 +2369,11 @@
         "cancel": "Cancel",
         "doneIn": "Proxy check-in recorded",
         "doneOut": "Proxy check-out recorded",
-        "failed": "Couldn’t record the check-in."
+        "failed": "Couldnât record the check-in."
       },
       "team": {
         "assigned": "{count} assigned employees",
-        "add": "Add employee…",
+        "add": "Add employeeâ¦",
         "addButton": "Add",
         "added": "{name} added to {site}",
         "none": "No employees assigned.",
@@ -2378,7 +2381,7 @@
         "confirmRemove": "Remove",
         "cancel": "Cancel",
         "removed": "{name} removed",
-        "failed": "Couldn’t update the team."
+        "failed": "Couldnât update the team."
       },
       "schedule": {
         "employee": "Employee",
@@ -2405,15 +2408,15 @@
       },
       "managers": {
         "title": "Site managers",
-        "add": "Add manager…",
+        "add": "Add managerâ¦",
         "addButton": "Add",
         "added": "{name} is now a manager here",
         "none": "No manager assigned.",
         "call": "Call",
-        "calling": "Calling {name}…",
+        "calling": "Calling {name}â¦",
         "remove": "Remove {name}",
         "removed": "{name} removed as manager",
-        "failed": "Couldn’t update the managers."
+        "failed": "Couldnât update the managers."
       },
       "settings": {
         "requireSelfie": {
@@ -2441,12 +2444,12 @@
       }
     },
     "branches": {
-      "summary": "{branches, plural, one {# branch} other {# branches}} · {sites, plural, one {# site} other {# sites}} · {employees} employees",
+      "summary": "{branches, plural, one {# branch} other {# branches}} Â· {sites, plural, one {# site} other {# sites}} Â· {employees} employees",
       "search": "Search branches",
       "add": "Add branch",
       "none": "No branches match.",
       "selectOne": "Select a branch.",
-      "counts": "{sites, plural, one {# site} other {# sites}} · {employees} employees",
+      "counts": "{sites, plural, one {# site} other {# sites}} Â· {employees} employees",
       "archived": "{count, plural, one {# archived branch} other {# archived branches}}",
       "archivedTag": "Archived",
       "cancel": "Cancel",
@@ -2508,11 +2511,11 @@
           "nameRequired": "Name is required",
           "nameExists": "A branch with this name exists",
           "codeRequired": "Code is required",
-          "codeShort": "2–4 letters",
+          "codeShort": "2â4 letters",
           "codeExists": "Code already in use",
           "addressRequired": "Address is required"
         },
-        "failed": "Couldn’t save. Try again."
+        "failed": "Couldnât save. Try again."
       },
       "retire": {
         "title": "Archive or delete {name}",
@@ -2537,7 +2540,7 @@
         },
         "moveTo": "Move sites and employees to",
         "moveHint": "{sites, plural, one {# site moves} other {# sites move}} with their employees.",
-        "selectBranch": "Select a branch…",
+        "selectBranch": "Select a branchâ¦",
         "typeCode": "Type {code} to confirm",
         "deleted": "{name} deleted",
         "archivedDone": "{name} archived",
@@ -2568,14 +2571,14 @@
       "search": "Search branches and sites",
       "expand": "Expand",
       "collapse": "Collapse",
-      "meta": "{sites, plural, one {# site} other {# sites}} · {people} people",
+      "meta": "{sites, plural, one {# site} other {# sites}} Â· {people} people",
       "people": "{count} people",
-      "none": "No scopes match “{query}”",
+      "none": "No scopes match â{query}â",
       "noteAll": "You can access the whole company.",
       "noteLimited": "Only scopes you have access to are listed."
     },
     "search": {
-      "placeholder": "Search employees, sites, branches…",
+      "placeholder": "Search employees, sites, branchesâ¦",
       "short": "Search",
       "results": "Search results",
       "suggested": "Suggested",
@@ -2584,8 +2587,8 @@
         "sites": "Sites",
         "branches": "Branches"
       },
-      "branchMeta": "{sites, plural, one {# site} other {# sites}} · {people} people",
-      "noResults": "No results for “{query}”",
+      "branchMeta": "{sites, plural, one {# site} other {# sites}} Â· {people} people",
+      "noResults": "No results for â{query}â",
       "noResultsHint": "Try a name, job title, site or city.",
       "searchingIn": "Searching in: {scope}",
       "scopeCompany": "all branches & sites",
@@ -2597,7 +2600,7 @@
       "markRead": "Mark as read",
       "markUnread": "Mark as unread",
       "viewAll": "View all notifications",
-      "caughtUp": "You’re all caught up",
+      "caughtUp": "Youâre all caught up",
       "caughtUpHint": "New alerts in your scope will appear here.",
       "tabs": {
         "all": "All",
@@ -2629,7 +2632,7 @@
       },
       "switch": "Switch workspace",
       "signOut": "Sign out",
-      "roleAt": "{role} · {company}",
+      "roleAt": "{role} Â· {company}",
       "roles": {
         "admin": "Company admin",
         "branch": "Branch manager",
@@ -2637,7 +2640,7 @@
       }
     },
     "preview": {
-      "banner": "Previewing the “{role}” role. Pages and buttons follow its permissions; your data scope is unchanged.",
+      "banner": "Previewing the â{role}â role. Pages and buttons follow its permissions; your data scope is unchanged.",
       "exit": "Exit preview"
     }
   },
@@ -2684,7 +2687,7 @@
     "open": "Open",
     "needsEmployee": "Needs an employee",
     "nothingMatches": "Nothing matches the filters.",
-    "approvedLeave": "{name} · approved leave",
+    "approvedLeave": "{name} Â· approved leave",
     "onApprovedLeave": "On approved leave",
     "more": "{count} more",
     "resizeHint": "Drag to change the end time",
@@ -2708,18 +2711,18 @@
     },
     "conflicts": {
       "leave": "{name} is on approved leave this day.",
-      "overlap": "Double-booked: overlaps {site} {from}–{to}."
+      "overlap": "Double-booked: overlaps {site} {from}â{to}."
     },
     "toasts": {
       "assigned": "{name} assigned",
       "assignedTo": "{title} assigned to {name}",
-      "scheduledOpen": "{title} scheduled — still needs an employee",
+      "scheduledOpen": "{title} scheduled â still needs an employee",
       "moved": "Shift moved",
       "added": "Shift added for {name}",
       "shiftAdded": "Shift added",
       "updated": "Shift updated",
       "deleted": "Shift deleted",
-      "nothingToCopy": "Nothing to copy — this week already has the previous week’s shifts",
+      "nothingToCopy": "Nothing to copy â this week already has the previous weekâs shifts",
       "copied": "{count} shifts copied from the previous week",
       "draftSaved": "Saved as draft",
       "published": "Published",
@@ -2727,7 +2730,7 @@
       "notified": "employees notified",
       "schedulePublished": "Schedule published",
       "employeesNotified": "{count} employees notified",
-      "failed": "Couldn’t save the schedule. Try again."
+      "failed": "Couldnât save the schedule. Try again."
     },
     "shift": {
       "newTitle": "New shift",
@@ -2775,7 +2778,7 @@
         "anyway": "Publish anyway",
         "cancel": "Cancel",
         "published": "Schedule published",
-        "failed": "Couldn’t publish",
+        "failed": "Couldnât publish",
         "someone": "An employee",
         "codes": {
           "OVERLAP": "Overlaps another shift",
@@ -2816,14 +2819,14 @@
       "grace": "Lateness grace (min)",
       "earlyLeave": "Early-leave tolerance (min)",
       "crossesMidnight": "Crosses midnight",
-      "crossOn": "Shift ends the next day (e.g. 22:00 → 06:00).",
+      "crossOn": "Shift ends the next day (e.g. 22:00 â 06:00).",
       "crossOff": "Shift ends the same day.",
       "startDate": "Start date",
       "endDate": "End date",
       "noEnd": "No end date",
       "rotation": "Rotation pattern",
       "rotationOn": "Alternates between two time windows each cycle, e.g. 2 weeks day, 2 weeks night.",
-      "rotationOff": "Off — the same hours every week.",
+      "rotationOff": "Off â the same hours every week.",
       "phaseA": "Phase A (weeks)",
       "phaseB": "Phase B (weeks)",
       "bStart": "Phase B start",
@@ -2842,17 +2845,17 @@
         "urgent": "Urgent"
       },
       "instructions": "Instructions",
-      "instructionsPlaceholder": "What needs to be done, access codes, tools…",
+      "instructionsPlaceholder": "What needs to be done, access codes, toolsâ¦",
       "attach": "Attach files",
       "remove": "Remove {name}",
       "notify": "Notify employees",
       "notifyOn": "Assigned employees get a push and SMS when you publish.",
-      "notifyOff": "Assigned employees won’t be messaged.",
+      "notifyOff": "Assigned employees wonât be messaged.",
       "errors": {
         "name": "Give the schedule a name",
         "who": "Choose at least one employee",
         "days": "Select at least one day",
-        "endAfterStart": "End must be after start, or turn on “Crosses midnight”",
+        "endAfterStart": "End must be after start, or turn on âCrosses midnightâ",
         "identical": "Start and end cannot be identical",
         "startDate": "Start date is required",
         "endDate": "End date must be on or after the start date",
@@ -2871,12 +2874,12 @@
         "promptRec": "Choose employees, days and dates to check conflicts.",
         "promptInt": "Set a date to check conflicts.",
         "leave": "{name} is on approved leave on {date}.",
-        "booked": "{name} is already booked {from}–{to} on {date}.",
+        "booked": "{name} is already booked {from}â{to} on {date}.",
         "holiday": "{date} is a public holiday ({name}).",
         "unassigned": "No employee assigned. It will appear in the unassigned list.",
         "more": "and {count} more"
       },
-      "failed": "Couldn’t save the schedule. Try again.",
+      "failed": "Couldnât save the schedule. Try again.",
       "publishFailed": "Saved as a draft; publishing failed: {reason}",
       "publishFailedGeneric": "Saved as a draft; publishing failed."
     }
@@ -2888,8 +2891,8 @@
     "rowActions": "Actions for {name}",
     "noUsers": "No users match.",
     "summary": {
-      "users": "{active} active · {invited} invited · {admins, plural, one {# Company admin} other {# Company admins}}",
-      "roles": "{count, plural, one {# role} other {# roles}} · {custom} custom"
+      "users": "{active} active Â· {invited} invited Â· {admins, plural, one {# Company admin} other {# Company admins}}",
+      "roles": "{count, plural, one {# role} other {# roles}} Â· {custom} custom"
     },
     "tabs": {
       "users": "Dashboard users",
@@ -2934,7 +2937,7 @@
       "resend": "Resend invite",
       "restore": "Restore access",
       "revoke": "Revoke access",
-      "cantRevokeSelf": "You can’t revoke yourself"
+      "cantRevokeSelf": "You canât revoke yourself"
     },
     "revoke": {
       "title": "Revoke access for {name}",
@@ -2949,7 +2952,7 @@
       "revoked": "Access revoked for {name}",
       "roleUpdated": "Role updated",
       "roleCreated": "Role created",
-      "failed": "Couldn’t save. Try again."
+      "failed": "Couldnât save. Try again."
     },
     "defaultRoles": {
       "admin": {
@@ -2981,10 +2984,10 @@
       "emailPlaceholder": "name@company.com",
       "role": "Role",
       "scope": "Scope",
-      "fixedCompany": "Whole company — this role isn’t limited to branches or sites.",
+      "fixedCompany": "Whole company â this role isnât limited to branches or sites.",
       "message": "Message",
       "optional": "(optional)",
-      "messagePlaceholder": "You’ve been invited to manage attendance on StaffSync. Accept to set your password.",
+      "messagePlaceholder": "Youâve been invited to manage attendance on StaffSync. Accept to set your password.",
       "cancel": "Cancel",
       "send": "Send invite",
       "save": "Save changes",
@@ -2999,7 +3002,7 @@
         "sent": "Invite sent to {email}",
         "changed": "{name} is now {role}",
         "keepAdmin": "Keep at least one Company admin",
-        "failed": "Couldn’t save. Try again."
+        "failed": "Couldnât save. Try again."
       },
       "credentialsHint": "They receive an email with a link and a temporary password. They choose their own password the first time."
     },
@@ -3008,18 +3011,18 @@
       "default": "Default",
       "custom": "Custom",
       "userCount": "{count, plural, one {# user} other {# users}}",
-      "summary": "{count} of {total} permissions · {scope}",
+      "summary": "{count} of {total} permissions Â· {scope}",
       "blocked": "{count, plural, one {# user still has} other {# users still have}} this role. Reassign them first.",
       "showUsers": "Show these users",
       "confirmDelete": "Delete {name}?",
-      "deleted": "Role “{name}” deleted",
+      "deleted": "Role â{name}â deleted",
       "view": "View",
       "edit": "Edit",
       "duplicate": "Duplicate",
       "delete": "Delete",
       "cancel": "Cancel",
       "preview": "Preview",
-      "previewing": "Previewing “{name}”",
+      "previewing": "Previewing â{name}â",
       "perPerson": "Set per person"
     },
     "scopes": {
@@ -3113,7 +3116,7 @@
       "copyName": "{name} (copy)",
       "customDesc": "Custom role.",
       "status": {
-        "readOnly": "Default role · read-only",
+        "readOnly": "Default role Â· read-only",
         "unsaved": "Unsaved changes",
         "notSaved": "Not saved yet",
         "saved": "All changes saved"
@@ -3147,13 +3150,13 @@
       },
       "preview": "Preview",
       "canSee": "Users with this role can see",
-      "navigation": "Navigation they’ll get",
+      "navigation": "Navigation theyâll get",
       "theyCan": "They can",
-      "theyCant": "They can’t",
+      "theyCant": "They canât",
       "cantDelete": "Delete anything",
       "usersAffected": "{count, plural, one {# user currently has} other {# users currently have}} this role.",
       "see": {
-        "company": "Everything in the company — all branches and sites.",
+        "company": "Everything in the company â all branches and sites.",
         "self": "Only their own records."
       },
       "nav": {
@@ -3226,7 +3229,7 @@
       },
       "discard": {
         "title": "Discard unsaved changes?",
-        "message": "You’ve changed this role. If you leave now, your changes will be lost.",
+        "message": "Youâve changed this role. If you leave now, your changes will be lost.",
         "keep": "Keep editing",
         "confirm": "Discard changes"
       },
@@ -3242,7 +3245,7 @@
     "nav": {
       "company": {
         "label": "Company profile",
-        "desc": "Your organisation’s identity and regional defaults."
+        "desc": "Your organisationâs identity and regional defaults."
       },
       "attendance": {
         "label": "Attendance rules",
@@ -3347,8 +3350,8 @@
         "auto": "Auto check-out at shift end"
       },
       "wf": {
-        "one": "One level — site or branch manager",
-        "two": "Two levels — manager, then HR"
+        "one": "One level â site or branch manager",
+        "two": "Two levels â manager, then HR"
       }
     },
     "units": {
@@ -3405,7 +3408,7 @@
       "added": "Leave type added",
       "updated": "Leave type updated",
       "deleted": "Leave type deleted",
-      "deleteTitle": "Delete “{name}”?",
+      "deleteTitle": "Delete â{name}â?",
       "deleteMessage": "Existing requests keep their type, but employees can no longer request it."
     },
     "notifications": {
@@ -3434,7 +3437,7 @@
         },
         "noshow": {
           "name": "No-show after grace period",
-          "desc": "Employee hasn’t checked in on time."
+          "desc": "Employee hasnât checked in on time."
         },
         "miss": {
           "name": "Missing check-out",
@@ -3463,19 +3466,19 @@
       "name": "Key name",
       "namePlaceholder": "e.g. Payroll sync",
       "nameError": "Give the key a name",
-      "copyNow": "Copy it now. You won’t be able to see it again.",
+      "copyNow": "Copy it now. You wonât be able to see it again.",
       "secret": "Secret key",
       "done": "Done",
       "cancel": "Cancel",
       "revoke": "Revoke",
       "empty": "No API keys yet.",
-      "createdNow": "Created just now · never used",
+      "createdNow": "Created just now Â· never used",
       "createdSeed": "Active",
-      "revokeTitle": "Revoke “{name}”?",
+      "revokeTitle": "Revoke â{name}â?",
       "revokeMessage": "Anything using this key will stop working immediately.",
       "revokeConfirm": "Revoke key",
       "revoked": "Key revoked",
-      "failed": "Couldn’t save. Try again."
+      "failed": "Couldnât save. Try again."
     },
     "hooks": {
       "title": "Webhooks",
@@ -3487,7 +3490,7 @@
       "urlError": "Enter an HTTPS URL",
       "eventsLabel": "Events",
       "eventsError": "Pick at least one event",
-      "copyNow": "Copy the signing secret now. You won’t be able to see it again.",
+      "copyNow": "Copy the signing secret now. You wonât be able to see it again.",
       "secret": "Signing secret",
       "done": "Done",
       "cancel": "Cancel",
@@ -3504,17 +3507,17 @@
         "leaveApproved": "Leave approved",
         "employeeDeactivated": "Employee deactivated"
       },
-      "failed": "Couldn’t save. Try again."
+      "failed": "Couldnât save. Try again."
     },
     "billing": {
       "title": "Plan & usage",
-      "renews": "Renews on {date} · billed {cycle}",
+      "renews": "Renews on {date} Â· billed {cycle}",
       "usage": "{used} of {cap} employees",
       "price": "{price} per employee / month",
       "payment": "Payment method",
       "update": "Update",
       "cardEnding": "Visa ending {last4}",
-      "cardExpiry": "Expires {date} · {name}",
+      "cardExpiry": "Expires {date} Â· {name}",
       "card": {
         "title": "Update payment method",
         "number": "Card number",
@@ -3532,21 +3535,21 @@
       "yearly": "yearly",
       "comparePlans": "Compare & change plan",
       "customPrice": "Custom pricing",
-      "usageUnlimited": "{used} employees · no limit",
+      "usageUnlimited": "{used} employees Â· no limit",
       "managePayment": "Manage payment & billing",
       "portalHint": "Update your card, download invoices or cancel in the billing portal.",
-      "unavailable": "Billing isn’t set up on this server yet.",
-      "portalFailed": "Couldn’t open the billing portal.",
+      "unavailable": "Billing isnât set up on this server yet.",
+      "portalFailed": "Couldnât open the billing portal.",
       "noInvoices": "No invoices yet."
     },
     "danger": {
       "title": "Danger zone",
-      "sub": "These actions can’t be undone.",
+      "sub": "These actions canât be undone.",
       "export": {
         "title": "Export all data",
         "desc": "Employees, attendance, leave and the audit log as a ZIP. The download starts here and a link is e-mailed to you.",
         "button": "Export data",
-        "requested": "Export ready · downloading. The link was also e-mailed to you."
+        "requested": "Export ready Â· downloading. The link was also e-mailed to you."
       },
       "delete": {
         "title": "Delete company",
@@ -3557,9 +3560,9 @@
         "typePrefix": "Type",
         "typeSuffix": "to confirm",
         "cancel": "Cancel",
-        "scheduled": "Deletion scheduled · check your email to confirm"
+        "scheduled": "Deletion scheduled Â· check your email to confirm"
       },
-      "failed": "Couldn’t complete the request."
+      "failed": "Couldnât complete the request."
     }
   },
   "Profile": {
@@ -3586,8 +3589,8 @@
       "settings": "Company settings",
       "allowed": "Allowed",
       "noAccess": "No access",
-      "settingsNote": "Company-wide settings (attendance rules, leave policies, billing…) are managed separately from your personal profile.",
-      "noSettingsNote": "Your role doesn’t include company settings. A company admin can grant the “Settings” permission in Users & roles.",
+      "settingsNote": "Company-wide settings (attendance rules, leave policies, billingâ¦) are managed separately from your personal profile.",
+      "noSettingsNote": "Your role doesnât include company settings. A company admin can grant the âSettingsâ permission in Users & roles.",
       "openSettings": "Open company settings"
     },
     "edit": {
@@ -3605,12 +3608,12 @@
       "new": "New password",
       "confirm": "Confirm new password",
       "update": "Update password",
-      "updated": "Password updated · other sessions signed out",
+      "updated": "Password updated Â· other sessions signed out",
       "currentError": "Enter your current password",
       "lengthError": "At least 10 characters",
-      "matchError": "Passwords don’t match",
-      "currentWrong": "That password isn’t right",
-      "failed": "Couldn’t change the password."
+      "matchError": "Passwords donât match",
+      "currentWrong": "That password isnât right",
+      "failed": "Couldnât change the password."
     },
     "twofa": {
       "title": "Two-factor authentication",
@@ -3626,7 +3629,7 @@
       "saveCodes": "Save these backup codes. Each works once if you lose your phone.",
       "newCodes": "New backup codes",
       "download": "Download",
-      "saved": "I’ve saved them",
+      "saved": "Iâve saved them",
       "done": "Done",
       "enabled": "Enabled",
       "enabledToast": "Two-factor authentication is on",
@@ -3635,10 +3638,10 @@
       "offTitle": "Turn off two-factor?",
       "offMessage": "Your account will only be protected by your password.",
       "offToast": "Two-factor turned off",
-      "failed": "Couldn’t complete that step.",
-      "codeWrong": "That code isn’t right. Try the next one.",
+      "failed": "Couldnât complete that step.",
+      "codeWrong": "That code isnât right. Try the next one.",
       "passwordLabel": "Your password",
-      "passwordWrong": "That password isn’t right"
+      "passwordWrong": "That password isnât right"
     },
     "sessions": {
       "title": "Active sessions",
@@ -3646,18 +3649,18 @@
       "signOutOthers": "Sign out all others",
       "signedOutOthers": "Signed out of other sessions",
       "thisDevice": "This device",
-      "meta": "{when, select, now {{place}, France · active now} hours {{place}, France · 2 hours ago} other {{place}, France · 3 days ago}}",
+      "meta": "{when, select, now {{place}, France Â· active now} hours {{place}, France Â· 2 hours ago} other {{place}, France Â· 3 days ago}}",
       "signOut": "Sign out",
       "signedOut": "Signed out {device}",
-      "failed": "Couldn’t sign that device out."
+      "failed": "Couldnât sign that device out."
     },
     "notifications": {
       "title": "My notifications",
       "sub": "Only affects you. Company-wide rules are set in Settings.",
       "event": "Event",
-      "failed": "Couldn’t save your choices."
+      "failed": "Couldnât save your choices."
     },
-    "saveFailed": "Couldn’t save your details."
+    "saveFailed": "Couldnât save your details."
   },
   "Audit": {
     "title": "Audit log",
@@ -3765,14 +3768,14 @@
       "reason": "Reason",
       "changes": "Changes"
     },
-    "loading": "Loading…",
-    "loadFailed": "Couldn’t load the audit log."
+    "loading": "Loadingâ¦",
+    "loadFailed": "Couldnât load the audit log."
   },
   "Reports": {
     "title": "Reports",
     "subtitle": "Choose a report to open, or pick up where you left off.",
     "search": "Search reports",
-    "noMatch": "No report matches “{query}”.",
+    "noMatch": "No report matches â{query}â.",
     "tabs": {
       "library": "All reports",
       "saved": "Saved & scheduled"
@@ -3992,14 +3995,14 @@
       "colError": "Select at least one column",
       "table": "Table",
       "chart": "Chart",
-      "summary": "{count} {noun} · {range}",
+      "summary": "{count} {noun} Â· {range}",
       "metric": "Metric",
-      "total": "Total · {count} {noun}",
+      "total": "Total Â· {count} {noun}",
       "noColumns": "Select at least one column to see the report.",
       "fixRange": "Fix the date range to see the report.",
       "noMatch": "Nothing matches this scope. Widen the scope or reset it.",
-      "loading": "Loading…",
-      "loadFailed": "Couldn’t run the report."
+      "loading": "Loadingâ¦",
+      "loadFailed": "Couldnât run the report."
     },
     "scope": {
       "title": "Report scope",
@@ -4023,7 +4026,7 @@
       "save": "Save",
       "update": "Update",
       "saved": "Report saved",
-      "failed": "Couldn’t save the report."
+      "failed": "Couldnât save the report."
     },
     "schedule": {
       "title": "Schedule email delivery",
@@ -4069,7 +4072,7 @@
       "remove": "Remove schedule",
       "cancel": "Cancel",
       "save": "Save schedule",
-      "saved": "Schedule saved · {count, plural, one {# recipient} other {# recipients}}",
+      "saved": "Schedule saved Â· {count, plural, one {# recipient} other {# recipients}}",
       "removed": "Schedule removed"
     }
   },
@@ -4080,10 +4083,10 @@
     "billingPeriod": "Billing period",
     "monthly": "Monthly",
     "yearly": "Yearly",
-    "save": "−20%",
+    "save": "â20%",
     "currentPlan": "Current plan",
     "usage": "{used} of {cap} employees",
-    "usageUnlimited": "{used} employees · no limit",
+    "usageUnlimited": "{used} employees Â· no limit",
     "renews": "Renews on {date}",
     "current": "Current",
     "recommended": "Most popular",
@@ -4125,8 +4128,8 @@
       "yearly": "yearly"
     },
     "trialEnds": "Free trial ends on {date}",
-    "billingUnavailable": "Billing isn’t set up on this server yet.",
-    "checkoutFailed": "Couldn’t start the checkout."
+    "billingUnavailable": "Billing isnât set up on this server yet.",
+    "checkoutFailed": "Couldnât start the checkout."
   },
   "Chat": {
     "title": "Chat",
@@ -4142,12 +4145,12 @@
     "attach": "Attach photos, videos, voice notes or PDFs",
     "removeFile": "Remove file",
     "older": "Show older messages",
-    "siteGroup": "Site group · {count, plural, one {# person} other {# people}}",
+    "siteGroup": "Site group Â· {count, plural, one {# person} other {# people}}",
     "direct": "Direct message",
-    "offline": "reconnecting…",
+    "offline": "reconnectingâ¦",
     "back": "Back",
-    "loadFailed": "Couldn’t load the conversation.",
-    "sendFailed": "Couldn’t send your message. Try again.",
+    "loadFailed": "Couldnât load the conversation.",
+    "sendFailed": "Couldnât send your message. Try again.",
     "edit": "Edit",
     "delete": "Delete",
     "editing": "Editing message",
@@ -4156,13 +4159,13 @@
     "saveEdit": "Save",
     "deleteTitle": "Delete this message?",
     "deleteBody": "It disappears for everyone in the conversation.",
-    "actionFailed": "Couldn’t change the message. Try again."
+    "actionFailed": "Couldnât change the message. Try again."
   },
   "loadErrors": {
-    "title": "Couldn’t load {areas}.",
+    "title": "Couldnât load {areas}.",
     "retry": "Retry",
     "locked": "Editing is off until this data loads.",
-    "loading": "Loading…",
+    "loading": "Loadingâ¦",
     "areas": {
       "org": "the organization",
       "schedule": "the schedule",
@@ -4173,12 +4176,12 @@
       "sessions": "your sessions",
       "reports": "saved reports",
       "users": "users and roles",
-      "today": "today’s attendance",
+      "today": "todayâs attendance",
       "history": "attendance history"
     }
   },
   "Legal": {
-    "draftNote": "Draft — last updated 10 December 2026",
+    "draftNote": "Draft â last updated 10 December 2026",
     "nav": {
       "terms": "Terms",
       "privacy": "Privacy",
@@ -4190,9 +4193,9 @@
         {
           "heading": "About these terms",
           "body": [
-            "These terms are an agreement between [Company legal name], registered at [Registered address] (“StaffSync”, “we”, “us”), and the organisation that creates a StaffSync workspace (the “customer”, “you”).",
+            "These terms are an agreement between [Company legal name], registered at [Registered address] (âStaffSyncâ, âweâ, âusâ), and the organisation that creates a StaffSync workspace (the âcustomerâ, âyouâ).",
             "By creating a workspace, or by using StaffSync on behalf of an organisation, you accept these terms for that organisation. If you are not authorised to do so, do not use the service.",
-            "Employees who use StaffSync at their employer’s invitation must follow the sections on accounts and acceptable use. How their personal data is handled is explained in our Privacy Policy."
+            "Employees who use StaffSync at their employerâs invitation must follow the sections on accounts and acceptable use. How their personal data is handled is explained in our Privacy Policy."
           ]
         },
         {
@@ -4220,16 +4223,16 @@
         {
           "heading": "Acceptable use",
           "body": [
-            "Use StaffSync only for lawful workforce management. You must not: break the law or other people’s rights through the service; fake a location, a check-in or a photo, or help someone else do so; try to reach data or accounts you are not authorised to see; probe, overload or disrupt the service or get around its limits or security; copy or reverse engineer the service except where the law allows it; or resell the service without our written agreement.",
+            "Use StaffSync only for lawful workforce management. You must not: break the law or other peopleâs rights through the service; fake a location, a check-in or a photo, or help someone else do so; try to reach data or accounts you are not authorised to see; probe, overload or disrupt the service or get around its limits or security; copy or reverse engineer the service except where the law allows it; or resell the service without our written agreement.",
             "Employers must use the location, photo and attendance features in line with employment and data protection law. This includes telling their staff about these features and, where the law requires it, consulting staff representatives before using them."
           ]
         },
         {
           "heading": "Your data",
           "body": [
-            "The data you and your staff put into StaffSync (“customer data”) belongs to the customer. We use it only to provide, secure and support the service, on your instructions and as described in our Privacy Policy. We do not sell it.",
-            "For your staff’s personal data, you are the controller and we are your processor. A data processing agreement meeting article 28 of the GDPR forms part of these terms. [lawyer to verify: attach or link the data processing agreement]",
-            "You are responsible for having a legal basis to collect your staff’s data through StaffSync and for informing them about it.",
+            "The data you and your staff put into StaffSync (âcustomer dataâ) belongs to the customer. We use it only to provide, secure and support the service, on your instructions and as described in our Privacy Policy. We do not sell it.",
+            "For your staffâs personal data, you are the controller and we are your processor. A data processing agreement meeting article 28 of the GDPR forms part of these terms. [lawyer to verify: attach or link the data processing agreement]",
+            "You are responsible for having a legal basis to collect your staffâs data through StaffSync and for informing them about it.",
             "While your subscription is active you can export attendance records and reports from the dashboard. After your workspace is closed, we delete or anonymise customer data within the period set in the data processing agreement. [lawyer to verify]"
           ]
         },
@@ -4260,7 +4263,7 @@
         {
           "heading": "Liability",
           "body": [
-            "We provide StaffSync with reasonable care and skill. Apart from that, and as far as the law allows, the service is provided “as is”, without other guarantees.",
+            "We provide StaffSync with reasonable care and skill. Apart from that, and as far as the law allows, the service is provided âas isâ, without other guarantees.",
             "As far as the law allows, we are not liable for indirect losses, such as lost profits, revenue or data, and our total liability for all claims is limited to the fees the customer paid us in the 12 months before the event that caused the claim. [lawyer to verify]",
             "Nothing in these terms limits liability that the law does not allow to be limited, such as liability for fraud or gross negligence.",
             "The customer remains responsible for the decisions it takes about its staff, such as pay or discipline, based on data in StaffSync."
@@ -4269,7 +4272,7 @@
         {
           "heading": "Governing law and disputes",
           "body": [
-            "These terms are governed by the law of [governing law — lawyer to verify], and disputes are settled by the courts of [competent courts — lawyer to verify].",
+            "These terms are governed by the law of [governing law â lawyer to verify], and disputes are settled by the courts of [competent courts â lawyer to verify].",
             "Before going to court, both sides will first try to settle the dispute in good faith by contacting each other.",
             "This does not take away any mandatory protection you have under the law of your country."
           ]
@@ -4297,13 +4300,13 @@
           "heading": "About this policy",
           "body": [
             "This policy explains what personal data StaffSync processes, why, how long it is kept and what rights you have. It covers the StaffSync web dashboard, the mobile app and these pages.",
-            "StaffSync is operated by [Company legal name], [Registered address] (“StaffSync”, “we”, “us”). You can contact us about privacy at [privacy contact email]."
+            "StaffSync is operated by [Company legal name], [Registered address] (âStaffSyncâ, âweâ, âusâ). You can contact us about privacy at [privacy contact email]."
           ]
         },
         {
           "heading": "Who is responsible for your data",
           "body": [
-            "When an employer uses StaffSync to manage its staff, the employer decides what data is collected and why. For that data, the employer is the controller and StaffSync is its processor: we handle the data only on the employer’s instructions, under a data processing agreement (article 28 of the GDPR).",
+            "When an employer uses StaffSync to manage its staff, the employer decides what data is collected and why. For that data, the employer is the controller and StaffSync is its processor: we handle the data only on the employerâs instructions, under a data processing agreement (article 28 of the GDPR).",
             "If you are an employee, your employer is your first contact for questions about your data and for using your rights. If you contact us directly, we pass your request on to your employer and help them answer it.",
             "StaffSync is the controller for the data it needs to run its own business: the accounts of the people who sign up and administer a workspace, billing and payment records, security logs and the messages you send us."
           ]
@@ -4314,31 +4317,31 @@
             "Depending on the features your employer uses, StaffSync processes the following data.",
             "Identity and contact details: your name, email address and phone number, your role, the sites you are assigned to, and a profile photo if one is added.",
             "Attendance: check-in and check-out times, shifts and schedules, and the status of each record (for example on time, late or missing check-out).",
-            "Location: your GPS position when you check in or out, how precise it is, and your distance from the site’s geofence at check-in, as well as whether your phone reported a simulated location. The app reads your location only while it is open, to show whether you are on site; it does not track you in the background.",
+            "Location: your GPS position when you check in or out, how precise it is, and your distance from the siteâs geofence at check-in, as well as whether your phone reported a simulated location. The app reads your location only while it is open, to show whether you are on site; it does not track you in the background.",
             "Selfie photos: when your employer asks for a photo at check-in, the picture you take.",
             "Device information: the device model, operating system, app version, a device identifier (stored in hashed form) and a push notification token. For sign-ins and security we also record the IP address and browser or app details.",
             "Leave: your leave requests, with their dates, type, status and comments, and any attachments you upload, such as a medical certificate.",
             "Chat: the messages and files you send and receive in StaffSync chat.",
             "Audit logs: a record of important actions in the dashboard and the app (who did what and when, with the IP address and device details), which keeps the system accountable and secure.",
-            "Account and billing data (customers): the administrator’s name and contact details, the company’s details, the plan and invoices. Payments are handled by Stripe; we never see or store full card numbers."
+            "Account and billing data (customers): the administratorâs name and contact details, the companyâs details, the plan and invoices. Payments are handled by Stripe; we never see or store full card numbers."
           ]
         },
         {
           "heading": "Why we use it and on what legal basis",
           "body": [
-            "On behalf of employers (as processor): to record working time and attendance, check that check-ins happen on site, plan shifts, handle leave, let staff and managers talk to each other and keep an audit trail. The employer chooses the legal basis under article 6 of the GDPR, usually a legal obligation (such as recording working time), the performance of the employment contract, or the employer’s legitimate interests. Optional checks, such as selfies, must be justified by the employer and explained to staff. [lawyer to verify]",
+            "On behalf of employers (as processor): to record working time and attendance, check that check-ins happen on site, plan shifts, handle leave, let staff and managers talk to each other and keep an audit trail. The employer chooses the legal basis under article 6 of the GDPR, usually a legal obligation (such as recording working time), the performance of the employment contract, or the employerâs legitimate interests. Optional checks, such as selfies, must be justified by the employer and explained to staff. [lawyer to verify]",
             "Leave attachments can contain health information, such as a medical certificate. This is a special category of data under article 9 of the GDPR, and employers may ask for it only where employment law allows. [lawyer to verify]",
             "For our own purposes (as controller): to provide the service under our contract with the customer (article 6(1)(b)); to bill and keep accounting records as the law requires (article 6(1)(c)); and, on the basis of our legitimate interests (article 6(1)(f)), to secure the service, prevent fraud and abuse, fix errors and improve StaffSync.",
             "We send service emails, text messages and notifications, such as invitations, sign-in codes and alerts. We do not send marketing without your consent, and we never sell personal data or use it for advertising.",
-            "StaffSync does not take decisions about you based solely on automated processing that have legal or similarly significant effects. Flags such as “late” or “outside the site” are shown to managers, who decide what to do."
+            "StaffSync does not take decisions about you based solely on automated processing that have legal or similarly significant effects. Flags such as âlateâ or âoutside the siteâ are shown to managers, who decide what to do."
           ]
         },
         {
           "heading": "How long we keep it",
           "body": [
-            "Each employer sets a retention period in StaffSync, between 30 and 3,650 days (90 days by default). When an employee is removed, their personal details are anonymised once that period has passed: their name is replaced with “Former employee”, and their email address, phone number, password, photo and profile picture are deleted.",
+            "Each employer sets a retention period in StaffSync, between 30 and 3,650 days (90 days by default). When an employee is removed, their personal details are anonymised once that period has passed: their name is replaced with âFormer employeeâ, and their email address, phone number, password, photo and profile picture are deleted.",
             "Selfie photos are deleted automatically 90 days after the check-in. Notifications that have been read are deleted after 180 days.",
-            "Other workspace data is kept while the customer’s subscription is active, and deleted or anonymised after the workspace is closed, within the period set in the data processing agreement. [lawyer to verify]",
+            "Other workspace data is kept while the customerâs subscription is active, and deleted or anonymised after the workspace is closed, within the period set in the data processing agreement. [lawyer to verify]",
             "Billing records are kept for as long as tax and accounting law requires. [lawyer to verify]"
           ]
         },
@@ -4350,7 +4353,7 @@
             "[email/SMS provider]: delivery of emails and text messages, such as invitations and sign-in codes.",
             "Stripe: billing and payment processing.",
             "[error monitoring, e.g. Sentry]: error reports, used to find and fix bugs.",
-            "Push notifications to phones go through Expo’s push service and Apple’s and Google’s notification services. [lawyer to verify]",
+            "Push notifications to phones go through Expoâs push service and Appleâs and Googleâs notification services. [lawyer to verify]",
             "Inside a workspace, data is visible to the people the employer authorises, according to their role and the sites they manage. If the employer connects an integration, such as a webhook, data is also sent where the employer directs.",
             "We may disclose data when the law requires it, or to protect the rights and safety of users and of StaffSync. We tell customers in advance about changes to our list of sub-processors."
           ]
@@ -4413,10 +4416,10 @@
       "title": "System status",
       "ok": "All systems working",
       "problem": "Having problems",
-      "unreachable": "Couldn’t reach StaffSync",
+      "unreachable": "Couldnât reach StaffSync",
       "checkedAt": "Checked at {time}",
       "retry": "Check again",
-      "checking": "Checking…"
+      "checking": "Checkingâ¦"
     }
   }
 }

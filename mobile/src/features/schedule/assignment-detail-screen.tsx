@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createEventInCalendarAsync } from 'expo-calendar/legacy';
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { capitalize, formatDate } from '@/core/format';
 import { useTheme } from '@/core/theme/theme-provider';
@@ -11,7 +11,7 @@ import { repos } from '@/data';
 import { qk } from '@/data/query-keys';
 import { atLocal } from '@/domain';
 import { useDirectionsSheet } from '@/features/map/directions-sheet';
-import { Avatar, BackHeader, Banner, Button, Icon, Screen, SiteMap, StatusChip, Tag, Text } from '@/ui';
+import { Avatar, BackHeader, Banner, Button, Icon, Screen, SiteMap, StatusChip, Tag, Text, useOpenLink } from '@/ui';
 
 import { assignmentStatus, STATUS_TONE } from './status';
 
@@ -19,6 +19,7 @@ const STATUS_KEY = { upcoming: 'home.statusUpcoming', in_progress: 'home.statusI
 
 export function AssignmentDetailScreen() {
   const { t, i18n } = useTranslation();
+  const openLink = useOpenLink();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const directions = useDirectionsSheet();
@@ -102,7 +103,7 @@ export function AssignmentDetailScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('schedule.callManager')}
-          onPress={() => void Linking.openURL(`tel:${a.site.managerPhone}`)}
+          onPress={() => void openLink(`tel:${a.site.managerPhone}`)}
           style={[styles.call, { backgroundColor: colors.primary }]}>
           <Text tone="onPrimary" style={styles.callLabel}>
             {t('common.call')}

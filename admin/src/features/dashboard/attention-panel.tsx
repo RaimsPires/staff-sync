@@ -138,7 +138,7 @@ export function AttentionPanel({ siteIds, perms }: { siteIds: string[]; perms: P
                     });
                   },
                 }]
-              : []),
+              : [view(`/attendance?drawer=${r.id}&date=today`)]),
           ],
         }),
       );

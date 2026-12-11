@@ -21,6 +21,7 @@ export const fr: Resources = {
     resend: 'Renvoyer',
     offlineBanner: 'Vous êtes hors ligne. Les actions sont enregistrées et seront synchronisées plus tard.',
     genericError: 'Une erreur est survenue. Veuillez réessayer.',
+    linkFailed: "Impossible d'ouvrir le lien.",
     updateTitle: 'Mise à jour requise',
     updateBody: 'Veuillez mettre à jour StaffSync vers la dernière version pour continuer.',
     hoursShort: '{{h}} h {{m}} min',
