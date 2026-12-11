@@ -162,7 +162,7 @@ function DetailBody({ item, assignees, onResolve, onNote, onEscalate }: { item: 
             {item.previous.map((p, i) => (
               <div key={i} className="flex items-center gap-2.5 border-t border-border px-3 py-2 text-[12.5px] first:border-t-0">
                 <span className={cn("size-[7px] flex-none rounded-full", p.ok ? "bg-ok-dot" : "bg-bad-dot")} />
-                <span className="w-[78px] text-text-2">{when({ ...item, days: p.daysAgo, time: "", isCheckInTime: false }, true)}</span>
+                <span className="w-[78px] text-text-2">{when({ site: item.site, days: p.daysAgo, time: "" }, true)}</span>
                 <span className="font-mono text-[12px]">{p.range}</span>
                 <span className="ml-auto text-right text-text-3">
                   {p.note ? (p.note.kind === "outside" ? t("history.outside", { meters: p.note.meters }) : t("history.mock")) : t("history.valid")}

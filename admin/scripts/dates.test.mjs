@@ -1,7 +1,7 @@
 // Checks for src/lib/dates.ts. Run with `yarn test` (node --experimental-strip-types --test).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addDaysIso, daysBetween, HISTORY_DAYS, historySpan, historyWindow, isoOfInstant, labelOfIso, dayRolled, todayIso, zoneDays } from "../src/lib/dates.ts";
+import { addDaysIso, daysBetween, HISTORY_DAYS, historySpan, historyWindow, isoOfInstant, labelOfIso, dayRolled, lastWeekdayBefore, pickerMonths, todayIso, weekdayOfIso, zoneDays } from "../src/lib/dates.ts";
 
 test("historyWindow is the 30 days before today", () => {
   assert.deepEqual(historyWindow("2026-12-11"), ["2026-11-11", "2026-12-10"]);
@@ -56,4 +56,30 @@ test("daysBetween counts b - a in calendar days", () => {
 test("labelOfIso formats the calendar date whatever the zone", () => {
   assert.equal(labelOfIso("2026-12-11", "en-GB", { day: "numeric", month: "short", year: "numeric" }), "11 Dec 2026");
   assert.equal(HISTORY_DAYS, 31);
+});
+
+test("weekdayOfIso counts from Monday", () => {
+  assert.equal(weekdayOfIso("2026-12-07"), 0);
+  assert.equal(weekdayOfIso("2026-12-11"), 4);
+  assert.equal(weekdayOfIso("2026-12-13"), 6);
+});
+
+test("lastWeekdayBefore is strictly before today, within a week", () => {
+  assert.equal(lastWeekdayBefore("2026-12-11", 0), "2026-12-07");
+  assert.equal(lastWeekdayBefore("2026-12-07", 0), "2026-11-30");
+  assert.equal(lastWeekdayBefore("2026-12-08", 0), "2026-12-07");
+  assert.equal(lastWeekdayBefore("2027-01-03", 0), "2026-12-28");
+});
+
+test("pickerMonths covers the window, split at month boundaries", () => {
+  const one = pickerMonths("2026-01-31");
+  assert.deepEqual(one.map((m) => [m.month, m.lead, m.days.length]), [["2026-01", 3, 31]]);
+  assert.equal(one[0].days[0], "2026-01-01");
+  const two = pickerMonths("2026-12-11");
+  assert.deepEqual(two.map((m) => [m.month, m.lead, m.days.length]), [["2026-11", weekdayOfIso("2026-11-11"), 20], ["2026-12", 1, 11]]);
+  assert.equal(two[0].days[0], "2026-11-11");
+  assert.equal(two[1].days.at(-1), "2026-12-11");
+  const leap = pickerMonths("2024-03-01");
+  assert.deepEqual(leap.map((m) => [m.month, m.days.length]), [["2024-01", 1], ["2024-02", 29], ["2024-03", 1]]);
+  for (const t of ["2026-12-11", "2026-03-01", "2027-01-15"]) assert.equal(pickerMonths(t).flatMap((m) => m.days).length, HISTORY_DAYS);
 });

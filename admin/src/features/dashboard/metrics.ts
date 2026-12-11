@@ -3,7 +3,7 @@ import type { AttendanceRecord, Site } from "@/types/domain";
 
 export type Tone = "ok" | "warn" | "bad";
 
-/** One site's headcount for a given day of the sample month. */
+/** One site's headcount for a given date. */
 export interface SiteDay {
   id: string;
   name: string;
@@ -65,8 +65,6 @@ export function siteHealth(s: Pick<SiteDay, "present" | "expected" | "flagged">)
 
 export interface TrendPoint {
   index: number;
-  /** Day of month, kept for the chart's fallback labels. */
-  day: number;
   /** `YYYY-MM-DD`. */
   iso: string;
   rate: number;

@@ -56,3 +56,33 @@ export function dayRolled(before: Map<string, string>, after: Map<string, string
 export function labelOfIso(iso: string, locale: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }): string {
   return new Intl.DateTimeFormat(locale, { ...opts, timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 }
+
+/** Day of the week of a date, Monday first: 0 = Monday … 6 = Sunday. */
+export function weekdayOfIso(iso: string): number {
+  return (new Date(utcOf(iso)).getUTCDay() + 6) % 7;
+}
+
+/** The most recent date before `today` that falls on `weekday` (0 = Monday): a week back when today is one. */
+export function lastWeekdayBefore(today: string, weekday: number): string {
+  return addDaysIso(today, -(((weekdayOfIso(today) - weekday + 7) % 7) || 7));
+}
+
+/** One month of a date picker: its `YYYY-MM`, the blank cells before its first date (Monday-first), and its dates. */
+export interface PickerMonth {
+  month: string;
+  lead: number;
+  days: string[];
+}
+
+/** The dates of the HISTORY_DAYS window ending on `today` (oldest first), grouped by month. */
+export function pickerMonths(today: string): PickerMonth[] {
+  const months: PickerMonth[] = [];
+  for (let i = HISTORY_DAYS - 1; i >= 0; i--) {
+    const iso = addDaysIso(today, -i);
+    const month = iso.slice(0, 7);
+    const last = months[months.length - 1];
+    if (last?.month === month) last.days.push(iso);
+    else months.push({ month, lead: weekdayOfIso(iso), days: [iso] });
+  }
+  return months;
+}
