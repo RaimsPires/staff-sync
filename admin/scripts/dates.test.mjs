@@ -47,6 +47,20 @@ test("isoOfInstant gives the local date of an instant", () => {
   assert.equal(isoOfInstant(new Date("2026-12-11T23:30:00Z"), "UTC"), "2026-12-11");
 });
 
+test("isoOfInstant always writes YYYY-MM-DD, zero-padded, in any zone", () => {
+  const shape = /^\d{4}-\d{2}-\d{2}$/;
+  for (const tz of ["UTC", "Europe/Paris", "America/New_York", "Asia/Kolkata", "Pacific/Kiritimati", "Etc/GMT+12"]) {
+    for (const at of ["2026-01-05T12:00:00Z", "2026-09-09T00:30:00Z", "2026-12-31T23:59:59Z", new Date("2027-02-01T06:00:00Z")]) {
+      assert.match(isoOfInstant(at, tz), shape, `${tz} ${at}`);
+    }
+  }
+  assert.equal(isoOfInstant("2026-01-05T12:00:00Z", "UTC"), "2026-01-05");
+  assert.equal(isoOfInstant("2026-12-31T23:30:00Z", "Pacific/Kiritimati"), "2027-01-01");
+  assert.equal(isoOfInstant("2027-01-01T05:00:00Z", "America/New_York"), "2027-01-01");
+  assert.equal(isoOfInstant("2027-01-01T04:59:00Z", "America/New_York"), "2026-12-31");
+  assert.equal(todayIso("Asia/Kolkata", new Date("2026-03-04T19:00:00Z")), "2026-03-05");
+});
+
 test("daysBetween counts b - a in calendar days", () => {
   assert.equal(daysBetween("2026-11-30", "2026-12-01"), 1);
   assert.equal(daysBetween("2026-12-01", "2026-11-30"), -1);

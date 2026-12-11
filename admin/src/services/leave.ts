@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { todayIso } from "@/lib/dates";
+import { isoOfInstant, todayIso } from "@/lib/dates";
 import { companyZone } from "@/lib/zones";
 import { alertRoleOf } from "@/services/alerts";
 import { employeeNoOf } from "@/services/org";
@@ -137,7 +137,7 @@ async function loadHolidays(year: number): Promise<{ calendars: { id: string; na
   }
 }
 
-/** Replace the demo requests with the company's real ones, plus balances and holidays. */
+/** Load the company's leave requests, plus balances and holidays. */
 export async function loadLeave(): Promise<void> {
   const stale = staleCheck();
   const year = Number(todayIso(companyZone()).slice(0, 4));
@@ -226,7 +226,7 @@ export async function loadLeaveCoverage(id: string): Promise<{ t: number; interv
   const zones = new Map(useSites.getState().sites.map((x) => [x.id, x.timezone]));
   return c.affected_shifts.map((x) => {
     const tz = zones.get(x.site_id) ?? "UTC";
-    const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(x.starts_at)).split("-").map(Number);
+    const [y, m, d] = isoOfInstant(x.starts_at, tz).split("-").map(Number);
     const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: tz }).format(new Date(x.starts_at))) % 24;
     return { t: Date.UTC(y, m - 1, d), intervention: x.intervention, early: hour < 7 };
   });

@@ -18,7 +18,7 @@ import { ScheduleModal } from "./schedule-modal";
 import { ShiftDialog, draftOf, newDraft, type ShiftDraft } from "./shift-dialog";
 import { ShiftBlock, type DragHandlers, type ViewMode } from "./shift-block";
 import { usePlanned } from "./use-planned";
-import { copyWeek, ensureScheduleWindow, loadSchedule } from "@/services/schedule";
+import { copyWeek, ensureScheduleWindow, loadSchedule, plannerIdle } from "@/services/schedule";
 import {
   dateOf, DAY_END, DAY_START, DEFAULT_FILTERS, findConflicts, HOLIDAYS, LEAVE_DAYS, syncPlannerCalendar, weekStartOf, PX_PER_HOUR, todayIndex, TRACK_WIDTH,
   type Filters, type Shift,
@@ -86,7 +86,7 @@ export function SchedulesScreen() {
 
   // Other admins' changes arrive when the tab comes back into view (the server pushes nothing for schedules).
   useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === "visible") void loadSchedule().catch(() => undefined); };
+    const onVisible = () => { if (document.visibilityState === "visible") void loadSchedule(plannerIdle()).catch(() => undefined); };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);

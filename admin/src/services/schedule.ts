@@ -1,4 +1,5 @@
 import { api, ApiError } from "@/lib/api";
+import { isoOfInstant } from "@/lib/dates";
 import { formatTime, parseTime } from "@/lib/time";
 import { instantOn } from "@/services/attendance";
 import { employeeNameByUuid, employeeUuidByName } from "@/services/org";
@@ -45,7 +46,7 @@ interface ShiftMeta {
 const meta = new Map<string, ShiftMeta>();
 
 const zoneOf = (siteId: string) => useSites.getState().sites.find((s) => s.id === siteId)?.timezone ?? "UTC";
-const localDate = (iso: string, tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
+const localDate = (iso: string, tz: string) => isoOfInstant(iso, tz);
 const localMinutes = (iso: string, tz: string) => {
   const [h, m] = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: tz }).format(new Date(iso)).split(":").map(Number);
   return (h % 24) * 60 + m;
@@ -91,7 +92,7 @@ export async function publishSchedules(ids: string[], notify: boolean, confirm: 
 export async function ensureScheduleWindow(day: number): Promise<void> {
   if (day - 35 >= loaded.lo && day + 42 <= loaded.hi) return;
   loaded = { lo: day - 42, hi: day + 56 };
-  await loadSchedule();
+  await loadSchedule(plannerIdle());
 }
 
 /** How a publish that followed a successful save went. */
@@ -234,6 +235,17 @@ export async function copyWeek(fromDay: number, toDay: number, siteId?: string):
 let inFlight = 0;
 /** Planner writes started so far; tells an idle reload whether a write began while it was fetching. */
 let started = 0;
+
+/**
+ * A `shouldApply` for a reload that is not tied to a write (browsing, the tab coming back): true only when no planner
+ * write was waiting when it was taken and none has started since, so the reload cannot drop a write's optimistic rows.
+ * A write in flight reloads on its own once the server answers.
+ */
+export function plannerIdle(): () => boolean {
+  const at = started;
+  const idle = inFlight === 0;
+  return () => idle && inFlight === 0 && started === at;
+}
 
 /**
  * Send one planner write, then reload the planner once no write is left waiting. A reload replaces every row, so one

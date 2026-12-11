@@ -6,9 +6,21 @@ export const HISTORY_DAYS = 31;
 
 const DAY_MS = 86_400_000;
 
-/** `YYYY-MM-DD` of an instant in a time zone. */
+const isoFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * `YYYY-MM-DD` of an instant in a time zone. Built from the formatter's year/month/day parts rather than a locale's
+ * whole output, so the shape never depends on how a locale happens to write dates.
+ */
 export function isoOfInstant(instant: string | Date, tz: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(instant));
+  let fmt = isoFormats.get(tz);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric", calendar: "gregory", numberingSystem: "latn" });
+    isoFormats.set(tz, fmt);
+  }
+  const parts = fmt.formatToParts(new Date(instant));
+  const part = (type: "year" | "month" | "day") => Number(parts.find((p) => p.type === type)?.value);
+  return `${String(part("year")).padStart(4, "0")}-${String(part("month")).padStart(2, "0")}-${String(part("day")).padStart(2, "0")}`;
 }
 
 /** Today's date in a time zone. */
