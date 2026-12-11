@@ -7,6 +7,15 @@ cd "$(dirname "$0")/.."
 pg_load_env
 
 # This drill creates and drops a scratch database on the server it connects to: only ever run it against a local one.
+if [ "${BACKUP_TEST_ALLOW_REMOTE:-}" != 1 ]; then
+  for v in PGHOSTADDR PGSERVICE PGSERVICEFILE; do
+    if [ -n "${!v:-}" ]; then
+      echo "Refusing to run: $v is set and can point libpq at a server other than '$PGHOST'." >&2
+      echo "Unset it, or set BACKUP_TEST_ALLOW_REMOTE=1 to override." >&2
+      exit 1
+    fi
+  done
+fi
 case "$PGHOST" in
   localhost|127.0.0.1|::1|"[::1]") ;;
   *)

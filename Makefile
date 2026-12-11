@@ -104,7 +104,7 @@ sentry-up: ## start the local GlitchTip (Sentry-compatible) on http://localhost:
 sentry-bootstrap: sentry-up ## create the GlitchTip login, org and backend/admin/mobile projects; print their DSNs
 	@cd $(BACKEND) && out=$$(docker compose --profile observability exec -T glitchtip-web \
 	  sh -c 'python manage.py shell < /bootstrap/glitchtip_bootstrap.py') \
-	  || { echo "sentry-bootstrap FAILED: the bootstrap script errored (output above)." >&2; exit 1; }; \
+	  || { echo "sentry-bootstrap FAILED: the bootstrap script errored. Its output:" >&2; echo "$$out" >&2; exit 1; }; \
 	  echo "$$out" | grep -E '^(GlitchTip|backend|admin|mobile) ' \
 	  || { echo "sentry-bootstrap FAILED: no GlitchTip/DSN lines in the bootstrap output:" >&2; echo "$$out" >&2; exit 1; }
 	@echo "Paste them into: backend/.env SENTRY_DSN, admin/.env.local NEXT_PUBLIC_SENTRY_DSN, mobile/.env EXPO_PUBLIC_SENTRY_DSN"
