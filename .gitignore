@@ -7,3 +7,8 @@
 
 # Database dumps (scripts/db-backup.sh)
 backups/
+
+# Playwright / Maestro screenshots (make e2e-admin, make screens-admin)
+screenshots/
+admin/test-results/
+admin/playwright-report/

@@ -6,6 +6,8 @@
 #   make admin | mobile | secrets | audit
 #   make setup         start Postgres + Redis, run the migrations, load the demo company
 #   make db-up | migrate | seed | reset | db-down | dev
+#   make e2e-admin     admin Playwright tests + screenshots (own stack: API :8010, admin :3010, DB staffsync_e2e)
+#   make screens-admin only the admin screenshot tour, into screenshots/admin/
 #   make sentry-up | sentry-bootstrap      local GlitchTip (Sentry-compatible) on :8001 and its DSNs
 #   make db-backup | db-restore FILE=... | backup-restore-test
 #   make help          list targets
@@ -27,7 +29,7 @@ ISO_REDIS := staffsync-ci-redis
 .PHONY: help ci install backend backend-lint backend-heads backend-test backend-test-isolated \
         admin mobile secrets audit audit-backend audit-admin audit-mobile clean-isolated \
         setup db-up migrate seed reset report-site-manager-gaps db-down dev \
-        sentry-up sentry-bootstrap db-backup db-restore backup-restore-test
+        sentry-up sentry-bootstrap db-backup db-restore backup-restore-test e2e-admin screens-admin
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-24s\033[0m %s\n",$$1,$$2}'
@@ -115,6 +117,14 @@ dev: ## whole stack: containers, migrations, API, worker and admin (Ctrl+C stops
 # --- admin -------------------------------------------------------------------------------------------
 admin: ## typecheck, lint, i18n check, unit checks, production build
 	cd $(ADMIN) && yarn typecheck && yarn lint && yarn i18n:check && yarn test && yarn build
+
+e2e-admin: ## admin end-to-end tests and screenshots on a separate e2e stack (never your dev DB); see admin/e2e/README.md
+	cd $(ADMIN) && npx playwright install chromium && npx playwright test
+	@# The error-reporting check needs the local GlitchTip (`make sentry-up`); it skips itself when that is down.
+	cd $(ADMIN) && npx playwright test -c playwright.sentry.config.ts
+
+screens-admin: ## only the admin screenshot tour, into screenshots/admin/NN-name.png
+	cd $(ADMIN) && npx playwright install chromium && npx playwright test e2e/screens.spec.ts
 
 # --- mobile ------------------------------------------------------------------------------------------
 mobile: ## typecheck, lint, jest
