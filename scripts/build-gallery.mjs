@@ -59,7 +59,7 @@ export function build(root, now = new Date()) {
   ].map((s) => ({ ...s, files: listImages(join(root, s.folder)) }));
   mkdirSync(root, { recursive: true });
   const out = join(root, 'index.html');
-  writeFileSync(out, renderGallery(sections, now.toString()));
+  writeFileSync(out, renderGallery(sections, now.toISOString()));
   return { out, counts: sections.map((s) => `${s.title}: ${s.files.length}`).join(', ') };
 }
 

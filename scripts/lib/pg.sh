@@ -24,7 +24,7 @@ PY
     # Local dev defaults (docker compose); the owner role, so the dump includes every row regardless of row-level security.
     export PGHOST=localhost PGPORT=5433 PGUSER=staffsync PGPASSWORD=staffsync PGDATABASE=staffsync
   fi
-  export PGHOST="${PGHOST:-localhost}" PGPORT="${PGPORT:-5432}" PGUSER="${PGUSER:-$USER}" PGDATABASE="${PGDATABASE:-$PGUSER}"
+  export PGHOST="${PGHOST:-localhost}" PGPORT="${PGPORT:-5432}" PGUSER="${PGUSER:-${USER:-postgres}}" PGDATABASE="${PGDATABASE:-$PGUSER}"
   PG_CONTAINER="${PG_CONTAINER:-staffsync-db}"
 }
 

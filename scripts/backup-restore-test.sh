@@ -6,6 +6,17 @@ cd "$(dirname "$0")/.."
 . scripts/lib/pg.sh
 pg_load_env
 
+# This drill creates and drops a scratch database on the server it connects to: only ever run it against a local one.
+case "$PGHOST" in
+  localhost|127.0.0.1|::1|"[::1]") ;;
+  *)
+    if [ "${BACKUP_TEST_ALLOW_REMOTE:-}" != 1 ]; then
+      echo "Refusing to run: target host '$PGHOST' is not local (localhost, 127.0.0.1, ::1)." >&2
+      echo "This drill creates and drops a scratch database there. Set BACKUP_TEST_ALLOW_REMOTE=1 to override." >&2
+      exit 1
+    fi ;;
+esac
+
 SCRATCH=staffsync_restore_test
 DIR=$(mktemp -d)
 SRC_DB=$PGDATABASE

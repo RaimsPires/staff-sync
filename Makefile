@@ -34,12 +34,12 @@ ISO_REDIS := staffsync-ci-redis
         admin mobile secrets audit audit-backend audit-admin audit-mobile clean-isolated \
         setup db-up migrate seed reset report-site-manager-gaps db-down dev \
         sentry-up sentry-bootstrap db-backup db-restore backup-restore-test e2e-admin screens-admin \
-        e2e-mobile screens-mobile screens gallery
+        e2e-mobile screens-mobile screens gallery scripts-test
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-24s\033[0m %s\n",$$1,$$2}'
 
-ci: backend admin mobile secrets ## run every CI check (stops at the first failure)
+ci: backend admin mobile scripts-test secrets ## run every CI check (stops at the first failure)
 	@-$(MAKE) --no-print-directory audit
 	@echo "CI checks passed (audit results above are informational)."
 
@@ -102,8 +102,11 @@ sentry-up: ## start the local GlitchTip (Sentry-compatible) on http://localhost:
 	cd $(BACKEND) && docker compose --profile observability up -d --wait glitchtip-web
 
 sentry-bootstrap: sentry-up ## create the GlitchTip login, org and backend/admin/mobile projects; print their DSNs
-	@cd $(BACKEND) && docker compose --profile observability exec -T glitchtip-web \
-	  sh -c 'python manage.py shell < /bootstrap/glitchtip_bootstrap.py' 2>/dev/null | grep -E '^(GlitchTip|backend|admin|mobile) '
+	@cd $(BACKEND) && out=$$(docker compose --profile observability exec -T glitchtip-web \
+	  sh -c 'python manage.py shell < /bootstrap/glitchtip_bootstrap.py') \
+	  || { echo "sentry-bootstrap FAILED: the bootstrap script errored (output above)." >&2; exit 1; }; \
+	  echo "$$out" | grep -E '^(GlitchTip|backend|admin|mobile) ' \
+	  || { echo "sentry-bootstrap FAILED: no GlitchTip/DSN lines in the bootstrap output:" >&2; echo "$$out" >&2; exit 1; }
 	@echo "Paste them into: backend/.env SENTRY_DSN, admin/.env.local NEXT_PUBLIC_SENTRY_DSN, mobile/.env EXPO_PUBLIC_SENTRY_DSN"
 
 # --- backups -----------------------------------------------------------------------------------------
@@ -145,6 +148,9 @@ screens: ## both screenshot tours, one after the other (they share port 8010 and
 	$(MAKE) screens-admin
 	$(MAKE) screens-mobile
 	$(MAKE) gallery
+
+scripts-test: ## unit tests for the repo scripts (file named: `node --test scripts/` fails on Node 22)
+	node --test scripts/build-gallery.test.mjs
 
 gallery: ## build screenshots/index.html from the images already in screenshots/admin and screenshots/mobile
 	node scripts/build-gallery.mjs
