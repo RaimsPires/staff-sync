@@ -6,6 +6,8 @@
 #   make admin | mobile | secrets | audit
 #   make setup         start Postgres + Redis, run the migrations, load the demo company
 #   make db-up | migrate | seed | reset | db-down | dev
+#   make sentry-up | sentry-bootstrap      local GlitchTip (Sentry-compatible) on :8001 and its DSNs
+#   make db-backup | db-restore FILE=... | backup-restore-test
 #   make help          list targets
 
 .DEFAULT_GOAL := help
@@ -24,7 +26,8 @@ ISO_REDIS := staffsync-ci-redis
 
 .PHONY: help ci install backend backend-lint backend-heads backend-test backend-test-isolated \
         admin mobile secrets audit audit-backend audit-admin audit-mobile clean-isolated \
-        setup db-up migrate seed reset report-site-manager-gaps db-down dev
+        setup db-up migrate seed reset report-site-manager-gaps db-down dev \
+        sentry-up sentry-bootstrap db-backup db-restore backup-restore-test
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-24s\033[0m %s\n",$$1,$$2}'
@@ -81,11 +84,30 @@ seed: migrate ## load the demo company (admin@admin.com / admin12345); skipped i
 report-site-manager-gaps: ## list site managers whose roles lack the site-manager powers (read-only)
 	cd $(BACKEND) && uv run python scripts/report_site_manager_gaps.py
 
-reset: ## wipe the dev containers' data (database, Redis, Mailpit, SeaweedFS files); run `make seed` afterwards
-	cd $(BACKEND) && docker compose down -v
+reset: ## wipe the dev containers' data (database, Redis, Mailpit, SeaweedFS files, GlitchTip); run `make seed` afterwards
+	cd $(BACKEND) && docker compose --profile observability down -v
 
-db-down: ## stop Postgres + Redis (data is kept)
-	cd $(BACKEND) && docker compose down
+db-down: ## stop every dev container, GlitchTip included (data is kept)
+	cd $(BACKEND) && docker compose --profile observability down
+
+# --- error tracking (local GlitchTip) -----------------------------------------------------------------
+sentry-up: ## start the local GlitchTip (Sentry-compatible) on http://localhost:8001
+	cd $(BACKEND) && docker compose --profile observability up -d --wait glitchtip-web
+
+sentry-bootstrap: sentry-up ## create the GlitchTip login, org and backend/admin/mobile projects; print their DSNs
+	@cd $(BACKEND) && docker compose --profile observability exec -T glitchtip-web \
+	  sh -c 'python manage.py shell < /bootstrap/glitchtip_bootstrap.py' 2>/dev/null | grep -E '^(GlitchTip|backend|admin|mobile) '
+	@echo "Paste them into: backend/.env SENTRY_DSN, admin/.env.local NEXT_PUBLIC_SENTRY_DSN, mobile/.env EXPO_PUBLIC_SENTRY_DSN"
+
+# --- backups -----------------------------------------------------------------------------------------
+db-backup: ## pg_dump (custom format) of DATABASE_URL / PG* env, default the local dev DB, into backups/
+	./scripts/db-backup.sh
+
+db-restore: ## restore FILE=backups/x.dump into DATABASE_URL / PG* env (asks before overwriting)
+	./scripts/db-restore.sh "$(FILE)"
+
+backup-restore-test: db-up ## dump the dev DB, restore into a scratch DB, compare per-table row counts, drop it
+	./scripts/backup-restore-test.sh
 
 dev: ## whole stack: containers, migrations, API, worker and admin (Ctrl+C stops it)
 	./scripts/dev.sh

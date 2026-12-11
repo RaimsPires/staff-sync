@@ -52,6 +52,71 @@ services:
       interval: 5s
       retries: 20
 
+  # --- Local error tracking (compose profile `observability`; `make dev` starts it, `./scripts/dev.sh --no-sentry` skips it).
+  # GlitchTip speaks the Sentry protocol, so the Sentry SDKs in the API, worker, admin and mobile app report to it.
+  # UI on http://localhost:8001. `make sentry-bootstrap` creates the login, the org and the backend/admin/mobile projects
+  # and prints their DSNs. GlitchTip 7 runs as ONE process that serves HTTP and runs its task queue (a separate
+  # worker container is refused by the image since 7.0). It has its own Postgres and Redis; staffsync's are untouched.
+  # Every value below is a FIXED DEV-ONLY default for this local instance: never reuse it anywhere else.
+  glitchtip-web:
+    image: glitchtip/glitchtip:7.0.1
+    container_name: staffsync-glitchtip
+    profiles: ["observability"]
+    depends_on:
+      glitchtip-db:
+        condition: service_healthy
+      glitchtip-redis:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://glitchtip:glitchtip-dev@glitchtip-db:5432/glitchtip
+      VALKEY_URL: redis://glitchtip-redis:6379/0
+      SECRET_KEY: glitchtip-dev-only-secret-key-not-for-production
+      GLITCHTIP_DOMAIN: http://localhost:8001
+      DEFAULT_FROM_EMAIL: glitchtip@staffsync.local
+      EMAIL_URL: consolemail://
+      ALLOWED_HOSTS: "localhost,127.0.0.1"
+      ENABLE_USER_REGISTRATION: "False"
+      ENABLE_ADMIN: "False"
+      GLITCHTIP_ENABLE_UPTIME: "False"
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - glitchtip-uploads:/code/uploads
+      - ./docker/glitchtip_bootstrap.py:/bootstrap/glitchtip_bootstrap.py:ro
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 5s
+      timeout: 6s
+      start_period: 30s
+      retries: 30
+
+  glitchtip-db:
+    image: postgres:16-alpine
+    container_name: staffsync-glitchtip-db
+    profiles: ["observability"]
+    # GlitchTip's partitioned tables need more locks than the Postgres default.
+    command: ["postgres", "-c", "max_locks_per_transaction=512"]
+    environment:
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: glitchtip-dev
+      POSTGRES_DB: glitchtip
+    volumes:
+      - glitchtip-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glitchtip -d glitchtip"]
+      interval: 5s
+      retries: 10
+
+  glitchtip-redis:
+    image: redis:7
+    container_name: staffsync-glitchtip-redis
+    profiles: ["observability"]
+    volumes:
+      - glitchtip-redis:/data
+
 volumes:
   staffsync-pg:
   staffsync-s3:
+  glitchtip-pg:
+  glitchtip-redis:
+  glitchtip-uploads:

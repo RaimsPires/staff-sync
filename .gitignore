@@ -4,3 +4,6 @@
 
 # Agent plan workspaces
 .superpowers/
+
+# Database dumps (scripts/db-backup.sh)
+backups/
