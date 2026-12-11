@@ -7,7 +7,7 @@ Details and evidence: `docs/production-readiness/` (audit) and `INTEGRATION-STAT
 
 **Speed rule:** for a screen or button that shows fake data or does nothing, *hide it in production* now and build it after launch. "Wire or hide" below means: wire it if the API already supports it, otherwise hide it.
 
-Last updated: 2026-12-11 (1c and 1d closed on `feat/close-1c-1d` except the production check of old site-manager links, browser check pending)
+Last updated: 2026-12-11 (local infra and e2e runs added; bugs they found are listed under Step 3; 1c and 1d closed on `feat/close-1c-1d` except the production check of old site-manager links, browser check pending)
 
 ## Step 0: needs you (start these now, they run in parallel with my work)
 
@@ -94,7 +94,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Object storage (R2/S3) configured: without it selfie and proxy-photo uploads are skipped and the server stores a placeholder
 - [ ] Worker runs in production next to the API (`make worker` locally; pushes, webhooks, reminders, reports, retention all depend on it). Code ready: image `ROLE=worker` with an `arq --check` healthcheck, `deploy/compose.prod.example.yml`; needs you: deploy it
 - [ ] Set `FORWARDED_ALLOW_IPS` to the load balancer address. Code ready: documented in `backend/.env.example` and `docs/deploy-runbook.md`; needs you: the proxy's address
-- [ ] Security: backend `branches/service.py` accepts any `holiday_calendar_id` without checking that it belongs to the company; add the company check and a test
+- [x] Security: backend `branches/service.py` accepted any `holiday_calendar_id` without checking that it belongs to the company; now refused (c986438)
 - [ ] Sentry in backend, admin and mobile (after DSNs). Code ready: API + worker, `@sentry/nextjs`, `@sentry/react-native`, all off without a DSN; local GlitchTip via `make dev` + `make sentry-bootstrap`; needs you: real DSNs and a dev-client rebuild
 - [ ] `eas.json` with dev / preview / production profiles (after the managed vs bare decision). Code ready: `mobile/eas.json`; needs you: `eas init`
 - [ ] Staging environment, deploy and rollback runbook. Code ready: `docs/deploy-runbook.md`; needs you: the staging environment
@@ -103,11 +103,36 @@ Customers must never see demo data, and nothing they type may be silently lost.
 ## Step 3: verified end to end
 
 - [ ] Re-seed the database first (`make reset && make seed`): earlier runs left check-ins, leave requests, a balance adjustment, and Amina bound to device `e2e-device-0001`
-- [ ] Test on real devices (1 iOS, 1 Android) and in a browser: sign-in, check-in, offline queue, selfie upload, push, token refresh (needs you)
+- [ ] Test on real devices (1 iOS, 1 Android) and in a browser: sign-in, check-in, offline queue, selfie upload, push, token refresh (needs you). Now covered by `make e2e-admin` (browser sign-in, invite mail, attendance, schedules, settings) and `make e2e-mobile` (iOS simulator sign-in, setup, check-in, leave); a real Android device, offline queue, selfie and push still need you
 - [ ] Verify the `UNSCHEDULED` error on mobile; unknown sync errors become a generic validation error
 - [ ] Exercise flag review (`reviewFlag`) with a real flagged record
 - [ ] Test WebSocket reconnect/backoff and the paused state in a browser
 - [ ] Verify whether deactivated sites appear in `GET /sites`
+
+### Bugs found by the e2e runs (not fixed; see `admin/e2e/README.md` and `mobile/.maestro/README.md`)
+
+Admin (Playwright, each is a `test.fixme`):
+- [ ] Choosing a workspace (`POST /auth/select-company`) revokes the refresh family but sets no cookie, so the next full page load signs the user out
+- [ ] The status page always says "Having problems": it probes `<origin>/health/ready`, the API serves `/api/v1/health/ready`
+- [ ] The settings time zone list has no Africa zones; the Douala company shows "Europe/Paris"
+- [ ] Attendance employee IDs are made up (`employeeCode`, `EMP-0156`) instead of the employee number
+- [ ] Password length: admin forms accept 8 characters, the API requires 10 (invite and reset)
+- [ ] The dashboard Punctuality card shows "NaN%" when nobody has checked in
+- [ ] The invitation screen shows the site-manager perks list and subtitle whatever role was invited
+Mobile (Maestro):
+- [ ] Sign-in: the keyboard hides the password field behind the Continue button
+- [ ] Duplicate attendance records for one shift (an `absent` record plus the check-in's `late` one); Home keeps showing "Check in"
+- [ ] The manager Site roster shows a raw ISO timestamp ("In 2026-12-11T16:43:45.249916Z")
+- [ ] The new-leave screen sends GET `/me/leave/requests/` (no `enabled`), which redirects, loses the auth header and loops on token refresh
+- [ ] The country picker shows ISO codes and its search does not filter
+- [ ] Missing accessible names: radio cards, and the roster "+" button is labelled "Manager"
+- [ ] The "Save Password?" sheet after sign-in can take the last OTP digit (add `textContentType`/`autoComplete` hints)
+- [ ] Leave balance looks wrong after a request ("0 pending", unpaid leave "0 / of 1 days left"), low confidence
+- [ ] TIME_TAMPERED flag on a simulator check-in, cause not found
+- [ ] `login-screen.tsx` maps every unknown error to "Enter a valid phone number or email"
+Backend:
+- [ ] `branch_admin` grants bypass the `_cannot_exceed` / HAS_OTHER_ROLE guards (pre-existing)
+- [ ] Holiday readers do not skip soft-deleted holidays
 
 ## Step 4: app stores (needed to publish the mobile app)
 

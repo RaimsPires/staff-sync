@@ -10,6 +10,8 @@
 #   make screens-admin only the admin screenshot tour, into screenshots/admin/
 #   make e2e-mobile    mobile Maestro flows on the iOS simulator + screenshots (same e2e stack, Metro :8082)
 #   make screens-mobile only the mobile screenshot tour, into screenshots/mobile/
+#   make screens       admin tour, then mobile tour (one after the other: shared port 8010 and DB), then the gallery
+#   make gallery       only rebuild screenshots/index.html from the existing images
 #   make sentry-up | sentry-bootstrap      local GlitchTip (Sentry-compatible) on :8001 and its DSNs
 #   make db-backup | db-restore FILE=... | backup-restore-test
 #   make help          list targets
@@ -32,7 +34,7 @@ ISO_REDIS := staffsync-ci-redis
         admin mobile secrets audit audit-backend audit-admin audit-mobile clean-isolated \
         setup db-up migrate seed reset report-site-manager-gaps db-down dev \
         sentry-up sentry-bootstrap db-backup db-restore backup-restore-test e2e-admin screens-admin \
-        e2e-mobile screens-mobile
+        e2e-mobile screens-mobile screens gallery
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-24s\033[0m %s\n",$$1,$$2}'
@@ -138,6 +140,14 @@ e2e-mobile: ## mobile Maestro flows on the iOS simulator + screenshots (own e2e 
 
 screens-mobile: ## only the mobile screenshot tour (sign-in, setup and read-only screens), into screenshots/mobile/NN-name.png
 	./$(MOBILE)/.maestro/run.sh screens
+
+screens: ## both screenshot tours, one after the other (they share port 8010 and the e2e DB), then the gallery
+	$(MAKE) screens-admin
+	$(MAKE) screens-mobile
+	$(MAKE) gallery
+
+gallery: ## build screenshots/index.html from the images already in screenshots/admin and screenshots/mobile
+	node scripts/build-gallery.mjs
 
 # --- security ----------------------------------------------------------------------------------------
 secrets: ## gitleaks over the full git history
