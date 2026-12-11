@@ -106,8 +106,11 @@ export async function publishDespiteConflicts(): Promise<void> {
 /** Days (counted from this week's Monday, like the planner's day index) the planner currently holds. */
 let loaded = { lo: -42, hi: 56 };
 
-/** Read the planner window (six weeks back, eight weeks ahead unless moved) and the interventions still waiting for someone. */
-export async function loadSchedule(): Promise<void> {
+/**
+ * Read the planner window (six weeks back, eight weeks ahead unless moved) and the interventions still waiting for someone.
+ * `shouldApply`, checked once the answer is in, can discard it (the reload after a planner write uses it; see `plannerWrite`).
+ */
+export async function loadSchedule(shouldApply?: () => boolean): Promise<void> {
   const stale = staleCheck();
   const from = `${isoOf(loaded.lo)}T00:00:00Z`;
   const to = `${isoOf(loaded.hi)}T00:00:00Z`;
@@ -115,7 +118,7 @@ export async function loadSchedule(): Promise<void> {
     api.get<ApiShift[]>("/shifts", { params: { from, to } }),
     api.get<ApiSchedule[]>("/schedules", { params: { type: "intervention" } }),
   ]);
-  if (stale()) return;
+  if (stale() || (shouldApply && !shouldApply())) return;
   meta.clear();
   const names = new Map<string, string>();
   const mapped = shifts.map((x) => toShift(x, names));
@@ -210,16 +213,21 @@ export async function copyWeek(fromDay: number, toDay: number, siteId?: string):
 
 /** Planner writes sent from the store that the server has not answered yet. */
 let inFlight = 0;
+/** Planner writes started so far; tells an idle reload whether a write began while it was fetching. */
+let started = 0;
 
 /**
  * Send one planner write, then reload the planner once no write is left waiting. A reload replaces every row, so one
- * that ran while another write was out would drop that write's optimistic rows. The reload also runs after a failure
- * (nothing else is pending then): a write that failed half-way, with some rows saved, then shows what the server kept,
- * and the store's rollback stands aside for rows the reload replaced. A failed reload after a failed write stays quiet,
- * since the write's own error is the one to show.
+ * that ran while another write was out would drop that write's optimistic rows. For the same reason a reload is thrown
+ * away when a write started while it was fetching: that write reloads in its turn.
+ *
+ * The reload also runs after a failure (nothing else is pending then): a write that failed half-way, with some rows
+ * saved, then shows what the server kept, and the store's rollback stands aside for rows the reload replaced. The
+ * failure is not held back for it, and a failed reload then stays quiet, since the write's own error is the one to show.
  */
 async function plannerWrite<T>(send: () => Promise<T>): Promise<T> {
   inFlight++;
+  started++;
   let ok = false;
   try {
     const out = await send();
@@ -228,9 +236,11 @@ async function plannerWrite<T>(send: () => Promise<T>): Promise<T> {
   } finally {
     inFlight--;
     if (inFlight === 0) {
-      await loadSchedule().catch((e: unknown) => {
+      const at = started;
+      const reload = loadSchedule(() => inFlight === 0 && started === at).catch((e: unknown) => {
         if (ok) useSyncError.getState().report(e instanceof Error ? e.message : "Couldn’t refresh the schedule");
       });
+      if (ok) await reload;
     }
   }
 }
@@ -284,6 +294,6 @@ export function installScheduleRemote(): void {
         return ids.length > 0 && (await publishSchedules(ids, notify, false));
       }),
 
-    reload: loadSchedule,
+    reload: () => loadSchedule(),
   };
 }
