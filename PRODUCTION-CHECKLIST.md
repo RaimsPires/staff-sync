@@ -92,13 +92,13 @@ Customers must never see demo data, and nothing they type may be silently lost.
 
 - [ ] Production domain setup: CORS and login cookie need admin and API on the same site
 - [ ] Object storage (R2/S3) configured: without it selfie and proxy-photo uploads are skipped and the server stores a placeholder
-- [ ] Worker runs in production next to the API (`make worker` locally; pushes, webhooks, reminders, reports, retention all depend on it)
-- [ ] Set `FORWARDED_ALLOW_IPS` to the load balancer address
+- [ ] Worker runs in production next to the API (`make worker` locally; pushes, webhooks, reminders, reports, retention all depend on it). Code ready: image `ROLE=worker` with an `arq --check` healthcheck, `deploy/compose.prod.example.yml`; needs you: deploy it
+- [ ] Set `FORWARDED_ALLOW_IPS` to the load balancer address. Code ready: documented in `backend/.env.example` and `docs/deploy-runbook.md`; needs you: the proxy's address
 - [ ] Security: backend `branches/service.py` accepts any `holiday_calendar_id` without checking that it belongs to the company; add the company check and a test
-- [ ] Sentry in backend, admin and mobile (after DSNs)
-- [ ] `eas.json` with dev / preview / production profiles (after the managed vs bare decision)
-- [ ] Staging environment, deploy and rollback runbook
-- [ ] Database backups with a tested restore
+- [ ] Sentry in backend, admin and mobile (after DSNs). Code ready: API + worker, `@sentry/nextjs`, `@sentry/react-native`, all off without a DSN; local GlitchTip via `make dev` + `make sentry-bootstrap`; needs you: real DSNs and a dev-client rebuild
+- [ ] `eas.json` with dev / preview / production profiles (after the managed vs bare decision). Code ready: `mobile/eas.json`; needs you: `eas init`
+- [ ] Staging environment, deploy and rollback runbook. Code ready: `docs/deploy-runbook.md`; needs you: the staging environment
+- [ ] Database backups with a tested restore. Code ready: `scripts/db-backup.sh`, `scripts/db-restore.sh`, `make backup-restore-test` passes locally; needs you: scheduled dumps of the production DB, off-site
 
 ## Step 3: verified end to end
 
