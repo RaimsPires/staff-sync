@@ -12,9 +12,13 @@ mkdir -p "$E2E_WORKDIR"
 
 # Send this script's output to $E2E_WORKDIR/<name>.log (Playwright stays quiet); on a setup failure, show its tail.
 log_to() {
-  LOG="$E2E_WORKDIR/$1.log"; : >"$LOG"
+  local name=$1
+  LOG="$E2E_WORKDIR/$name.log"; : >"$LOG"
   exec 3>&2 >>"$LOG" 2>&1
-  trap 'echo "e2e stack: $1 failed, last lines of $LOG:" >&3; tail -40 "$LOG" >&3' ERR
+  # An EXIT trap, not ERR: bash 3.2 does not run an ERR trap when `set -e` stops inside a function or subshell (the
+  # `backend` helper). The names are expanded now (double quotes): $1 is gone by then and `set -u` would abort on it.
+  # A successful start never fires it: the scripts end in `exec`, which replaces the shell.
+  trap "rc=\$?; if [ \$rc -ne 0 ]; then echo 'e2e stack: $name failed (exit '\$rc'), last lines of $LOG:' >&3; tail -40 '$LOG' >&3; fi" EXIT
 }
 
 export APP_ENV=dev

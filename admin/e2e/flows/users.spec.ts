@@ -54,8 +54,8 @@ test("revoking a site manager is refused and names the sites they manage", async
 
 test("an employee given dashboard access can be revoked and restored", async ({ page }) => {
   await openAs(page, "/users", "Users & Roles");
-  // Joseph is a seeded employee (mobile user); giving him a dashboard role makes him an employee-user.
-  await deleteMailTo(EMPLOYEE_WITH_EMAIL.email);
+  // Joseph is a seeded employee (mobile user); giving him a dashboard role makes him an employee-user. His mail is
+  // not read here, and his address is shared with `make dev` (sign-in codes), so Mailpit is left alone.
   await invite(page, EMPLOYEE_WITH_EMAIL.email, "Read-only viewer");
   await expect(row(page, EMPLOYEE_WITH_EMAIL.name)).toBeVisible();
 
@@ -70,7 +70,6 @@ test("an employee given dashboard access can be revoked and restored", async ({ 
   await page.reload();
   await row(page, EMPLOYEE_WITH_EMAIL.name).click();
   await expect(page.getByRole("button", { name: "Revoke access", exact: true })).toBeVisible();
-  await deleteMailTo(EMPLOYEE_WITH_EMAIL.email);
 });
 
 // App bug: lib/password.ts accepts 8 characters and the invitation form says "At least 8 characters", but the API

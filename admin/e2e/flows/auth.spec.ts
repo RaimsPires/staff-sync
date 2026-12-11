@@ -13,6 +13,7 @@ test.describe("sign in and out", () => {
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await page.waitForURL("**/sign-in");
     await expect(page.getByRole("heading", { name: "Sign in to StaffSync" })).toBeVisible();
+    await page.waitForLoadState("networkidle"); // let the sign-out navigation finish before starting another one
 
     // Signed out for real: the dashboard sends us back to the sign-in page.
     await page.goto("/dashboard");

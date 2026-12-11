@@ -9,7 +9,8 @@ import { defineConfig, devices } from "@playwright/test";
  */
 if (process.env.E2E_GLITCHTIP === undefined) {
   // Runs once in the runner; the test workers inherit the value. Empty = GlitchTip is down: the spec skips.
-  process.env.E2E_GLITCHTIP = execFileSync("./e2e/stack/glitchtip.sh", { encoding: "utf8" }).trim();
+  // GlitchTip up but its bootstrap failing makes the script exit non-zero: the run stops here with its output.
+  process.env.E2E_GLITCHTIP = execFileSync("./e2e/stack/glitchtip.sh", { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
 }
 const glitchtip = process.env.E2E_GLITCHTIP ? (JSON.parse(process.env.E2E_GLITCHTIP) as { dsn: string; token: string }) : null;
 

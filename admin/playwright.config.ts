@@ -40,10 +40,8 @@ export default defineConfig({
       timeout: 240_000,
       reuseExistingServer: REUSE,
     },
-    {
-      // The worker has no port to wait for: jobs queue in Redis until it picks them up.
-      command: "./e2e/stack/worker.sh",
-    },
+    // The worker has no port to wait for (jobs queue in Redis until it picks them up). With E2E_REUSE you run your own.
+    ...(REUSE ? [] : [{ command: "./e2e/stack/worker.sh" }]),
     {
       command: "./e2e/stack/admin.sh",
       url: `${ADMIN_URL}/sign-in`,
