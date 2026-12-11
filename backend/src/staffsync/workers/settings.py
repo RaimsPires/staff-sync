@@ -30,6 +30,9 @@ async def startup(ctx):
 
 class WorkerSettings:
     on_startup = startup
+    # Refresh arq's health-check key every minute (default: hourly) so `arq --check` (the container HEALTHCHECK with
+    # ROLE=worker) notices a stuck worker quickly. The key lives for interval + 1 s.
+    health_check_interval = 60
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     functions = [relay, deliver, absences, checkouts, shifts, retention, pushes, reports, grace]
     cron_jobs = [

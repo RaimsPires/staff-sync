@@ -1,0 +1,42 @@
+# Example production layout for the backend: one image, three roles (see backend/Dockerfile, env ROLE).
+# Copy next to a filled-in `backend.env` (start from backend/.env.example with APP_ENV=prod; never commit it), then:
+#
+#   docker compose -f compose.prod.example.yml build
+#   docker compose -f compose.prod.example.yml run --rm migrate      # once per release, before the rollout
+#   docker compose -f compose.prod.example.yml up -d --wait api worker
+#
+# Postgres (with PostGIS) and Redis are managed services here (DATABASE_URL, MIGRATION_DATABASE_URL, REDIS_URL in
+# backend.env). The admin dashboard (Next.js) is deployed separately on the same site, e.g. app.example.com next to
+# api.example.com. See docs/deploy-runbook.md for the order of steps and every variable.
+x-backend: &backend
+  build: ../backend
+  image: staffsync-backend:${STAFFSYNC_VERSION:-latest}
+  env_file: backend.env
+  restart: unless-stopped
+
+services:
+  # One-shot: applies the database migrations with MIGRATION_DATABASE_URL (the owner role), then exits.
+  migrate:
+    <<: *backend
+    environment:
+      ROLE: migrate
+    restart: "no"
+    profiles: ["release"]   # never started by `up`; run it explicitly (see above)
+
+  api:
+    <<: *backend
+    environment:
+      ROLE: api
+      WEB_CONCURRENCY: "4"
+      # Address(es) of the reverse proxy / load balancer in front of the API: only they may set X-Forwarded-For.
+      # Here the proxy reaches the container over the compose network; replace with its real address or CIDR.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.16.0.0/12}
+    ports:
+      - "127.0.0.1:8000:8000"   # the reverse proxy (Caddy, nginx, a cloud load balancer) terminates HTTPS in front
+
+  # Background jobs and crons (outbox relay, webhooks, absences, pushes, reports...). One replica is enough; its
+  # HEALTHCHECK uses arq's health-check key in Redis (refreshed every 60 s).
+  worker:
+    <<: *backend
+    environment:
+      ROLE: worker
