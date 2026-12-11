@@ -174,6 +174,7 @@ async def list_users(ctx: RequestContext) -> list[UserRead]:
     listed = {o.id for o in out}
     for m, u in gone:
         if u.id not in listed:
+            listed.add(u.id)
             out.append(UserRead(id=u.id, full_name=u.full_name, email=u.email, status="revoked", roles=[], last_active_at=m.last_active_at.isoformat() if m.last_active_at else None))
     return out
 
@@ -274,6 +275,10 @@ async def resend_invite(ctx: RequestContext, user_id: UUID) -> None:
 async def change_roles(ctx: RequestContext, user_id: UUID, role_id: UUID, scope: ScopeIn) -> None:
     role = await get_role(ctx, role_id)
     _cannot_exceed(ctx, await _role_perms(ctx, role))
+    sites = await _managed_sites(ctx, user_id)
+    if sites and role.key == "site_manager":
+        # a site manager's role reaches exactly the sites they manage, whatever scope was sent
+        scope = ScopeIn(scope_type=ScopeType.SITES, scope_ids=[UUID(s["id"]) for s in sites])
     await _validate_scope(ctx, scope)
     existing = (await ctx.session.exec(select(UserRole).where(UserRole.user_id == user_id, UserRole.company_id == ctx.company_id))).all()
     if not existing:
@@ -284,7 +289,6 @@ async def change_roles(ctx: RequestContext, user_id: UUID, role_id: UUID, scope:
         if owners <= 1:
             raise BusinessRule("The company needs at least one owner", code="LAST_OWNER")
     # A site manager keeps their SiteManager links, so the new role must still carry the site-manager powers.
-    sites = await _managed_sites(ctx, user_id)
     if sites and role.key != "site_manager" and not {p.value for p in SITE_MANAGER} <= await _role_perms(ctx, role):
         raise _manages_sites(sites)
     before = [{"role_id": str(e.role_id), "scope_type": e.scope_type} for e in existing]
@@ -297,6 +301,9 @@ async def change_roles(ctx: RequestContext, user_id: UUID, role_id: UUID, scope:
 
 async def restore_user(ctx: RequestContext, user_id: UUID, role_id: UUID, scope: ScopeIn) -> None:
     """Give a revoked person dashboard access again, with a role and scope chosen now."""
+    if (await ctx.session.exec(select(UserRole.id).where(UserRole.user_id == user_id, UserRole.company_id == ctx.company_id))).first() is not None:
+        # they hold a role already (restored before, or made a site manager since): a second role would merge into a wider scope
+        raise Conflict("This person already has dashboard access", code="ALREADY_MEMBER")
     member = (await ctx.session.exec(select(CompanyMember).where(
         CompanyMember.user_id == user_id, CompanyMember.company_id == ctx.company_id,
         (CompanyMember.status == "revoked") | CompanyMember.dashboard_revoked_at.is_not(None))  # type: ignore[union-attr]

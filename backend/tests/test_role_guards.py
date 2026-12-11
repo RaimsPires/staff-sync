@@ -41,7 +41,7 @@ async def test_revoke_employee_user_stays_listed_and_restores(client, mailbox):
     assert row["status"] == "revoked"
     assert row["roles"] == []
     r = await admin.post(f"/users/{uid}/restore", {"role_id": viewer["id"], "scope_type": "company", "scope_ids": []})
-    assert r.status_code in (200, 204), r.text
+    assert r.status_code == 204, r.text
     row = next(u for u in await _users(admin) if u["id"] == uid)
     assert row["status"] != "revoked"
     assert [x["role_id"] for x in row["roles"]] == [viewer["id"]]
@@ -105,6 +105,32 @@ async def test_change_role_kept_when_site_manager_in_new_roles(client, mailbox):
     r = await admin.patch(f"/users/{uid}/roles", {"role_id": sm["id"], "scope_type": "company", "scope_ids": []})
     assert r.status_code == 204, r.text
     assert await _manager_ids(admin, ids["site_id"]) == [uid]
+    # the scope sent is ignored: a site manager's role reaches exactly the sites they manage
+    roles = await _roles_of(admin, uid)
+    assert [(x["role_id"], x["scope_type"], x["scope_ids"]) for x in roles] == [(sm["id"], "sites", [ids["site_id"]])]
+
+
+async def test_restore_refused_once_access_was_given_back_as_manager(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    e = await admin.post("/employees", {"full_name": "Eve Employee", "employee_no": "E-9", "email": "eve@example.com", "branch_id": ids["branch_id"], "site_ids": [ids["site_id"]], "send_invite": False})
+    assert e.status_code == 201, e.text
+    viewer = await _role(admin, "viewer")
+    inv = await admin.post("/users/invite", {"email": "eve@example.com", "full_name": "Eve Employee", "role_id": viewer["id"], "scope_type": "company", "scope_ids": []})
+    uid = inv.json()["user_id"]
+    assert (await admin.post(f"/users/{uid}/revoke")).status_code == 204
+    assert (await admin.put(f"/sites/{ids['site_id']}/managers", {"ids": [uid]})).status_code == 200
+    r = await admin.post(f"/users/{uid}/restore", {"role_id": viewer["id"], "scope_type": "company", "scope_ids": []})
+    assert r.status_code == 409, r.text
+    assert r.json()["code"] == "ALREADY_MEMBER"
+    rows = [u for u in await _users(admin) if u["id"] == uid]
+    assert len(rows) == 1
+    assert rows[0]["status"] != "revoked"
+    sm = await _role(admin, "site_manager")
+    assert [x["role_id"] for x in rows[0]["roles"]] == [sm["id"]]
+    # the revoked marker was cleared when the role was granted: taking the site away does not list them as revoked again
+    assert (await admin.put(f"/sites/{ids['site_id']}/managers", {"ids": []})).status_code == 200
+    assert uid not in [u["id"] for u in await _users(admin)]
 
 
 async def test_change_role_of_non_manager_is_unaffected(client, mailbox):

@@ -274,12 +274,9 @@ async def test_refused_add_keeps_the_removed_manager(client, mailbox):
 async def test_company_scoped_site_manager_role_is_left_alone(client, mailbox):
     admin = await signup_owner(client, mailbox)
     ids = await seed_org(admin)
-    emp = await make_employee(admin, mailbox, ids)
-    emp_uid = (await emp.get("/me")).json()["id"]
+    # a company-scoped site-manager role is given at invite time (changing a manager's role re-scopes it to their sites)
+    _, emp_uid = await system_role_user(client, admin, mailbox, "sm@example.com", "site_manager", "company")
     assert (await admin.put(f"/sites/{ids['site_id']}/managers", {"ids": [emp_uid]})).status_code == 200
-    sm = next(r for r in (await admin.get("/roles")).json() if r["key"] == "site_manager")
-    r = await admin.patch(f"/users/{emp_uid}/roles", {"role_id": sm["id"], "scope_type": "company", "scope_ids": []})
-    assert r.status_code == 204, r.text
     _, site_n = await _branch_b_with_site(admin)
     assert (await admin.put(f"/sites/{site_n}/managers", {"ids": [emp_uid]})).status_code == 200
     assert [(x["scope_type"], x["scope_ids"]) for x in await _roles_of(admin, emp_uid)] == [("company", [])]
