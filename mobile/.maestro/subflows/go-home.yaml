@@ -1,0 +1,20 @@
+# Warm start for every flow after sign-in: bring the app to the front, close the dev menu, go back to the tabs and
+# open the Home tab (TAB=Manager for a site manager).
+appId: app.staffsync.mobile
+---
+- runFlow: open-app.yaml
+- runFlow: dismiss-dev-menu.yaml
+# A previous flow may have stopped on a stacked screen: go back until the tab bar shows.
+- repeat:
+    times: 5
+    while:
+      notVisible: ${TAB || 'Home'}
+    commands:
+      - tapOn:
+          text: "Back|Cancel|Skip|Done"
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+- tapOn: ${TAB || 'Home'}
+- waitForAnimationToEnd:
+    timeout: 5000

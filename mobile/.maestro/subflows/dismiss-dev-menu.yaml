@@ -1,0 +1,20 @@
+# The dev client opens its developer menu (with an introduction the first time after a fresh install): close it.
+appId: app.staffsync.mobile
+---
+- extendedWaitUntil:
+    visible: "This is the developer menu.*|Toggle element inspector|Choose your language|Check in when you arrive|Welcome back|Home|Manager|Back"
+    timeout: 120000
+    optional: true
+- runFlow:
+    when:
+      visible: "This is the developer menu.*"
+    commands:
+      - tapOn: Continue
+- runFlow:
+    when:
+      visible: Toggle element inspector
+    commands:
+      - tapOn:
+          id: xmark
+- waitForAnimationToEnd:
+    timeout: 3000

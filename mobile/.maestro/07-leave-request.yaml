@@ -1,0 +1,39 @@
+# Submits an annual-leave request for the 15th–16th two months ahead (far from the clock and the seeded data),
+# then finds it, pending, in My leave.
+appId: app.staffsync.mobile
+name: 07-leave-request
+tags: [e2e]
+---
+- runFlow: subflows/go-home.yaml
+- tapOn: Request leave
+- extendedWaitUntil:
+    visible: Step 1 of 2
+- tapOn:
+    text: radio button            # the type cards have no text of their own: the first is Annual leave
+    index: 0
+- tapOn: Next month
+- tapOn: Next month
+- tapOn: "15 [A-Za-z]+"
+- tapOn: "16 [A-Za-z]+"
+- scrollUntilVisible:
+    element: "Reason Add details.*"   # the field: its label plus its placeholder
+    centerElement: true
+- tapOn: "Reason Add details.*"
+- inputText: e2e family visit
+- takeScreenshot: 11-leave-new
+- scrollUntilVisible:
+    element: Review request
+- tapOn: Review request
+- extendedWaitUntil:
+    visible: Step 2 of 2
+- takeScreenshot: 11-leave-review
+- tapOn: Submit request
+- extendedWaitUntil:
+    visible: "Request sent to .*"
+    timeout: 20000
+- takeScreenshot: 11-leave-sent
+- tapOn: Back to Leave
+- extendedWaitUntil:
+    visible: My requests
+- assertVisible: "Annual leave, Pending, 15 – 16 .*"
+- takeScreenshot: 11-leave-pending

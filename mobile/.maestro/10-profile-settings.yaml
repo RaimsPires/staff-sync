@@ -1,0 +1,35 @@
+# Profile, Settings, and the language switch EN → FR → EN (the app is left in English for the next flows).
+appId: app.staffsync.mobile
+name: 10-profile-settings
+tags: [screens, e2e]
+---
+- runFlow: subflows/go-home.yaml
+- tapOn: Profile
+- extendedWaitUntil:
+    visible: Joseph Ewane
+- takeScreenshot: 14-profile
+- tapOn: Settings
+- extendedWaitUntil:
+    visible: "Language, English"
+- takeScreenshot: 15-settings
+- tapOn: "Language, English"
+- takeScreenshot: 15-settings-language
+- tapOn:
+    text: radio button             # the rows have no text of their own: English, then Français
+    index: 1
+- extendedWaitUntil:
+    visible: "Langue, Français"
+- assertVisible: Réglages
+- takeScreenshot: 15-settings-fr
+- tapOn: Retour
+- tapOn: Profil
+- takeScreenshot: 15-profile-fr
+- tapOn: Réglages
+- tapOn: "Langue, Français"
+- tapOn:
+    text: radio button
+    index: 0
+- extendedWaitUntil:
+    visible: "Language, English"
+- assertVisible: Settings
+- tapOn: Back

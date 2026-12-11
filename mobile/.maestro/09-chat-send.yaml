@@ -1,0 +1,20 @@
+# Sends a message to the Bonanjo Tower site group and sees it in the thread and in the list preview.
+appId: app.staffsync.mobile
+name: 09-chat-send
+tags: [e2e]
+---
+- runFlow: subflows/go-home.yaml
+- tapOn: "(\\d+, )?Messages"     # the tab shows the unread count first
+- tapOn: "Bonanjo Tower, .*"
+- extendedWaitUntil:
+    visible: "Write a message.*"
+- tapOn: "Write a message.*"
+- inputText: Hello from the e2e run
+- tapOn: Send
+- extendedWaitUntil:
+    visible: ".*Hello from the e2e run.*"
+    timeout: 15000
+- takeScreenshot: 13-chat-sent
+- tapOn: Back
+- extendedWaitUntil:
+    visible: ".*Hello from the e2e run.*"

@@ -8,6 +8,8 @@
 #   make db-up | migrate | seed | reset | db-down | dev
 #   make e2e-admin     admin Playwright tests + screenshots (own stack: API :8010, admin :3010, DB staffsync_e2e)
 #   make screens-admin only the admin screenshot tour, into screenshots/admin/
+#   make e2e-mobile    mobile Maestro flows on the iOS simulator + screenshots (same e2e stack, Metro :8082)
+#   make screens-mobile only the mobile screenshot tour, into screenshots/mobile/
 #   make sentry-up | sentry-bootstrap      local GlitchTip (Sentry-compatible) on :8001 and its DSNs
 #   make db-backup | db-restore FILE=... | backup-restore-test
 #   make help          list targets
@@ -29,7 +31,8 @@ ISO_REDIS := staffsync-ci-redis
 .PHONY: help ci install backend backend-lint backend-heads backend-test backend-test-isolated \
         admin mobile secrets audit audit-backend audit-admin audit-mobile clean-isolated \
         setup db-up migrate seed reset report-site-manager-gaps db-down dev \
-        sentry-up sentry-bootstrap db-backup db-restore backup-restore-test e2e-admin screens-admin
+        sentry-up sentry-bootstrap db-backup db-restore backup-restore-test e2e-admin screens-admin \
+        e2e-mobile screens-mobile
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-24s\033[0m %s\n",$$1,$$2}'
@@ -98,7 +101,7 @@ sentry-up: ## start the local GlitchTip (Sentry-compatible) on http://localhost:
 
 sentry-bootstrap: sentry-up ## create the GlitchTip login, org and backend/admin/mobile projects; print their DSNs
 	@cd $(BACKEND) && docker compose --profile observability exec -T glitchtip-web \
-	  sh -c 'python manage.py shell < /bootstrap/glitchtip_bootstrap.py' 2>/dev/null | grep -E '^(GlitchTip|backend|admin|mobile) '
+	sh -c 'python manage.py shell < /bootstrap/glitchtip_bootstrap.py' 2>/dev/null | grep -E '^(GlitchTip|backend|admin|mobile) '
 	@echo "Paste them into: backend/.env SENTRY_DSN, admin/.env.local NEXT_PUBLIC_SENTRY_DSN, mobile/.env EXPO_PUBLIC_SENTRY_DSN"
 
 # --- backups -----------------------------------------------------------------------------------------
@@ -130,6 +133,12 @@ screens-admin: ## only the admin screenshot tour, into screenshots/admin/NN-name
 mobile: ## typecheck, lint, jest
 	cd $(MOBILE) && yarn typecheck && yarn lint && yarn test --ci
 
+e2e-mobile: ## mobile Maestro flows on the iOS simulator + screenshots (own e2e stack, never your dev DB); see mobile/.maestro/README.md
+	./$(MOBILE)/.maestro/run.sh
+
+screens-mobile: ## only the mobile screenshot tour (no data changes), into screenshots/mobile/NN-name.png
+	./$(MOBILE)/.maestro/run.sh screens
+
 # --- security ----------------------------------------------------------------------------------------
 secrets: ## gitleaks over the full git history
 	gitleaks git --redact --no-banner .
@@ -138,7 +147,7 @@ audit: audit-backend audit-admin audit-mobile ## dependency audits (informationa
 
 audit-backend:
 	-cd $(BACKEND) && uv export --frozen --no-dev --no-hashes --no-emit-project > .audit-reqs.txt \
-	  && uvx pip-audit -r .audit-reqs.txt --no-deps --disable-pip; rm -f .audit-reqs.txt
+	&& uvx pip-audit -r .audit-reqs.txt --no-deps --disable-pip; rm -f .audit-reqs.txt
 
 audit-admin:
 	-cd $(ADMIN) && yarn audit --level high

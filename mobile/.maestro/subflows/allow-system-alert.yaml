@@ -1,0 +1,12 @@
+# Answers an iOS permission alert (notifications, location) with "Allow" if one shows up within a few seconds.
+appId: app.staffsync.mobile
+---
+- extendedWaitUntil:
+    visible: ".*Would Like to.*|.*to use your location.*"
+    timeout: 4000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Would Like to.*|.*to use your location.*"
+    commands:
+      - tapOn: "Allow|Allow While Using App"

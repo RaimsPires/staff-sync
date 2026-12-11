@@ -1,0 +1,85 @@
+# Signs in from the login screen: e-mail + password, then the 6-digit code read from Mailpit, then the first-run setup.
+# (The Email tab: the phone field reformats as you type, which drops characters typed by Maestro on iOS. The code
+# goes by e-mail either way, since both e2e users have an address.)
+# env: EMAIL, PASSWORD, SHOTS ('true' to screenshot the login and code screens).
+appId: app.staffsync.mobile
+---
+- extendedWaitUntil:
+    visible: Welcome back
+    timeout: 60000
+- tapOn: Email
+# Put the keyboard away if a field kept focus (e.g. after a log-out): tapping empty space does that.
+- tapOn: Welcome back
+- waitForAnimationToEnd:
+    timeout: 3000
+# Password first: once the keyboard is open, the footer's Continue button covers the password field (app bug, see
+# the e2e report), while the e-mail field above stays reachable.
+- tapOn:
+    text: Password
+    index: 1                     # the field; 0 is its label
+- eraseText
+- inputText: ${PASSWORD}
+- tapOn: Show password           # shows the typed password, so the assertion can read it
+- tapOn:
+    text: Email address
+    index: 1                     # the field; 0 is its label
+- eraseText
+- inputText: ${EMAIL}
+- assertVisible: ${EMAIL}
+- assertVisible: ${PASSWORD}
+- runFlow:
+    when:
+      true: ${SHOTS == 'true'}
+    commands:
+      - takeScreenshot: 03-sign-in
+- runScript: ../scripts/mark-time.js
+- tapOn: Continue
+# As the login screen goes, iOS asks "Save Password?" (Not Now / Save). The sheet belongs to the system: Maestro sees
+# an empty app while it is up. So whenever neither the login nor the code screen is visible, tap "Not Now" by
+# position (never "Save"). It can come before or just after the code screen shows.
+- repeat:
+    times: 4
+    while:
+      notVisible: Enter your code
+    commands:
+      - extendedWaitUntil:
+          visible: "Enter your code|Welcome back"
+          timeout: 8000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: "Enter your code|Welcome back"
+          commands:
+            - tapOn:
+                point: 31%,62%   # "Not Now"
+- extendedWaitUntil:
+    notVisible: Enter your code
+    timeout: 4000
+    optional: true
+- runFlow:
+    when:
+      notVisible: Enter your code
+    commands:
+      - tapOn:
+          point: 31%,62%         # "Not Now"
+- extendedWaitUntil:
+    visible: Enter your code
+    timeout: 10000
+- runScript:
+    file: ../scripts/read-code.js
+    env:
+      EMAIL: ${EMAIL}
+- tapOn:
+    text: Enter your code
+    index: 1                     # the six boxes (one hidden input); 0 is the heading
+- eraseText
+- inputText: ${output.code}
+- assertVisible:
+    text: Verify
+    enabled: true                # all six digits are in
+- runFlow:
+    when:
+      true: ${SHOTS == 'true'}
+    commands:
+      - takeScreenshot: 04-code
+- tapOn: Verify

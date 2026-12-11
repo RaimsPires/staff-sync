@@ -1,0 +1,31 @@
+# First run: the language step and the three intro slides, in whichever order the app shows them, until the login
+# screen. Does nothing on a warm app that is already past onboarding.
+appId: app.staffsync.mobile
+---
+- repeat:
+    times: 6
+    while:
+      visible: "Choose your language|Check in when you arrive|Your schedule, at a glance|Request leave from your phone"
+    commands:
+      - runFlow:
+          when:
+            visible: Choose your language
+          commands:
+            - takeScreenshot: 02-language
+            - tapOn:
+                text: radio button   # the cards have no text of their own: the first one is English
+                index: 0
+            - tapOn: Continue
+      - runFlow:
+          when:
+            visible: "Check in when you arrive|Your schedule, at a glance"
+          commands:
+            - takeScreenshot: 01-onboarding
+            - tapOn: Skip
+      - runFlow:
+          when:
+            visible: Request leave from your phone
+          commands:
+            - tapOn: Get started
+      - waitForAnimationToEnd:
+          timeout: 3000

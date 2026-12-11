@@ -1,0 +1,20 @@
+# From the tabs: Profile → Settings → Log out → confirm, then the login screen. env: SHOT (screenshot name of the
+# confirmation sheet, optional).
+appId: app.staffsync.mobile
+---
+- tapOn: Profile
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Log out
+- tapOn: Log out
+- extendedWaitUntil:
+    visible: Log out of StaffSync?
+- runFlow:
+    when:
+      true: ${SHOT != null && SHOT != ''}
+    commands:
+      - takeScreenshot: ${SHOT}
+- tapOn: Log out                   # the sheet's button (the sheet hides the page's own one)
+- extendedWaitUntil:
+    visible: Welcome back
+    timeout: 20000

@@ -1,0 +1,46 @@
+# Check-in at Bonanjo Tower (run.sh puts the simulator there). The outcome depends on the wall clock and on the
+# simulator: iOS marks every simulated location as "simulated by software", which the app refuses as a mock
+# location unless the dev-only EXPO_PUBLIC_E2E_ALLOW_SIMULATED_LOCATION=1 is set (run.sh does; the server still gets
+# the position marked as mocked and flags the record). The flow accepts every outcome the app can show, screenshots
+# it, and closes it.
+appId: app.staffsync.mobile
+name: 03-check-in
+tags: [e2e]
+---
+- runFlow: subflows/go-home.yaml
+- tapOn: "Check in, .*"
+- extendedWaitUntil:
+    visible: "Mock location detected|Not scheduled here|You're not at the site|Confirm check-in|Take a selfie|Scan site QR code|Checked in|Check-in saved|Check-in flagged|Recorded, not verified|GPS unavailable|This is already recorded."
+    timeout: 30000
+# Without EXPO_PUBLIC_E2E_ALLOW_SIMULATED_LOCATION (run.sh sets it) the app stops here: keep that screen too.
+- runFlow:
+    when:
+      visible: Mock location detected
+    commands:
+      - takeScreenshot: 07-check-in-mock-location-blocked
+# Off the schedule or outside the geofence the app asks first: go on, the record is then flagged for review.
+- runFlow:
+    when:
+      visible: "Check in anyway"
+    commands:
+      - tapOn: Check in anyway
+      - extendedWaitUntil:
+          visible: "Confirm check-in|Take a selfie|Scan site QR code|Checked in|Check-in saved|Check-in flagged|Recorded, not verified"
+          timeout: 30000
+- runFlow:
+    when:
+      visible: Confirm check-in
+    commands:
+      - takeScreenshot: 07-check-in-confirm
+      - tapOn:
+          text: Confirm check-in
+          index: 1                # the footer button; 0 is the title
+      - extendedWaitUntil:
+          visible: "Take a selfie|Scan site QR code|Checked in|Check-in saved|Check-in flagged|Recorded, not verified"
+          timeout: 30000
+- takeScreenshot: 07-check-in          # the outcome
+# Close whatever is showing and come back to Home.
+- tapOn: "Done|Cancel|Back to Home|Skip|Close"
+- extendedWaitUntil:
+    visible: Home
+    timeout: 15000

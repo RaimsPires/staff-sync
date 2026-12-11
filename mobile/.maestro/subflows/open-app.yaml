@@ -1,0 +1,25 @@
+# Brings the dev client to the front on the e2e bundle from Metro (METRO_URL, set by run.sh).
+# CLEAR=true (first flow): start the app and load the bundle from Metro. run.sh has wiped the app's data before.
+# Otherwise the running app is only brought to the front (no restart: the flows share one session).
+appId: app.staffsync.mobile
+---
+- runFlow:
+    when:
+      true: ${CLEAR == 'true'}
+    commands:
+      - launchApp:
+          permissions:
+            all: allow
+      - openLink: staffsync://expo-development-client/?url=${encodeURIComponent(METRO_URL)}
+- runFlow:
+    when:
+      true: ${CLEAR != 'true'}
+    commands:
+      - launchApp:
+          stopApp: false
+      # Not running any more (e.g. the simulator restarted): the dev client shows its launcher, so load the bundle.
+      - runFlow:
+          when:
+            visible: "(?i)development servers"
+          commands:
+            - openLink: staffsync://expo-development-client/?url=${encodeURIComponent(METRO_URL)}

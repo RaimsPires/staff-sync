@@ -1,0 +1,33 @@
+# First-run setup after the first sign-in on this phone (4 steps + summary), one screenshot each. Location and
+# notifications are allowed (location is needed for check-in), the camera is skipped. System permission alerts are
+# answered "Allow" if they show. Skipped as a whole when the app is already past setup. env: PREFIX (screenshot
+# name prefix, e.g. 05).
+appId: app.staffsync.mobile
+---
+- extendedWaitUntil:
+    visible: "Step 1/4|Home|Manager"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: Step 1/4
+    commands:
+      - takeScreenshot: ${PREFIX}-setup-1-location
+      - tapOn: "Continue|Allow location"
+      - runFlow: allow-system-alert.yaml
+      - extendedWaitUntil:
+          visible: Step 2/4
+      - takeScreenshot: ${PREFIX}-setup-2-notifications
+      - tapOn: Allow
+      - runFlow: allow-system-alert.yaml
+      - extendedWaitUntil:
+          visible: Step 3/4
+      - takeScreenshot: ${PREFIX}-setup-3-camera
+      - tapOn: Maybe later
+      - extendedWaitUntil:
+          visible: Step 4/4
+      - takeScreenshot: ${PREFIX}-setup-4-device
+      - tapOn: Confirm and link
+      - extendedWaitUntil:
+          visible: You're all set
+      - takeScreenshot: ${PREFIX}-setup-done
+      - tapOn: Go to Home

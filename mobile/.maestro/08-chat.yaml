@@ -1,0 +1,21 @@
+# Messages: the conversation list, the site group thread and the new-conversation people picker.
+appId: app.staffsync.mobile
+name: 08-chat
+tags: [screens, e2e]
+---
+- runFlow: subflows/go-home.yaml
+- tapOn: "(\\d+, )?Messages"     # the tab shows the unread count first
+- extendedWaitUntil:
+    visible: "Bonanjo Tower, .*"
+    timeout: 20000
+- takeScreenshot: 12-chat
+- tapOn: "Bonanjo Tower, .*"
+- extendedWaitUntil:
+    visible: "Write a message.*"
+- takeScreenshot: 12-chat-thread
+- tapOn: Back
+- tapOn: New conversation
+- extendedWaitUntil:
+    visible: Search people
+- takeScreenshot: 12-chat-new
+- tapOn: Back

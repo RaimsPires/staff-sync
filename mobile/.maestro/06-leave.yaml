@@ -1,0 +1,12 @@
+# My leave (balance and requests) and the new-request form, without sending it.
+appId: app.staffsync.mobile
+name: 06-leave
+tags: [screens, e2e]
+---
+- runFlow: subflows/go-home.yaml
+- tapOn: My leave
+- extendedWaitUntil:
+    visible: My requests
+- takeScreenshot: 10-leave
+- tapOn: Past
+- takeScreenshot: 10-leave-past

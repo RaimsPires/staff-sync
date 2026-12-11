@@ -1,0 +1,24 @@
+# Fresh install → onboarding → Joseph signs in (code from Mailpit) → first-run setup → home.
+appId: app.staffsync.mobile
+name: 01-sign-in
+tags: [screens, e2e]
+---
+- runFlow:
+    file: subflows/open-app.yaml
+    env:
+      CLEAR: 'true'
+- runFlow: subflows/dismiss-dev-menu.yaml
+- runFlow: subflows/onboarding.yaml
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: joseph.ewane@example.com
+      PASSWORD: admin12345
+      SHOTS: 'true'
+- runFlow:
+    file: subflows/setup.yaml
+    env:
+      PREFIX: '05'
+- extendedWaitUntil:
+    visible: Home
+    timeout: 30000

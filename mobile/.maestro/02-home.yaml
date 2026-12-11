@@ -1,0 +1,21 @@
+# Home (today's assignment, check-in button, quick actions), the notifications list and the site map.
+appId: app.staffsync.mobile
+name: 02-home
+tags: [screens, e2e]
+---
+- runFlow: subflows/go-home.yaml
+- assertVisible: "Good (morning|afternoon|evening), Joseph"
+- assertVisible: Bonanjo Tower
+- takeScreenshot: 06-home
+- tapOn: Notifications
+- extendedWaitUntil:
+    visible: Mark all as read|Notifications
+- takeScreenshot: 06-notifications
+- tapOn: Back
+- tapOn: Site map
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 06-map
+- tapOn: Back
+- extendedWaitUntil:
+    visible: Home

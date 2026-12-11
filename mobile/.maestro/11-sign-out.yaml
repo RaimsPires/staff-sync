@@ -1,0 +1,11 @@
+# Joseph logs out from Settings and lands on the login screen.
+appId: app.staffsync.mobile
+name: 11-sign-out
+tags: [screens, e2e]
+---
+- runFlow: subflows/go-home.yaml
+- runFlow:
+    file: subflows/sign-out.yaml
+    env:
+      SHOT: 16-sign-out
+- takeScreenshot: 16-signed-out

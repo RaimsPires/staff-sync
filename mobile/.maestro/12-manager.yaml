@@ -1,0 +1,42 @@
+# Karim (site manager of Bonanjo Tower) signs in: manager home, site roster, the leave requests to review (Joseph's
+# from 07-leave-request when the full run made one), the proxy check-in's first step, then he logs out.
+appId: app.staffsync.mobile
+name: 12-manager
+tags: [screens, e2e]
+---
+- runFlow: subflows/open-app.yaml
+- runFlow: subflows/dismiss-dev-menu.yaml
+- extendedWaitUntil:
+    visible: Welcome back
+    timeout: 30000
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: karim.mbarga@example.com
+      PASSWORD: admin12345
+- runFlow:
+    file: subflows/setup.yaml
+    env:
+      PREFIX: '17'
+- extendedWaitUntil:
+    visible: SITE MANAGER
+    timeout: 30000
+- assertVisible: "Bonanjo Tower, .*"
+- takeScreenshot: 18-manager-home
+- tapOn: Leave requests
+- extendedWaitUntil:
+    visible: "Needs review.*"
+- takeScreenshot: 18-manager-leave-requests
+- tapOn: Back
+- tapOn: Check in an employee
+- extendedWaitUntil:
+    visible: Select employee
+- takeScreenshot: 18-manager-proxy
+- tapOn: Back
+# The roster comes last: its "+" button is labelled "Manager" (roster-screen.tsx), the same as the Manager tab,
+# so `tapOn: Manager` from the roster opens the proxy check-in instead of the tab.
+- tapOn: Site roster
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 18-manager-roster
+- runFlow: subflows/sign-out.yaml
