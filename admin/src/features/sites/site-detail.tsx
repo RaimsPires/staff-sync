@@ -28,7 +28,8 @@ import { setSiteEmployees, setSiteManager } from "@/services/org";
 import { useData } from "@/store/data";
 import { useEmployees } from "@/store/employees";
 import { useSchedule } from "@/store/schedule";
-import { dateOf, TODAY_INDEX } from "@/features/schedules/model";
+import { dateOf, indexOfIso } from "@/features/schedules/model";
+import { mondayOf } from "@/lib/dates";
 import { SiteQrDialog } from "./site-qr-dialog";
 import { useManagerCandidates, useRefusalMessage } from "./use-manager-candidates";
 
@@ -270,9 +271,12 @@ function ScheduleTab({ site }: { site: ManagedSite }) {
   const employees = useEmployees((st) => st.employees);
   const shifts = useSchedule((st) => st.shifts);
   const team = employees.filter((e) => e.siteIds.includes(site.id) && e.status !== "deactivated").map((e) => ({ name: e.name }));
-  const monday = 0; // day 0 of the planner is this week's Monday
+  // This week at the site, in the site's zone; read every minute, so it rolls over at midnight.
+  const { todayOf } = useSiteToday([site.id]);
+  const today = todayOf(site.id);
+  const monday = indexOfIso(mondayOf(today));
   const week = weekFor(team, shifts.filter((x) => x.site === site.id), monday);
-  const todayWeekday = TODAY_INDEX;
+  const todayWeekday = indexOfIso(today) - monday;
   const days = Array.from({ length: 7 }, (_, i) => dateOf(monday + i));
   return (
     <section className={cn(card, "overflow-x-auto")}>

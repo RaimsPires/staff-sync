@@ -4,14 +4,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useOrg } from "@/lib/org";
+import { useSiteToday } from "@/lib/use-site-today";
 import { cn } from "@/lib/utils";
 import { useLeave } from "@/store/leave";
 import { useAccess } from "@/store/use-access";
-import { DAY_MS, parseIso, toIso, TODAY_ISO, weekdayOf } from "./model";
+import { DAY_MS, parseIso, toIso, weekdayOf } from "./model";
 import { useLeaveTypes } from "./use-leave-types";
 
 const select = "h-[34px] max-w-[190px] rounded-[9px] border border-solid border-border-strong bg-surface px-2.5 text-[13px] text-text";
-const TODAY = parseIso(TODAY_ISO);
 
 export function LeaveCalendar({ onOpen }: { onOpen: (id: string) => void }) {
   const org = useOrg();
@@ -22,6 +22,8 @@ export function LeaveCalendar({ onOpen }: { onOpen: (id: string) => void }) {
   const { siteIds } = useAccess();
   const requests = useLeave((s) => s.requests);
   const holidays = useLeave((s) => s.holidays);
+  // Today in the company's zone; read every minute, so it rolls over at midnight.
+  const TODAY = parseIso(useSiteToday([]).today);
 
   const [scale, setScale] = useState<"month" | "quarter">("month");
   const [anchor, setAnchor] = useState(TODAY);

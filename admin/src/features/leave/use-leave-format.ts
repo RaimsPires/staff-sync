@@ -18,7 +18,7 @@ export function useLeaveFormat() {
         ? format.dateTime(a, { weekday: "short", day: "numeric", month: "short" })
         : `${format.dateTime(a, { day: "numeric", month: "short" })} – ${format.dateTime(b, { day: "numeric", month: "short" })}`;
     },
-    /** "2 days ago", "yesterday" or "today, 07:12". */
+    /** "07:12" the same day, then "yesterday", "2 days ago" up to a week, then "23 Oct". */
     submitted(iso: string): string {
       const d = new Date(iso);
       const now = new Date();

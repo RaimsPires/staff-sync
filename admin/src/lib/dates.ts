@@ -62,6 +62,11 @@ export function weekdayOfIso(iso: string): number {
   return (new Date(utcOf(iso)).getUTCDay() + 6) % 7;
 }
 
+/** The Monday of the week a date falls in (the date itself on a Monday). */
+export function mondayOf(iso: string): string {
+  return addDaysIso(iso, -weekdayOfIso(iso));
+}
+
 /** The most recent date before `today` that falls on `weekday` (0 = Monday): a week back when today is one. */
 export function lastWeekdayBefore(today: string, weekday: number): string {
   return addDaysIso(today, -(((weekdayOfIso(today) - weekday + 7) % 7) || 7));

@@ -1,7 +1,7 @@
 // Checks for src/lib/dates.ts. Run with `yarn test` (node --experimental-strip-types --test).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addDaysIso, daysBetween, HISTORY_DAYS, historySpan, historyWindow, isoOfInstant, labelOfIso, dayRolled, lastWeekdayBefore, monthDaysIso, pickerMonths, todayIso, weekdayLabels, weekdayOfIso, zoneDays } from "../src/lib/dates.ts";
+import { addDaysIso, daysBetween, HISTORY_DAYS, historySpan, historyWindow, isoOfInstant, labelOfIso, dayRolled, lastWeekdayBefore, mondayOf, monthDaysIso, pickerMonths, todayIso, weekdayLabels, weekdayOfIso, zoneDays } from "../src/lib/dates.ts";
 
 test("historyWindow is the 30 days before today", () => {
   assert.deepEqual(historyWindow("2026-12-11"), ["2026-11-11", "2026-12-10"]);
@@ -91,6 +91,14 @@ test("monthDaysIso lists the whole month of a date, leap years included", () => 
   assert.equal(dec[30], "2026-12-31");
   assert.equal(monthDaysIso("2028-02-29").length, 29);
   assert.equal(monthDaysIso("2027-02-01").length, 28);
+});
+
+test("mondayOf finds the week's Monday, across month and year ends", () => {
+  assert.equal(mondayOf("2026-12-14"), "2026-12-14");
+  assert.equal(mondayOf("2026-12-13"), "2026-12-07");
+  assert.equal(mondayOf("2027-01-01"), "2026-12-28");
+  assert.equal(mondayOf("2027-01-03"), "2026-12-28");
+  assert.equal(mondayOf("2026-03-01"), "2026-02-23");
 });
 
 test("weekdayLabels start on Monday", () => {

@@ -1,4 +1,6 @@
 import { api } from "@/lib/api";
+import { todayIso } from "@/lib/dates";
+import { companyZone } from "@/lib/zones";
 import { alertRoleOf } from "@/services/alerts";
 import { employeeNoOf } from "@/services/org";
 import { useAuth } from "@/store/auth";
@@ -138,7 +140,7 @@ async function loadHolidays(year: number): Promise<{ calendars: { id: string; na
 /** Replace the demo requests with the company's real ones, plus balances and holidays. */
 export async function loadLeave(): Promise<void> {
   const stale = staleCheck();
-  const year = new Date().getFullYear();
+  const year = Number(todayIso(companyZone()).slice(0, 4));
   const [requests, thisYear, nextYear, { calendars, holidays }] = await Promise.all([
     api.get<ApiLeave[]>("/leave/requests", { params: { limit: 200 } }),
     api.get<ApiBalances[]>("/leave/balances", { params: { year } }),
@@ -177,7 +179,7 @@ const reloadLeave = () => track("leave", loadLeave);
  */
 export async function adjustBalance(balanceId: string, delta: number, reason: string, year: number): Promise<void> {
   await api.post(`/leave/balances/${balanceId}/adjust`, { delta, reason });
-  const current = new Date().getFullYear();
+  const current = Number(todayIso(companyZone()).slice(0, 4));
   await track("leave", async () => {
     await loadLeave();
     if (year !== current && year !== current + 1) await loadBalances(year);

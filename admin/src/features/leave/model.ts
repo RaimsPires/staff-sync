@@ -1,9 +1,6 @@
 import type { LeaveRequest } from "@/types/leave";
 
 export const DAY_MS = 86_400_000;
-/** Today as `YYYY-MM-DD` (local date). */
-export const TODAY_ISO = new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())).toISOString().slice(0, 10);
-
 export const parseIso = (s: string): number => {
   const [y, m, d] = s.split("-").map(Number);
   return Date.UTC(y, m - 1, d);

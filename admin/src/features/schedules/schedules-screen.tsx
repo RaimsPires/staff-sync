@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useOrg } from "@/lib/org";
+import { useSiteToday } from "@/lib/use-site-today";
 import { formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useLeave } from "@/store/leave";
@@ -19,7 +20,7 @@ import { ShiftBlock, type DragHandlers, type ViewMode } from "./shift-block";
 import { usePlanned } from "./use-planned";
 import { copyWeek, ensureScheduleWindow, loadSchedule } from "@/services/schedule";
 import {
-  dateOf, DAY_END, DAY_START, DEFAULT_FILTERS, findConflicts, HOLIDAYS, LEAVE_DAYS, syncPlannerCalendar, weekStartOf, PX_PER_HOUR, TODAY_INDEX, TRACK_WIDTH,
+  dateOf, DAY_END, DAY_START, DEFAULT_FILTERS, findConflicts, HOLIDAYS, LEAVE_DAYS, syncPlannerCalendar, weekStartOf, PX_PER_HOUR, todayIndex, TRACK_WIDTH,
   type Filters, type Shift,
 } from "./model";
 
@@ -45,8 +46,11 @@ export function SchedulesScreen() {
 
   const [view, setView] = useState<ViewMode>("week");
   const [group, setGroup] = useState<Group>("emp");
-  const [anchor, setAnchor] = useState(TODAY_INDEX);
+  // Today in the company's zone, or in the filtered site's; read every minute, so it rolls over at midnight.
+  const { today: companyToday, todayOf } = useSiteToday([]);
+  const [anchor, setAnchor] = useState(() => todayIndex(companyToday));
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  const todayIdx = todayIndex(filters.site !== "all" ? todayOf(filters.site) : companyToday);
   const [draft, setDraft] = useState<ShiftDraft | null>(null);
   const [modal, setModal] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -209,7 +213,7 @@ export function SchedulesScreen() {
             <div className="px-3.5 py-2.5 text-[11.5px] font-semibold uppercase tracking-wide text-text-3">{t(group === "emp" ? "groupEmployee" : "groupSite")}</div>
             {weekdayNames.map((n, i) => {
               const d = monday + i;
-              const today = d === TODAY_INDEX;
+              const today = d === todayIdx;
               return (
                 <div key={d} className={cn("border-l border-border px-2 py-2", HOLIDAYS[d] ? "bg-hover" : today && "bg-accent-soft")}>
                   <div className={cn("text-[11.5px] font-semibold uppercase", today ? "text-accent" : "text-text")}>{n}</div>
@@ -304,7 +308,7 @@ export function SchedulesScreen() {
                   <div key={d} onClick={() => { setAnchor(d); setView("day"); }} onDragOver={over(key)} onDrop={(e) => dropOn(e, null, d, null)}
                     className={cn("flex min-h-[104px] cursor-pointer flex-col gap-[3px] border-l border-t border-border p-1.5", !inMonth && "opacity-45", dropKey === key ? "bg-accent-soft" : HOLIDAYS[d] && "bg-hover")}>
                     <div className="flex items-center gap-1.5">
-                      <span className={cn("grid size-[22px] place-items-center rounded-full text-[12px] font-semibold", d === TODAY_INDEX ? "bg-accent text-white" : "text-text")}>{dateOf(d).getUTCDate()}</span>
+                      <span className={cn("grid size-[22px] place-items-center rounded-full text-[12px] font-semibold", d === todayIdx ? "bg-accent text-white" : "text-text")}>{dateOf(d).getUTCDate()}</span>
                       <span className="truncate text-[11px] text-text-3">{holidayName(d)}</span>
                       {cs.some((x) => conflicts[x.id]) && <span className="ml-auto size-2 rounded-full bg-bad-dot" />}
                     </div>
@@ -333,7 +337,7 @@ export function SchedulesScreen() {
         {canEdit && (
           <div className="flex flex-wrap gap-2">
             {view === "week" && <Button onClick={copyPreviousWeek}>{t("copyWeek")}</Button>}
-            <Button onClick={() => openNew(view === "day" ? anchor : Math.max(monday, Math.min(monday + 4, TODAY_INDEX >= monday && TODAY_INDEX <= monday + 6 ? TODAY_INDEX : monday)), null, null)}><Plus size={15} /> {t("addShift")}</Button>
+            <Button onClick={() => openNew(view === "day" ? anchor : Math.max(monday, Math.min(monday + 4, todayIdx >= monday && todayIdx <= monday + 6 ? todayIdx : monday)), null, null)}><Plus size={15} /> {t("addShift")}</Button>
             <Button className="border-accent bg-accent-soft text-accent" onClick={() => setModal(true)}>{t("newSchedule")}</Button>
             <Button variant="primary" disabled={dirtyCount === 0} onClick={() => setPublishing(true)}>{t("publishChanges")}</Button>
           </div>
@@ -346,7 +350,7 @@ export function SchedulesScreen() {
         </div>
         <div className="flex items-center gap-1">
           <button onClick={() => setAnchor(anchor - step)} aria-label={t("previous")} className="grid size-[34px] place-items-center rounded-[9px] border border-solid border-border-strong bg-surface text-text"><ChevronLeft size={16} /></button>
-          <button onClick={() => setAnchor(TODAY_INDEX)} className="h-[34px] rounded-[9px] border border-solid border-border-strong bg-surface px-3 text-[13px] text-text">{t("today")}</button>
+          <button onClick={() => setAnchor(todayIdx)} className="h-[34px] rounded-[9px] border border-solid border-border-strong bg-surface px-3 text-[13px] text-text">{t("today")}</button>
           <button onClick={() => setAnchor(anchor + step)} aria-label={t("next")} className="grid size-[34px] place-items-center rounded-[9px] border border-solid border-border-strong bg-surface text-text"><ChevronRight size={16} /></button>
         </div>
         <div className="min-w-[150px] text-[15px] font-semibold">{rangeLabel}</div>
