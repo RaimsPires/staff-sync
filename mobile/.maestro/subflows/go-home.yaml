@@ -11,7 +11,7 @@ appId: app.staffsync.mobile
       notVisible: ${TAB || 'Home'}
     commands:
       - tapOn:
-          text: "Back|Cancel|Skip|Done"
+          text: "Back|Cancel|Close"      # only ways out that never confirm anything
           optional: true
       - waitForAnimationToEnd:
           timeout: 3000

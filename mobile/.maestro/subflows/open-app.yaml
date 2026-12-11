@@ -10,7 +10,12 @@ appId: app.staffsync.mobile
       - launchApp:
           permissions:
             all: allow
-      - openLink: staffsync://expo-development-client/?url=${encodeURIComponent(METRO_URL)}
+      # The simulator waits for the app to take the link; while the app is busy starting (slow machine) that times
+      # out although the link was delivered ("Loading from Metro..."). So a timeout is not a failure here: the
+      # next steps wait for the app's first screen and fail if it never loads.
+      - openLink:
+          link: staffsync://expo-development-client/?url=${encodeURIComponent(METRO_URL)}
+          optional: true
 - runFlow:
     when:
       true: ${CLEAR != 'true'}
@@ -22,4 +27,6 @@ appId: app.staffsync.mobile
           when:
             visible: "(?i)development servers"
           commands:
-            - openLink: staffsync://expo-development-client/?url=${encodeURIComponent(METRO_URL)}
+            - openLink:
+                link: staffsync://expo-development-client/?url=${encodeURIComponent(METRO_URL)}
+                optional: true

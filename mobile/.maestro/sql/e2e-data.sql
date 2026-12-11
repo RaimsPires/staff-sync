@@ -27,5 +27,8 @@ BEGIN
     SELECT company_id, gen_random_uuid(), employee_id, site_id, schedule_id, st, st + interval '4 hours', grace_min,
            early_leave_tol_min, break_min, is_intervention, 'scheduled', exception, updated_by_admin
       FROM shifts WHERE employee_id = joseph AND starts_at >= day_start ORDER BY starts_at LIMIT 1;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'e2e data: Joseph has no shift from today on to copy (seed changed?); check-in would fail';
+    END IF;
   END IF;
 END $$;

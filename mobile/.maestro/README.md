@@ -2,7 +2,7 @@
 
 ```bash
 make e2e-mobile      # every flow (sign-in, check-in, leave request, chat message, …) + screenshots
-make screens-mobile  # only the flows tagged "screens" (no data changes) → screenshots/mobile/NN-name.png
+make screens-mobile  # only the flows tagged "screens": sign-in, setup and read-only screens → screenshots/mobile/NN-name.png
 ```
 
 Needs Xcode with an iOS simulator runtime, Docker, `uv`, the mobile `node_modules`, and Maestro
@@ -15,11 +15,14 @@ Needs Xcode with an iOS simulator runtime, Docker, `uv`, the mobile `node_module
 - adds e2e-only data to that database (`sql/e2e-data.sql`): Karim (site manager) gets an e-mail address, and
   Joseph's shift today is moved to start 30 minutes before the run, so check-in works at any time of day;
 - deletes the Mailpit messages sent to the two e2e addresses (Mailpit is shared with `make dev`);
-- picks a simulator (a booted iPhone, else "iPhone 17"; or `E2E_SIMULATOR="iPhone 17 Pro"`), boots it, and builds
-  and installs the dev client with `npx expo run:ios` if it is missing (`E2E_REBUILD=1` forces it, e.g. after a
-  native dependency changed). The first build takes a long time;
+- uses its own simulator, **"StaffSync E2E"** (created on the first run with `xcrun simctl create`: iPhone 17 Pro and
+  the newest iOS runtime, or `E2E_DEVICE_TYPE` / `E2E_RUNTIME`), never the one you have open. `E2E_SIMULATOR="<name or
+  UDID>"` picks another one explicitly; its app data and keychain are then wiped too. It boots it and installs the dev
+  client if it is missing: the one already built in Xcode's DerivedData (`StaffSync.app`, from `npx expo run:ios`) if
+  there is one, else it builds it with `npx expo run:ios` (`E2E_REBUILD=1` forces a build, e.g. after a native
+  dependency changed). The first build takes a long time;
 - starts the app from scratch: wipes its data and **resets the simulator's keychain** (the app keeps its session and
-  "setup done" flag there; this signs every app on that simulator out), and turns off the dev client's menu at launch
+  "setup done" flag there; this signs every app on that e2e simulator out), and turns off the dev client's menu at launch
   and its floating tools button (it covers buttons and swallows taps);
 - sets the simulator's location to Bonanjo Tower, the seeded site;
 - starts Metro on :8082 with `EXPO_PUBLIC_API_URL=http://localhost:8010/api/v1`, no Sentry DSN and
@@ -37,7 +40,7 @@ then the 6-digit code read from Mailpit by `scripts/read-code.js`), the next flo
 signs him out, and `12-manager` does the same for Karim. Shared steps are in `subflows/`.
 
 **Clock.** The seeded shifts run 08:00–17:00 Africa/Douala at the real time. Flows do not depend on it: Joseph's
-shift today is moved around the run's start (above), check-in accepts whichever outcome the app shows, and the leave
+shift today is moved around the run's start (above), check-in must end recorded and flagged (the position is simulated), and the leave
 request picks the 15th–16th two months ahead.
 
 **Sign-in** uses the Email tab (the phone field reformats as you type, which drops characters typed by Maestro) and

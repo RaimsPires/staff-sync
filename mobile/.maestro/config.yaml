@@ -1,7 +1,8 @@
 # Maestro workspace for the mobile e2e run (see README.md). The flows share one signed-in app, in this order:
 # Joseph signs in once (his code is read from Mailpit), the next flows reuse his session, and he signs out at the end;
-# then Karim (site manager) does the same. Tags: "screens" = the screenshot tour (no data changes), "e2e" = flows
-# that change data (check-in, leave request, chat message). `run.sh screens` runs only the "screens" flows.
+# then Karim (site manager) does the same. Tags: "screens" = the screenshot tour (sign-in and setup, which send
+# codes and link the device, then read-only screens), "e2e" = every flow, including the ones that change data
+# (check-in, leave request, chat message). `run.sh screens` runs only the "screens" flows.
 flows:
   - "*.yaml"
 executionOrder:

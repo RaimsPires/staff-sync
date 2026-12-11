@@ -1,8 +1,8 @@
 # Check-in at Bonanjo Tower (run.sh puts the simulator there). The outcome depends on the wall clock and on the
 # simulator: iOS marks every simulated location as "simulated by software", which the app refuses as a mock
 # location unless the dev-only EXPO_PUBLIC_E2E_ALLOW_SIMULATED_LOCATION=1 is set (run.sh does; the server still gets
-# the position marked as mocked and flags the record). The flow accepts every outcome the app can show, screenshots
-# it, and closes it.
+# the position marked as mocked and flags the record). With that flag on, the only correct end is a recorded
+# check-in, flagged because the position is simulated: the flow fails on any other outcome (blocked, GPS, schedule).
 appId: app.staffsync.mobile
 name: 03-check-in
 tags: [e2e]
@@ -39,8 +39,11 @@ tags: [e2e]
           visible: "Take a selfie|Scan site QR code|Checked in|Check-in saved|Check-in flagged|Recorded, not verified"
           timeout: 30000
 - takeScreenshot: 07-check-in          # the outcome
+# The check-in was recorded, and flagged: the server got the position marked as mocked.
+- assertVisible: "Checked in|Check-in saved|Check-in flagged|Recorded, not verified"
+- assertVisible: "Check-in flagged|Recorded, not verified"
 # Close whatever is showing and come back to Home.
-- tapOn: "Done|Cancel|Back to Home|Skip|Close"
+- tapOn: "Done|Back to Home|Skip|Close"
 - extendedWaitUntil:
     visible: Home
     timeout: 15000

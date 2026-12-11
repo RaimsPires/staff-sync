@@ -101,7 +101,7 @@ sentry-up: ## start the local GlitchTip (Sentry-compatible) on http://localhost:
 
 sentry-bootstrap: sentry-up ## create the GlitchTip login, org and backend/admin/mobile projects; print their DSNs
 	@cd $(BACKEND) && docker compose --profile observability exec -T glitchtip-web \
-	sh -c 'python manage.py shell < /bootstrap/glitchtip_bootstrap.py' 2>/dev/null | grep -E '^(GlitchTip|backend|admin|mobile) '
+	  sh -c 'python manage.py shell < /bootstrap/glitchtip_bootstrap.py' 2>/dev/null | grep -E '^(GlitchTip|backend|admin|mobile) '
 	@echo "Paste them into: backend/.env SENTRY_DSN, admin/.env.local NEXT_PUBLIC_SENTRY_DSN, mobile/.env EXPO_PUBLIC_SENTRY_DSN"
 
 # --- backups -----------------------------------------------------------------------------------------
@@ -136,7 +136,7 @@ mobile: ## typecheck, lint, jest
 e2e-mobile: ## mobile Maestro flows on the iOS simulator + screenshots (own e2e stack, never your dev DB); see mobile/.maestro/README.md
 	./$(MOBILE)/.maestro/run.sh
 
-screens-mobile: ## only the mobile screenshot tour (no data changes), into screenshots/mobile/NN-name.png
+screens-mobile: ## only the mobile screenshot tour (sign-in, setup and read-only screens), into screenshots/mobile/NN-name.png
 	./$(MOBILE)/.maestro/run.sh screens
 
 # --- security ----------------------------------------------------------------------------------------
@@ -147,7 +147,7 @@ audit: audit-backend audit-admin audit-mobile ## dependency audits (informationa
 
 audit-backend:
 	-cd $(BACKEND) && uv export --frozen --no-dev --no-hashes --no-emit-project > .audit-reqs.txt \
-	&& uvx pip-audit -r .audit-reqs.txt --no-deps --disable-pip; rm -f .audit-reqs.txt
+	  && uvx pip-audit -r .audit-reqs.txt --no-deps --disable-pip; rm -f .audit-reqs.txt
 
 audit-admin:
 	-cd $(ADMIN) && yarn audit --level high

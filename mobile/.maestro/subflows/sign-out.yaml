@@ -6,6 +6,8 @@ appId: app.staffsync.mobile
 - tapOn: Settings
 - scrollUntilVisible:
     element: Log out
+    visibilityPercentage: 50          # at the very bottom edge the button never counts as 100% visible
+    timeout: 30000
 - tapOn: Log out
 - extendedWaitUntil:
     visible: Log out of StaffSync?

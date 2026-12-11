@@ -14,19 +14,40 @@ appId: app.staffsync.mobile
     timeout: 3000
 # Password first: once the keyboard is open, the footer's Continue button covers the password field (app bug, see
 # the e2e report), while the e-mail field above stays reachable.
-- tapOn:
-    text: Password
-    index: 1                     # the field; 0 is its label
-- eraseText
-- inputText: ${PASSWORD}
-- tapOn: Show password           # shows the typed password, so the assertion can read it
-- tapOn:
-    text: Email address
-    index: 1                     # the field; 0 is its label
-- eraseText
-- inputText: ${EMAIL}
-- assertVisible: ${EMAIL}
-- assertVisible: ${PASSWORD}
+# Keystrokes can be dropped or lag on a loaded machine, so each field is filled in a retry block that taps the
+# field again, retypes, and checks that the text reads back (the password is shown for that).
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: Password
+          index: 1                     # the field; 0 is its label
+      - eraseText
+      - inputText: ${PASSWORD}
+      - runFlow:
+          when:
+            visible: Show password       # shows the typed password, so it can be read back
+          commands:
+            - tapOn: Show password
+      - extendedWaitUntil:
+          visible: ${PASSWORD}
+          timeout: 6000
+- waitForAnimationToEnd:
+    timeout: 3000
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: Email address
+          index: 1                     # the field; 0 is its label
+      - eraseText
+      - inputText: ${EMAIL}
+      - extendedWaitUntil:
+          visible: ${EMAIL}
+          timeout: 4000
+- extendedWaitUntil:
+    visible: ${PASSWORD}
+    timeout: 10000
 - runFlow:
     when:
       true: ${SHOTS == 'true'}
@@ -69,14 +90,19 @@ appId: app.staffsync.mobile
     file: ../scripts/read-code.js
     env:
       EMAIL: ${EMAIL}
-- tapOn:
-    text: Enter your code
-    index: 1                     # the six boxes (one hidden input); 0 is the heading
-- eraseText
-- inputText: ${output.code}
-- assertVisible:
-    text: Verify
-    enabled: true                # all six digits are in
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: Enter your code
+          index: 1                     # the six boxes (one hidden input); 0 is the heading
+      - eraseText
+      - inputText: ${output.code}
+      - extendedWaitUntil:
+          visible:
+            text: Verify
+            enabled: true              # all six digits are in
+          timeout: 6000
 - runFlow:
     when:
       true: ${SHOTS == 'true'}
