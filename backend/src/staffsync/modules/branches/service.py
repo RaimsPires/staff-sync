@@ -16,7 +16,9 @@ from staffsync.modules.branches.schemas import BranchCreate, BranchRead, BranchU
 from staffsync.modules.employees.models import Employee
 from staffsync.modules.leave.models import HolidayCalendar
 from staffsync.modules.sites.models import Site
-from staffsync.modules.users_roles.models import Role, UserRole
+from staffsync.modules.users_roles.catalog import BRANCH_ADMIN
+from staffsync.modules.users_roles.models import Role, RolePermission, UserRole
+from staffsync.modules.users_roles.service import _cannot_exceed
 
 
 class BranchRepository(TenantRepository[Branch]):
@@ -73,10 +75,32 @@ async def to_read(ctx: RequestContext, branches: list[Branch]) -> list[BranchRea
     ]
 
 
+async def _admin_plan(ctx: RequestContext, role: Role | None, user_ids: list[UUID]) -> list[UUID]:
+    """Who gets a new branch-admin grant -> their ids. Naming admins hands out branch-admin powers, so the caller must hold them
+    all. Roles merge into one permission set over one combined scope, so someone whose other roles lack those powers is refused
+    (a second role would leak branch-admin powers across the scope of the other); someone whose roles already hold them needs no grant."""
+    if not user_ids or role is None:
+        return []
+    _cannot_exceed(ctx, BRANCH_ADMIN)
+    needed = {p.value for p in BRANCH_ADMIN}
+    grant: list[UUID] = []
+    for uid in dict.fromkeys(user_ids):
+        rows = (await ctx.session.exec(select(UserRole).where(UserRole.company_id == ctx.company_id, UserRole.user_id == uid))).all()
+        perms = set((await ctx.session.exec(select(RolePermission.permission).where(RolePermission.role_id.in_([r.role_id for r in rows])))).all()) if rows else set()  # type: ignore[attr-defined]
+        if rows and not any(r.role_id == role.id for r in rows):
+            if not needed <= perms:
+                raise Conflict("They already have another role; change it in Users & roles first", code="HAS_OTHER_ROLE", user_id=str(uid))
+            continue
+        grant.append(uid)
+    return grant
+
+
 async def create(ctx: RequestContext, body: BranchCreate) -> Branch:
     _tz(body.timezone)
     await _check_calendar(ctx, body.holiday_calendar_id)
     await _check_admins(ctx, body.admin_user_ids)
+    role = (await ctx.session.exec(select(Role).where(Role.company_id == ctx.company_id, Role.key == "branch_admin"))).first()
+    grant = await _admin_plan(ctx, role, body.admin_user_ids)
     branch = Branch(company_id=ctx.company_id, **body.model_dump(exclude={"admin_user_ids"}))
     ctx.session.add(branch)
     try:
@@ -84,11 +108,9 @@ async def create(ctx: RequestContext, body: BranchCreate) -> Branch:
     except IntegrityError as exc:
         raise Conflict("A branch with this code already exists", code="CODE_TAKEN") from exc
     # branch admins: grant the branch-admin role scoped to the new branch
-    if body.admin_user_ids:
-        role = (await ctx.session.exec(select(Role).where(Role.company_id == ctx.company_id, Role.key == "branch_admin"))).first()
-        if role:
-            for uid in dict.fromkeys(body.admin_user_ids):
-                ctx.session.add(UserRole(company_id=ctx.company_id, user_id=uid, role_id=role.id, scope_type="branches", scope_ids=[branch.id]))
+    if role:
+        for uid in grant:
+            ctx.session.add(UserRole(company_id=ctx.company_id, user_id=uid, role_id=role.id, scope_type="branches", scope_ids=[branch.id]))
     audit(ctx, "branch.created", "branch", branch.id, after=body)
     return branch
 
