@@ -7,7 +7,7 @@ import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { useData } from "@/store/data";
 import { useEmployees } from "@/store/employees";
 import { useLiveFeed } from "@/store/live-feed";
-import { staleCheck } from "@/store/load-errors";
+import { staleCheck, track } from "@/store/load-errors";
 import { useSites } from "@/store/sites";
 import type { AttendanceRecord, CheckMethod, FieldChange, HistoryEntry, JobKey, LatLng, RecordNote, RecordStatus } from "@/types/domain";
 import type { JobTitle } from "@/types/employee";
@@ -176,7 +176,7 @@ export async function proxyCheck(id: number, kind: "in" | "out", input: { time: 
     accept_unscheduled: false,
     reason: [input.reason, input.note].filter(Boolean).join(": "),
   });
-  await loadToday();
+  await track("today", loadToday); // a failed re-read shows in the load-error banner, never as a failed (and retried) check-in
   useLiveFeed.getState().markFresh([id]);
 }
 
@@ -192,7 +192,7 @@ export async function markAbsent(ids: number[]): Promise<void> {
   const shiftIds = ids.map((id) => refs.get(id)?.shiftId).filter((x): x is string => !!x);
   if (!shiftIds.length) return;
   await api.post("/attendance/bulk", { action: "mark_absent", record_ids: [], shift_ids: shiftIds, reason: "Marked absent from the live board" });
-  await loadToday();
+  await track("today", loadToday);
 }
 
 // --- past days ----------------------------------------------------------------------------------------------

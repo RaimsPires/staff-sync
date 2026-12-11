@@ -152,7 +152,7 @@ function Profile({ id }: { id: string }) {
         <ScheduleTab
           emp={emp}
           schedules={personal.value}
-          onSave={async (draft) => { const saved = await saveSchedule(emp.id, draft); personal.reload(); return saved; }}
+          onSave={async (draft) => { const outcome = await saveSchedule(emp.id, draft); personal.reload(); return outcome; }}
           onRemove={async (sch) => { await removeSchedule(sch.uuid); personal.reload(); }}
         />
       )}

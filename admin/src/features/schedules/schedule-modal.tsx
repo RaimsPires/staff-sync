@@ -169,9 +169,12 @@ function Body({ onClose, onSaved }: { onClose: () => void; onSaved: (info: { mod
     };
     setSaving(true);
     try {
-      const { count, published } = await createSchedule(form, mode === "publish", f.notify);
+      // Rejects only when the create failed; once created, a failed publish comes back as `publishError`.
+      const { count, published, publishError } = await createSchedule(form, mode === "publish", f.notify);
+      // Created but not published: it stays a draft. Say why, and close (saving again would create it twice).
+      if (publishError !== undefined) toast(publishError ? t("publishFailed", { reason: publishError }) : t("publishFailedGeneric"), "bad");
       // A publish the server refused over conflicts: the conflicts dialog is open and says so; no success toast here.
-      if (mode === "draft" || published) onSaved({ mode, count, notify: f.tab === "int" && f.notify && mode === "publish", firstDay: occ[0]?.d ?? null });
+      else if (mode === "draft" || published) onSaved({ mode, count, notify: f.tab === "int" && f.notify && mode === "publish", firstDay: occ[0]?.d ?? null });
       onClose();
     } catch (e) {
       toast(e instanceof Error ? e.message : t("failed"), "bad");

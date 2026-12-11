@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { TIMEZONES_EU } from "@/data/sites";
-import { loadOrg, setSiteMembers } from "@/services/org";
+import { reloadOrg, setSiteMembers } from "@/services/org";
 import { distanceMeters, formatArea, formatLength, geofenceMetrics, hexagonAround } from "@/lib/geo";
 import { downloadText } from "@/lib/export";
 import { useDebounced } from "@/lib/use-debounced";
@@ -215,13 +215,16 @@ function Editor({ site }: { site: ManagedSite | null }) {
     } catch (e) {
       return fail(e);
     }
-    try {
-      // Managers are user ids seeded from the site, so the ones outside the picker are sent back unchanged.
-      if (isNew) await loadOrg(); // the new site's staff links live on the employees: re-read them
-      else await setSiteMembers(id, { managerIds: canManagers ? f.managers : undefined, employeeNos: canStaff ? f.assigned : undefined });
-    } catch (e) {
-      // Only an edit gets here with something unsaved (a created site's reload failing changes nothing it saved).
-      if (!isNew) return fail(e);
+    // The new site's staff links live on the employees: re-read them. A failed re-read shows in the load-error banner;
+    // the site was created, so it is not reported as a failed save.
+    if (isNew) await reloadOrg();
+    else {
+      try {
+        // Managers are user ids seeded from the site, so the ones outside the picker are sent back unchanged.
+        await setSiteMembers(id, { managerIds: canManagers ? f.managers : undefined, employeeNos: canStaff ? f.assigned : undefined });
+      } catch (e) {
+        return fail(e);
+      }
     }
     toast(isNew ? tc("toasts.created", { name: saved.name }) : tc("toasts.updated"));
     router.push(`/sites/${id}`);

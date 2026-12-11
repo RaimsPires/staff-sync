@@ -30,9 +30,10 @@ export const useReports = create<ReportsState>((set, get) => ({
   saved: [],
   create: async (name, cfg, schedule = null, delivery = { kind: "never" }) => {
     const remote = reportsRemote.current;
-    if (remote) return remote.create(name, cfg, schedule);
-    const id = `r${Date.now()}`;
-    set((s) => ({ saved: [...s.saved, { ...cfg, id, name, schedule, delivery }] }));
+    // The server's id; its reload after the create never fails it. When that reload did not bring the new report
+    // (it failed: the load-error banner says so), list it from what was sent, so it does not look unsaved.
+    const id = remote ? await remote.create(name, cfg, schedule) : `r${Date.now()}`;
+    set((s) => (s.saved.some((r) => r.id === id) ? s : { saved: [...s.saved, { ...cfg, id, name, schedule, delivery }] }));
     return id;
   },
   update: (id, cfg, name) => {

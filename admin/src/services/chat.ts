@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { api } from "@/lib/api";
 import { connectSocket } from "@/services/realtime";
+import { staleCheck } from "@/store/load-errors";
 
 export interface ChatPerson {
   id: string;
@@ -52,7 +53,9 @@ export const totalUnread = (conversations: Conversation[]): number => conversati
 const PAGE = 40;
 
 export async function loadConversations(): Promise<void> {
+  const stale = staleCheck();
   const conversations = await api.get<Conversation[]>("/chat/conversations");
+  if (stale()) return;
   useChat.setState({ conversations });
 }
 

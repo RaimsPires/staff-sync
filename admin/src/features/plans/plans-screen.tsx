@@ -3,14 +3,15 @@
 import { ArrowLeft, Check, Minus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LockedHint, useLocked } from "@/components/load-lock";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { direction, localized, planPrice, tooSmall } from "@/lib/plans";
 import { cn } from "@/lib/utils";
-import { isBillingUnavailable, startCheckout } from "@/services/billing";
+import { isBillingUnavailable, loadPlanCatalogue, startCheckout } from "@/services/billing";
+import { useAuth } from "@/store/auth";
 import { usePlans, useCurrentPlan } from "@/store/plans";
 import type { BillingCycle, FeatureGroup, FeatureValue, Plan, PlanFeature } from "@/types/plans";
 
@@ -31,8 +32,15 @@ export function PlansScreen() {
   };
   const { plans, features, subscription } = usePlans();
   const current = useCurrentPlan();
+  // Without the billing permission the page is a read-only catalogue: billing never loads for them, so nothing waits on it,
+  // there are no checkout buttons and no lock hint. Its plans come from the server's public list, or the static one.
+  const canManage = useAuth((s) => s.me?.permissions.includes("billing.manage") ?? false);
+  useEffect(() => {
+    if (!canManage) void loadPlanCatalogue();
+  }, [canManage]);
   // Without the subscription every plan would read as an upgrade, and a checkout would open a second subscription.
-  const locked = useLocked("billing");
+  const billingLocked = useLocked("billing");
+  const locked = canManage && billingLocked;
   const [billing, setBilling] = useState<BillingCycle>(subscription?.billing ?? "monthly");
   const seatsUsed = subscription?.seatsUsed ?? 0;
   // Until billing has loaded there is no current plan: every plan reads as a step up.
@@ -51,6 +59,7 @@ export function PlansScreen() {
   const featureLabel = (id: string) => { const f = features.find((x) => x.id === id); return f ? localized(f.label, locale) : id; };
 
   const action = (p: Plan) => {
+    if (!canManage) return null;
     if (p.id === current?.id && billing === subscription?.billing) return { label: t("yourPlan"), disabled: true, onClick: () => {} };
     if (p.id === current?.id) return { label: t("switchBilling", { cycle: t(`cycles.${billing}`) }), disabled: false, onClick: () => setTarget(p) };
     // Custom-priced plans are arranged outside the app: no button to press.
@@ -161,7 +170,7 @@ export function PlansScreen() {
         cancelLabel={t("confirm.cancel")}
         okLabel={t("confirm.ok")}
         onCancel={() => setTarget(null)}
-        onOk={() => { const chosen = target; setTarget(null); if (chosen && !locked) void choose(chosen); }}
+        onOk={() => { const chosen = target; setTarget(null); if (chosen && canManage && !locked) void choose(chosen); }}
       />
     </div>
   );

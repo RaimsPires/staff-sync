@@ -5,7 +5,7 @@ import { useAuth } from "@/store/auth";
 import { useEmployees } from "@/store/employees";
 import { leaveRemote, useLeave, type BalanceRow, type Decision } from "@/store/leave";
 import { useSettings } from "@/store/settings";
-import { staleCheck } from "@/store/load-errors";
+import { staleCheck, track } from "@/store/load-errors";
 import { useSites } from "@/store/sites";
 import type { LeaveRequest, LeaveStage, LeaveStatus } from "@/types/leave";
 import type { LeaveTypeDef } from "@/types/settings";
@@ -118,7 +118,9 @@ export async function loadLeaveTypes(): Promise<void> {
 
 /** Balances of every employee for a year (merged into what is already loaded). */
 export async function loadBalances(year: number): Promise<void> {
+  const stale = staleCheck();
   const rows = await api.get<ApiBalances[]>("/leave/balances", { params: { year } });
+  if (stale()) return;
   useLeave.setState((s) => ({ balances: { ...s.balances, ...toBalances(rows) } }));
 }
 
@@ -150,7 +152,9 @@ export async function loadLeave(): Promise<void> {
 
 /** The approval trail and rejection reason, which only the detail endpoint returns. */
 export async function loadLeaveDetail(id: string): Promise<void> {
+  const stale = staleCheck();
   const d = await api.get<{ request: ApiLeave }>(`/leave/requests/${id}`);
+  if (stale()) return;
   const { balances, requests } = useLeave.getState();
   const full = toRequest(d.request, balances);
   useLeave.setState({ requests: requests.map((r) => (r.id === id ? { ...r, log: full.log, rejection: full.rejection } : r)) });
@@ -161,10 +165,23 @@ export async function loadLeaveAttachments(id: string): Promise<{ key: string; u
   return (await api.get<{ attachments: { key: string; url: string }[] }>(`/leave/requests/${id}`)).attachments;
 }
 
-/** Change a balance by `delta` days with a reason, then refresh that year. */
+/**
+ * Re-read the leave lists after a write. Never throws: a failed re-read shows in the load-error banner, not as a failed
+ * decision (which a retry would send twice).
+ */
+const reloadLeave = () => track("leave", loadLeave);
+
+/**
+ * Change a balance by `delta` days with a reason, then refresh the leave lists and that year's balances. The refresh is
+ * the whole leave area (a balance-only one would clear the banner of a failed requests load); a failure shows there.
+ */
 export async function adjustBalance(balanceId: string, delta: number, reason: string, year: number): Promise<void> {
   await api.post(`/leave/balances/${balanceId}/adjust`, { delta, reason });
-  await loadBalances(year);
+  const current = new Date().getFullYear();
+  await track("leave", async () => {
+    await loadLeave();
+    if (year !== current && year !== current + 1) await loadBalances(year);
+  });
 }
 
 const PATH: Record<Decision, string> = { approve: "approve", reject: "reject", changes: "request-changes", cancel: "cancel" };
@@ -174,7 +191,7 @@ export function installLeaveRemote(): void {
     async decide(ids, decision, comment) {
       if (ids.length > 1 && (decision === "approve" || decision === "reject")) {
         const out = await api.post<{ processed: string[]; failed: { id: string; error: string }[] }>("/leave/requests/bulk", { ids, action: decision, reason: comment || null });
-        await loadLeave();
+        await reloadLeave();
         if (out.failed.length) throw new Error(`${out.failed.length} request(s) could not be ${decision === "approve" ? "approved" : "rejected"}`);
         return;
       }
@@ -186,10 +203,10 @@ export function installLeaveRemote(): void {
         }
       } catch (e) {
         // Some were decided before one failed: show what the server kept (the store's rollback stands aside for reloaded rows).
-        if (saved) await loadLeave().catch(() => undefined);
+        if (saved) await reloadLeave();
         throw e;
       }
-      await loadLeave();
+      await reloadLeave();
     },
     reload: loadLeave,
   };
@@ -198,7 +215,7 @@ export function installLeaveRemote(): void {
 /** A site manager's opinion on a pending request. It does not decide it: the approver still does. */
 export async function recommendLeave(id: string, decision: "approve" | "reject", comment: string): Promise<void> {
   await api.post(`/leave/requests/${id}/recommend`, { decision, comment });
-  await loadLeave();
+  await reloadLeave();
 }
 
 /** The employee's shifts that fall inside a request (what the leave would remove), one entry per working day. */

@@ -22,7 +22,8 @@ interface SitesState {
   branches: ManagedBranch[];
   /**
    * Creates (no id) or updates a site and resolves with its id. A new site is created with its managers (`managerIds`)
-   * and `employeeNos`; an update carries the site only (members are separate lists, see `setSiteMembers`).
+   * and `employeeNos`; an update carries the site only (members are separate lists, see `setSiteMembers`). With a
+   * server, both wait for its answer: the store changes only once it accepted, and a refusal rejects, leaving it as it was.
    */
   saveSite: (site: SiteInput, employeeNos?: string[]) => Promise<string>;
   patchSite: (id: string, patch: Partial<ManagedSite>) => void;
@@ -52,9 +53,9 @@ export const useSites = create<SitesState>((set, get) => ({
     }
     const id = input.id ?? `n${Date.now()}`;
     const site: ManagedSite = { ...input, id };
-    const mark = siteEdits.mark([id]);
+    // The full editor's save: the server first, so the editor reports what it answered (no optimistic success toast).
+    if (remote) await remote.updateSite(id, site);
     set((s) => ({ sites: s.sites.some((x) => x.id === id) ? s.sites.map((x) => (x.id === id ? site : x)) : [...s.sites, site] }));
-    optimistic(remote && ((r) => r.updateSite(id, site)), mark());
     return id;
   },
   patchSite: (id, patch) => {

@@ -2000,7 +2000,10 @@
         "failed": "Impossible d’enregistrer le planning.",
         "shared": "Ce planning est partagé avec {count} autre(s) personne(s). Modifiez-le dans Plannings.",
         "noInterventions": "Aucune intervention prévue.",
-        "intervention": "Intervention"
+        "intervention": "Intervention",
+        "publishFailed": "Enregistré comme brouillon ; la publication a échoué : {reason}",
+        "publishFailedGeneric": "Enregistré comme brouillon ; la publication a échoué.",
+        "draftBadge": "Brouillon — non publié"
       },
       "leave": {
         "balances": "Soldes",
@@ -2873,7 +2876,9 @@
         "unassigned": "Aucun employé affecté. Elle apparaîtra dans la liste des interventions non affectées.",
         "more": "et {count} de plus"
       },
-      "failed": "Impossible d’enregistrer le planning. Réessayez."
+      "failed": "Impossible d’enregistrer le planning. Réessayez.",
+      "publishFailed": "Enregistré comme brouillon ; la publication a échoué : {reason}",
+      "publishFailedGeneric": "Enregistré comme brouillon ; la publication a échoué."
     }
   },
   "Users": {

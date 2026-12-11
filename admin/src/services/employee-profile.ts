@@ -1,9 +1,9 @@
 import { api, ApiError } from "@/lib/api";
 import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { clockIn } from "@/services/attendance";
-import { employeeUuidOfNo, loadOrg } from "@/services/org";
+import { employeeUuidOfNo, reloadOrg } from "@/services/org";
 import { categoryOf } from "@/services/audit";
-import { publishSchedules } from "@/services/schedule";
+import { publishAfterSave, type PublishOutcome } from "@/services/schedule";
 import { useSites } from "@/store/sites";
 import type { RecurringSchedule, DayRecord, DayStatus } from "@/features/employees/profile/profile-model";
 import { parseTime } from "@/lib/time";
@@ -78,7 +78,7 @@ export async function issueBadge(no: string): Promise<{ pin: string; token: stri
 /** Permanently erase a person's personal data (asks for the administrator's password). */
 export async function eraseEmployee(no: string, password: string): Promise<void> {
   await api.post(`/employees/${uuid(no)}/erase`, { password });
-  await loadOrg();
+  await reloadOrg();
 }
 
 /** Send the sign-in details again. "alreadyActive": the person has signed in and chosen a password, so there is nothing to resend. */
@@ -140,6 +140,7 @@ interface ApiSchedule {
   end_time: string;
   employee_ids: string[];
   valid_to: string | null;
+  status: "draft" | "published";
 }
 
 /** A schedule on screen plus what the server needs to change it. */
@@ -147,6 +148,8 @@ export interface PersonSchedule extends RecurringSchedule {
   uuid: string;
   /** Other employees on the same schedule: it can only be changed from the planner then. */
   sharedWith: number;
+  /** Saved but not published: employees do not see its shifts yet. */
+  draft: boolean;
 }
 
 let nextLocal = 1;
@@ -156,23 +159,25 @@ export async function loadPersonSchedules(no: string): Promise<PersonSchedule[]>
   const all = await api.get<ApiSchedule[]>("/schedules", { params: { type: "recurring" } });
   return all
     .filter((s) => s.employee_ids.includes(id) && (!s.valid_to || s.valid_to >= new Date().toISOString().slice(0, 10)))
-    .map((s) => ({ id: nextLocal++, uuid: s.id, days: [...s.days_of_week].sort(), start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5), site: s.site_id, sharedWith: s.employee_ids.length - 1 }));
+    .map((s) => ({ id: nextLocal++, uuid: s.id, days: [...s.days_of_week].sort(), start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5), site: s.site_id, sharedWith: s.employee_ids.length - 1, draft: s.status === "draft" }));
 }
 
 /**
- * Save a weekly schedule from the profile. A new one is published through the conflicts gate: resolves with false when the server
- * refused over conflicts (the schedule stays a draft and the conflicts dialog opens), true otherwise.
+ * Save a weekly schedule from the profile. A new one, or an edited one still a draft, is then published through the same
+ * conflicts gate the planner uses. Rejects only when the save itself failed. `published` is true when the schedule ends up
+ * published (an edit of a published one is published as soon as it is saved); false when the server held the publish back
+ * over conflicts (it stays a draft, the conflicts dialog opens) or the publish failed (`publishError` says why).
  */
-export async function saveSchedule(no: string, s: { uuid?: string; days: number[]; start: string; end: string; site: string }): Promise<boolean> {
+export async function saveSchedule(no: string, s: { uuid?: string; draft?: boolean; days: number[]; start: string; end: string; site: string }): Promise<PublishOutcome> {
   if (s.uuid) {
     await api.patch(`/schedules/${s.uuid}`, { days_of_week: s.days, start_time: s.start, end_time: s.end, site_id: s.site });
-    return true;
+    return s.draft ? publishAfterSave([s.uuid], true) : { published: true };
   }
   const created = await api.post<{ id: string }>("/schedules", {
     type: "recurring", site_id: s.site, title: "Weekly schedule", days_of_week: s.days, start_time: s.start, end_time: s.end, crosses_midnight: false,
     valid_from: new Date().toISOString().slice(0, 10), employee_ids: [uuid(no)],
   });
-  return publishSchedules([created.id], true, false);
+  return publishAfterSave([created.id], true);
 }
 
 export async function removeSchedule(scheduleUuid: string): Promise<void> {

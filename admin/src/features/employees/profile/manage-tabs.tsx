@@ -11,6 +11,7 @@ import { useOrg } from "@/lib/org";
 import { cn } from "@/lib/utils";
 import { adjustBalance } from "@/services/leave";
 import { addNote, loadActivity, loadDevice, loadNotes, resetDevice, type PersonSchedule } from "@/services/employee-profile";
+import type { PublishOutcome } from "@/services/schedule";
 import { useLeave } from "@/store/leave";
 import { useSchedule } from "@/store/schedule";
 import type { Employee } from "@/types/employee";
@@ -25,7 +26,7 @@ const fieldClass = "h-9 rounded-[9px] border border-solid border-border-strong b
 
 // ---------------------------------------------------------------- schedule
 
-export function ScheduleTab({ emp, schedules, onSave, onRemove }: { emp: Employee; schedules: PersonSchedule[]; onSave: (s: { uuid?: string; days: number[]; start: string; end: string; site: string }) => Promise<boolean>; onRemove: (s: PersonSchedule) => Promise<void> }) {
+export function ScheduleTab({ emp, schedules, onSave, onRemove }: { emp: Employee; schedules: PersonSchedule[]; onSave: (s: { uuid?: string; draft?: boolean; days: number[]; start: string; end: string; site: string }) => Promise<PublishOutcome>; onRemove: (s: PersonSchedule) => Promise<void> }) {
   const org = useOrg();
   const t = useTranslations("Employees.profile.schedule");
   const td = useTranslations("Employees.profile.days");
@@ -40,14 +41,17 @@ export function ScheduleTab({ emp, schedules, onSave, onRemove }: { emp: Employe
     if (!draft) return;
     if (draft.days.length === 0) return setDraft({ ...draft, error: t("errors.days") });
     if (draft.end <= draft.start) return setDraft({ ...draft, error: t("errors.time") });
-    let published: boolean;
+    let outcome: PublishOutcome;
     try {
-      published = await onSave({ uuid: draft.isNew ? undefined : draft.uuid, days: draft.days, start: draft.start, end: draft.end, site: draft.site });
+      // Rejects only when the save failed; a failed publish after it comes back as `publishError`.
+      outcome = await onSave({ uuid: draft.isNew ? undefined : draft.uuid, draft: !draft.isNew && draft.draft, days: draft.days, start: draft.start, end: draft.end, site: draft.site });
     } catch (e) {
       return fail(e);
     }
+    // Saved but the publish failed: it stays a draft (the list says so). Say why, and close: saving again would create it twice.
+    if (outcome.publishError !== undefined) toast(outcome.publishError ? t("publishFailed", { reason: outcome.publishError }) : t("publishFailedGeneric"), "bad");
     // Refused over conflicts: the conflicts dialog is open and says so; no success toast here.
-    if (published) toast(t("saved"));
+    else if (outcome.published) toast(t("saved"));
     setDraft(null);
   };
   const shared = (s: PersonSchedule) => toast(t("shared", { count: s.sharedWith }), "info");
@@ -60,7 +64,7 @@ export function ScheduleTab({ emp, schedules, onSave, onRemove }: { emp: Employe
       <section className={cn(card, "min-w-0 flex-[1_1_420px] px-[18px] py-4")}>
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="m-0 text-[14.5px] font-semibold">{t("recurring")}</h2>
-          <Button size="sm" onClick={() => setDraft({ id: Date.now(), uuid: "", sharedWith: 0, days: [0, 1, 2, 3, 4], start: "08:00", end: "16:00", site: emp.siteIds[0] ?? org.sites[0]?.id ?? "", isNew: true })}>
+          <Button size="sm" onClick={() => setDraft({ id: Date.now(), uuid: "", sharedWith: 0, draft: false, days: [0, 1, 2, 3, 4], start: "08:00", end: "16:00", site: emp.siteIds[0] ?? org.sites[0]?.id ?? "", isNew: true })}>
             <Plus size={14} /> {t("add")}
           </Button>
         </div>
@@ -68,7 +72,10 @@ export function ScheduleTab({ emp, schedules, onSave, onRemove }: { emp: Employe
         {schedules.map((s, i) => (
           <div key={s.uuid} className={cn("flex items-center gap-3 py-3", i > 0 && "border-t border-border")}>
             <div className="min-w-0 flex-1">
-              <div className="text-[13.5px] font-medium">{label(s)}</div>
+              <div className="flex flex-wrap items-center gap-2 text-[13.5px] font-medium">
+                {label(s)}
+                {s.draft && <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11.5px] font-semibold text-warn">{t("draftBadge")}</span>}
+              </div>
               <div className="font-mono text-[12.5px] text-text-2">{s.start} – {s.end}</div>
             </div>
             <span className="text-[12.5px] text-text-3">{org.siteById(s.site).name}</span>

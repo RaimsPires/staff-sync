@@ -94,13 +94,29 @@ export async function ensureScheduleWindow(day: number): Promise<void> {
   await loadSchedule();
 }
 
-/** The person chose "Publish anyway" in the conflicts dialog. */
+/** How a publish that followed a successful save went. */
+export interface PublishOutcome {
+  /** False when held back over conflicts (the conflicts dialog is open), when it failed, or when none was asked for. */
+  published: boolean;
+  /** Set when the publish failed: why (may be empty when the error had no message). The save stays, as a draft. */
+  publishError?: string;
+}
+
+/** Publish after a save, through the conflicts gate. Never throws: the save before it stands either way. */
+export async function publishAfterSave(ids: string[], notify: boolean): Promise<PublishOutcome> {
+  try {
+    return { published: await publishSchedules(ids, notify, false) };
+  } catch (e) {
+    return { published: false, publishError: e instanceof Error ? e.message : "" };
+  }
+}
+
+/** The person chose "Publish anyway" in the conflicts dialog. The planner reload after it never fails the publish. */
 export async function publishDespiteConflicts(): Promise<void> {
   const pending = usePublishConflicts.getState().pending;
   if (!pending) return;
   usePublishConflicts.getState().clear();
-  await publishSchedules(pending.ids, pending.notify, true);
-  await loadSchedule();
+  await plannerWrite(() => publishSchedules(pending.ids, pending.notify, true));
 }
 
 /** Days (counted from this week's Monday, like the planner's day index) the planner currently holds. */
@@ -173,10 +189,12 @@ export interface ScheduleForm {
 }
 
 /**
- * Create a schedule from the "New schedule" form and, when asked, publish it. Resolves with the number of planner shifts it produced
- * and whether it was published: a publish the server refused over conflicts leaves a draft and opens the conflicts dialog.
+ * Create a schedule from the "New schedule" form and, when asked, publish it. Rejects only when the create failed. Once
+ * created it resolves, with the number of planner shifts it produced and the publish outcome: a publish refused over
+ * conflicts leaves a draft and opens the conflicts dialog; a failed one leaves a draft and says why (`publishError`).
+ * A failed planner reload afterwards is reported on its own (see `plannerWrite`), never as a failed create.
  */
-export async function createSchedule(f: ScheduleForm, publish: boolean, notify: boolean): Promise<{ count: number; published: boolean }> {
+export async function createSchedule(f: ScheduleForm, publish: boolean, notify: boolean): Promise<{ count: number } & PublishOutcome> {
   const rec = f.kind === "rec";
   const body = {
     type: rec ? "recurring" : "intervention",
@@ -198,16 +216,17 @@ export async function createSchedule(f: ScheduleForm, publish: boolean, notify: 
     priority: rec ? null : f.priority,
     employee_ids: f.employees.map(need),
   };
-  const created = await api.post<{ id: string }>("/schedules", body);
-  const published = publish && (await publishSchedules([created.id], notify, false));
-  await loadSchedule();
-  return { count: useSchedule.getState().shifts.filter((x) => meta.get(x.id)?.scheduleId === created.id).length, published };
+  const { id, outcome } = await plannerWrite(async () => {
+    const created = await api.post<{ id: string }>("/schedules", body);
+    const result: PublishOutcome = publish ? await publishAfterSave([created.id], notify) : { published: false };
+    return { id: created.id, outcome: result };
+  });
+  return { count: useSchedule.getState().shifts.filter((x) => meta.get(x.id)?.scheduleId === id).length, ...outcome };
 }
 
-/** Copy last week's shifts onto this one. Resolves with how many were added. */
+/** Copy last week's shifts onto this one. Resolves with how many were added; the planner reload after it never fails it. */
 export async function copyWeek(fromDay: number, toDay: number, siteId?: string): Promise<number> {
-  const out = await api.post<{ copied: number }>("/schedules/copy-week", { from_week: isoOf(fromDay), to_week: isoOf(toDay), site_id: siteId ?? null });
-  await loadSchedule();
+  const out = await plannerWrite(() => api.post<{ copied: number }>("/schedules/copy-week", { from_week: isoOf(fromDay), to_week: isoOf(toDay), site_id: siteId ?? null }));
   return out.copied;
 }
 
