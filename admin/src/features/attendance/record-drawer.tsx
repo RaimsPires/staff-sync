@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronsRight, CircleAlert, Trash2, TriangleAlert, UserRound, X } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { RecordMap } from "@/components/map/record-map";
@@ -11,7 +11,7 @@ import { Modal, useEscape } from "@/components/ui/overlay";
 import { StatusChip, STATUS_TONE, type ChipStatus } from "@/components/ui/status-chip";
 import { MethodIcon, type MethodKey } from "@/components/ui/method-icon";
 import { useToast } from "@/components/ui/toast";
-import { DEMO_TODAY } from "@/data/live";
+import { labelOfIso } from "@/lib/dates";
 import { useOrg } from "@/lib/org";
 import { parseTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -55,7 +55,7 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
   const tLoad = useTranslations("loadErrors");
   const tStatus = useTranslations("Status");
   const tJobs = useTranslations("Data.jobs");
-  const format = useFormatter();
+  const locale = useLocale();
   const router = useRouter();
   const toast = useToast();
   const { perms, me } = useAccess();
@@ -94,7 +94,7 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
   useEscape(!deleting, onClose);
 
   if (!view) return null;
-  const { site, day } = view;
+  const { site, day, isToday } = view;
   const [startS] = record.sched.split("–");
   const flagged = !!record.flag && !record.cleared;
   const methodKey: MethodKey | "" = view.method;
@@ -194,10 +194,10 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
       : edit.status !== record.status ? [[fieldLabel("status"), tStatus(record.status), tStatus(edit.status)]] : [];
 
   const canApproveRecord =
-    (perms.review || perms.edit) && !record.approved && !flagged && record.status !== "scheduled" && !(!record.in && day === DEMO_TODAY);
-  const showBehalf = !record.in && day === DEMO_TODAY && ["absent", "scheduled"].includes(record.status) && perms.behalf;
+    (perms.review || perms.edit) && !record.approved && !flagged && record.status !== "scheduled" && !(!record.in && isToday);
+  const showBehalf = !record.in && isToday && ["absent", "scheduled"].includes(record.status) && perms.behalf;
 
-  const dateLabel = `${day === DEMO_TODAY ? `${t("today")} · ` : ""}${format.dateTime(view.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}`;
+  const dateLabel = `${isToday ? `${t("today")} · ` : ""}${labelOfIso(day, locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}`;
 
   return (
     <>
@@ -576,7 +576,7 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
         }
       >
         <div className="flex flex-col gap-3">
-          <p className="m-0 text-[13px] text-text-2 text-pretty">{t("delete.description", { name: record.name, date: format.dateTime(view.date, { day: "numeric", month: "long", year: "numeric" }) })}</p>
+          <p className="m-0 text-[13px] text-text-2 text-pretty">{t("delete.description", { name: record.name, date: labelOfIso(view.day, locale, { day: "numeric", month: "long", year: "numeric" }) })}</p>
           <label className="flex flex-col gap-1.5 text-[12.5px] font-medium">
             {t("edit.reason")}
             <input

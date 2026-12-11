@@ -1,3 +1,4 @@
+import { DEMO_MONTH, DEMO_YEAR } from "@/data/live";
 import { LEAVE_DAYS } from "@/features/schedules/model";
 import { parseTime } from "@/lib/time";
 import type { AttendanceRecord } from "@/types/domain";
@@ -58,9 +59,9 @@ export interface HistoryRow {
 /** Earlier days of this month at one site, newest first. */
 export function historyFor(site: ManagedSite, history: AttendanceRecord[]): HistoryRow[] {
   return history
-    .filter((r) => r.site === site.id && r.date !== undefined && r.status !== "holiday" && r.status !== "leave")
+    .filter((r) => r.site === site.id && r.date.startsWith(`${DEMO_YEAR}-${String(DEMO_MONTH + 1).padStart(2, "0")}-`) && r.status !== "holiday" && r.status !== "leave")
     .map((r): HistoryRow => ({
-      day: r.date!, name: r.name, status: r.flag && !r.cleared ? "flagged" : r.status === "absent" ? "absent" : r.status === "late" ? "late" : "in",
+      day: Number(r.date.slice(8, 10)), name: r.name, status: r.flag && !r.cleared ? "flagged" : r.status === "absent" ? "absent" : r.status === "late" ? "late" : "in",
       inMin: r.in ? parseTime(r.in) : null, outMin: r.out ? parseTime(r.out) : null,
     }))
     .sort((a, b) => b.day - a.day);

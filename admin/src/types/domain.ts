@@ -63,8 +63,8 @@ export interface AttendanceRecord {
   worked: string;
   status: RecordStatus;
   method: CheckMethod;
-  /** Day of October 2026 for history rows. */
-  date?: number;
+  /** The record's date (`YYYY-MM-DD`) in its site's time zone. */
+  date: string;
   flag?: FlagKind;
   /** Distance from the geofence, e.g. "412 m". */
   dist?: string;

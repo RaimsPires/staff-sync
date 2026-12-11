@@ -1218,7 +1218,7 @@
       "today": "Aujourd’hui",
       "yesterday": "Hier",
       "7d": "7 derniers jours",
-      "month": "Ce mois-ci",
+      "30d": "30 derniers jours",
       "custom": "Période personnalisée"
     },
     "columns": {

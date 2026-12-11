@@ -88,8 +88,8 @@ dev: ## whole stack: containers, migrations, API, worker and admin (Ctrl+C stops
 	./scripts/dev.sh
 
 # --- admin -------------------------------------------------------------------------------------------
-admin: ## typecheck, lint, i18n check, production build
-	cd $(ADMIN) && yarn typecheck && yarn lint && yarn i18n:check && yarn build
+admin: ## typecheck, lint, i18n check, unit checks, production build
+	cd $(ADMIN) && yarn typecheck && yarn lint && yarn i18n:check && yarn test && yarn build
 
 # --- mobile ------------------------------------------------------------------------------------------
 mobile: ## typecheck, lint, jest

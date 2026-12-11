@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { loadOverview, loadToday, type Overview } from "@/services/attendance";
 import { useLiveFeed } from "@/store/live-feed";
-import { DEMO_TODAY } from "@/data/live";
+import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { useRuledRecords } from "@/lib/attendance-rules";
 import { useOrg } from "@/lib/org";
 import { sitesIn } from "@/lib/scope";
@@ -65,7 +65,7 @@ export function DashboardScreen({ isNew = false, initialSite = null }: { isNew?:
 
   const todayRecords = useRuledRecords(useData((s) => s.today));
   const historyRecords = useRuledRecords(useData((s) => s.history));
-  const dayRecords = useMemo(() => (isToday ? todayRecords : historyRecords.filter((r) => r.date === day)), [isToday, todayRecords, historyRecords, day]);
+  const dayRecords = useMemo(() => (isToday ? todayRecords : historyRecords.filter((r) => r.date === `${DEMO_YEAR}-${String(DEMO_MONTH + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`)), [isToday, todayRecords, historyRecords, day]);
   const rows = useMemo(() => sitesIn(siteIds, org).map((s) => siteDay(s, dayRecords)), [siteIds, org, dayRecords]);
   const expected = sumBy(rows, "expected");
   const present = sumBy(rows, "present");

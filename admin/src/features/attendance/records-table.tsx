@@ -1,12 +1,13 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ShieldAlert, WifiOff } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { MethodIcon } from "@/components/ui/method-icon";
 import { Avatar } from "@/components/ui/misc";
 import { StatusChip } from "@/components/ui/status-chip";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
+import { labelOfIso } from "@/lib/dates";
 import { useOrg } from "@/lib/org";
+import { useSiteToday } from "@/lib/use-site-today";
 import { cn } from "@/lib/utils";
 import type { AttendanceRecord } from "@/types/domain";
 import type { Column } from "./filters-bar";
@@ -36,7 +37,8 @@ export function RecordsTable({ rows, hidden, columns, sort, onSort, selected, on
   const org = useOrg();
   const t = useTranslations("Attendance");
   const tKinds = useTranslations("Drawer.kinds");
-  const format = useFormatter();
+  const locale = useLocale();
+  const { todayOf } = useSiteToday([]);
   const shown = columns.filter((c) => !hidden[c]);
   const pageAllSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
 
@@ -68,10 +70,10 @@ export function RecordsTable({ rows, hidden, columns, sort, onSort, selected, on
         </thead>
         <tbody>
           {rows.map((r) => {
-            const day = r.date ?? DEMO_TODAY;
+            const isToday = r.date === todayOf(r.site);
             const site = org.siteById(r.site);
             const flagged = isFlagged(r) || r.fraud;
-            const method = methodOf({ ...r, date: day });
+            const method = methodOf(r);
             const edit = r.approved ? { by: t("approvedBy", { name: r.approved }), at: r.approvedAt ?? "" } : (r.edit ?? (r.proxyBy ? { by: r.proxyBy, at: "" } : null));
             const isSelected = selected.has(r.id);
             return (
@@ -88,8 +90,8 @@ export function RecordsTable({ rows, hidden, columns, sort, onSort, selected, on
                     case "date":
                       return (
                         <td key={c} className={cn(td, "whitespace-nowrap")}>
-                          <div className="font-medium">{format.dateTime(new Date(DEMO_YEAR, DEMO_MONTH, day), { day: "numeric", month: "short" })}</div>
-                          <div className="text-[11.5px] text-text-3">{day === DEMO_TODAY ? t("today") : format.dateTime(new Date(DEMO_YEAR, DEMO_MONTH, day), { weekday: "short" })}</div>
+                          <div className="font-medium">{labelOfIso(r.date, locale, { day: "numeric", month: "short" })}</div>
+                          <div className="text-[11.5px] text-text-3">{isToday ? t("today") : labelOfIso(r.date, locale, { weekday: "short" })}</div>
                         </td>
                       );
                     case "employee":
@@ -127,13 +129,13 @@ export function RecordsTable({ rows, hidden, columns, sort, onSort, selected, on
                     case "out":
                       return (
                         <td key={c} className={cn(td, "font-mono text-[12.5px]", r.status === "early" ? "text-warn" : r.status === "overtime" ? "text-violet" : r.status === "missing" ? "text-orange" : r.out ? "text-text" : "text-text-3")}>
-                          {r.out ? clock.time(r.out) : (r.in && day === DEMO_TODAY && r.status !== "missing" ? "…" : "—")}
+                          {r.out ? clock.time(r.out) : (r.in && isToday && r.status !== "missing" ? "…" : "—")}
                         </td>
                       );
                     case "worked":
                       return (
                         <td key={c} className={cn(td, "text-right font-mono text-[12.5px]")}>
-                          {r.worked && r.worked !== "—" ? r.worked + (day === DEMO_TODAY && !r.out && r.in ? " ·" : "") : "—"}
+                          {r.worked && r.worked !== "—" ? r.worked + (isToday && !r.out && r.in ? " ·" : "") : "—"}
                         </td>
                       );
                     case "status":

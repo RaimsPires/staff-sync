@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarPlus, ChevronLeft, ChevronRight, ClipboardList, Download, X } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Popover } from "@/components/ui/popover";
@@ -16,7 +16,9 @@ import { approveRecords, markRecordsAbsent } from "@/services/attendance";
 import type { AttendanceRecord, RecordStatus } from "@/types/domain";
 import { AddRecordDialog } from "./add-record-dialog";
 import { ALL_COLUMNS, FiltersBar, STATUS_OPTIONS, type Column } from "./filters-bar";
-import { applyBaseFilters, applyFilters, DEFAULT_FILTERS, employeeCode, isFlagged, methodOf, rangeOf, sortRecords, statusOf, withDate, type Filters, type Sort, type SortKey } from "./model";
+import { applyBaseFilters, applyFilters, DEFAULT_FILTERS, employeeCode, isFlagged, methodOf, rangeOf, sortRecords, statusOf, windowOf, withDate, type Filters, type Sort, type SortKey } from "./model";
+import { labelOfIso } from "@/lib/dates";
+import { useSiteToday } from "@/lib/use-site-today";
 import { RecordDrawer } from "./record-drawer";
 import { RecordsTable } from "./records-table";
 import { useRuledRecords } from "@/lib/attendance-rules";
@@ -32,11 +34,16 @@ export interface AttendanceInitial {
   drawer?: number;
 }
 
-function initialFilters(initial: AttendanceInitial): Filters {
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Filters from a link: `date=today`, or `date=YYYY-MM-DD` inside the loaded window (anything else shows today). */
+function initialFilters(initial: AttendanceInitial, today: string): Filters {
   const preset: Partial<Filters> = {};
   if (initial.status && initial.status !== "all" && (STATUS_OPTIONS as string[]).includes(initial.status)) preset.statuses = [initial.status as RecordStatus];
   if (initial.site) preset.site = initial.site;
-  if (initial.status || initial.site || initial.date === "today") preset.range = "today";
+  const [first, last] = windowOf(today);
+  const day = initial.date;
+  if (day && ISO_DATE.test(day) && day >= first && day <= last && day !== today) Object.assign(preset, { range: "custom", from: day, to: day });
   return { ...DEFAULT_FILTERS, ...preset };
 }
 
@@ -45,14 +52,15 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
   const t = useTranslations("Attendance");
   const tStatus = useTranslations("Status");
   const router = useRouter();
-  const format = useFormatter();
   const toast = useToast();
   const { siteIds, perms, scope, me } = useAccess();
   const today = useRuledRecords(useData((s) => s.today));
   const history = useRuledRecords(useData((s) => s.history));
   const numericDate = useDateFormat();
+  const locale = useLocale();
+  const { todayOf, today: screenToday } = useSiteToday(siteIds);
 
-  const [filters, setFilters] = useState<Filters>(() => initialFilters(initial));
+  const [filters, setFilters] = useState<Filters>(() => initialFilters(initial, screenToday));
   const [sort, setSort] = useState<Sort>({ key: "date", dir: "desc" });
   const [hidden, setHidden] = useState<Partial<Record<Column, boolean>>>({});
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -62,8 +70,8 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
   const [adding, setAdding] = useState(false);
 
   const all = useMemo(() => [...today.map(withDate), ...history], [today, history]);
-  const base = useMemo(() => applyBaseFilters(all, filters, siteIds, org), [all, filters, siteIds, org]);
-  const filtered = useMemo(() => applyFilters(all, filters, siteIds, org), [all, filters, siteIds, org]);
+  const base = useMemo(() => applyBaseFilters(all, filters, siteIds, org, todayOf), [all, filters, siteIds, org, todayOf]);
+  const filtered = useMemo(() => applyFilters(all, filters, siteIds, org, todayOf), [all, filters, siteIds, org, todayOf]);
   const sorted = useMemo(() => sortRecords(filtered, sort, org), [filtered, sort, org]);
   const pages = Math.max(1, Math.ceil(sorted.length / perPage));
   const current = Math.min(page, pages);
@@ -80,8 +88,8 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
     setSelected(new Set());
   };
 
-  const [from, to] = rangeOf(filters);
-  const rangeText = filters.range === "custom" ? `${format.dateTime(new Date(2026, 9, from), { day: "numeric", month: "short" })} – ${format.dateTime(new Date(2026, 9, to), { day: "numeric", month: "short" })}` : t(`ranges.${filters.range}`);
+  const [from, to] = rangeOf(filters, screenToday);
+  const rangeText = filters.range === "custom" ? (from === to ? labelOfIso(from, locale) : `${labelOfIso(from, locale)} – ${labelOfIso(to, locale)}`) : t(`ranges.${filters.range}`);
   const scopeText = scope.kind === "company" ? t("scope.company") : scope.kind === "branch" ? (org.branchById(scope.id ?? "")?.name ?? "") : org.siteById(scope.id ?? "").name;
 
   const selectedRecords = all.filter((r) => selected.has(r.id));
@@ -91,7 +99,7 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
   const toTable = (list: AttendanceRecord[]): Table => [
     [t("export.date"), t("export.employeeId"), t("export.employee"), t("export.site"), t("export.scheduled"), t("export.checkIn"), t("export.checkOut"), t("export.worked"), t("export.status"), t("export.method"), t("export.flagged"), t("export.editedBy")],
     ...list.map((r) => [
-      numericDate(Date.UTC(2026, 9, r.date ?? 15)), employeeCode(r), r.name, org.siteById(r.site).name, r.sched, r.in, r.out, r.worked,
+      numericDate(`${r.date}T12:00:00Z`), employeeCode(r), r.name, org.siteById(r.site).name, r.sched, r.in, r.out, r.worked,
       tStatus(r.fraud ? "fraud" : r.status), methodOf(r), isFlagged(r) ? t("export.yes") : "", r.edit?.by ?? "",
     ]),
   ];
@@ -198,6 +206,7 @@ export function AttendanceScreen({ initial }: { initial: AttendanceInitial }) {
               onClear={() => { setFilters(DEFAULT_FILTERS); setPage(1); setSelected(new Set()); }}
               statusCounts={statusCounts}
               accessibleSites={siteIds}
+              today={screenToday}
               hidden={hidden}
               onToggleColumn={(c) => setHidden((h) => ({ ...h, [c]: !h[c] }))}
             />

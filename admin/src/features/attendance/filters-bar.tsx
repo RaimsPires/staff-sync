@@ -1,12 +1,12 @@
 "use client";
 
 import { Calendar, ChevronDown, Columns3, Search } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Popover } from "@/components/ui/popover";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
+import { labelOfIso } from "@/lib/dates";
 import { useOrg } from "@/lib/org";
 import { cn } from "@/lib/utils";
-import { activeFilterCount, RANGE_DAYS, rangeOf, type Filters } from "./model";
+import { activeFilterCount, rangeOf, windowOf, type Filters } from "./model";
 import type { RecordStatus } from "@/types/domain";
 
 export const ALL_COLUMNS = ["date", "employee", "site", "scheduled", "in", "out", "worked", "status", "method", "flag", "edited"] as const;
@@ -16,11 +16,10 @@ export const STATUS_OPTIONS: RecordStatus[] = ["ontime", "late", "early", "absen
 const STATUS_DOT: Record<RecordStatus, string> = {
   ontime: "ok", late: "warn", early: "warn", absent: "bad", missing: "orange", overtime: "violet", leave: "info", holiday: "neutral", flagged: "bad", scheduled: "neutral",
 };
-const FIXED_RANGES = ["today", "yesterday", "7d", "month"] as const;
+const FIXED_RANGES = ["today", "yesterday", "7d", "30d"] as const;
 
 const control = "h-[34px] rounded-[9px] border border-solid bg-surface px-2.5 text-[13px] text-text";
 const controlLabel = (active: boolean) => (active ? "border-accent" : "border-border-strong");
-const dayInput = (d: number) => `${DEMO_YEAR}-${String(DEMO_MONTH + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
 export function FiltersBar({
   filters,
@@ -28,6 +27,7 @@ export function FiltersBar({
   onClear,
   statusCounts,
   accessibleSites,
+  today,
   hidden,
   onToggleColumn,
 }: {
@@ -37,17 +37,21 @@ export function FiltersBar({
   /** How many records each status would match with the other filters applied. */
   statusCounts: Record<RecordStatus, number>;
   accessibleSites: string[];
+  /** The screen's reference date (`YYYY-MM-DD`) for range labels and the date pickers' bounds. */
+  today: string;
   hidden: Partial<Record<Column, boolean>>;
   onToggleColumn: (c: Column) => void;
 }) {
   const org = useOrg();
   const t = useTranslations("Attendance");
   const tStatus = useTranslations("Status");
-  const format = useFormatter();
+  const locale = useLocale();
 
-  const [from, to] = rangeOf(filters);
-  const day = (d: number) => format.dateTime(new Date(DEMO_YEAR, DEMO_MONTH, d), { day: "numeric", month: "short" });
-  const rangeLabel = filters.range === "custom" ? `${day(from)} – ${day(to)}` : t(`ranges.${filters.range}`);
+  const [from, to] = rangeOf(filters, today);
+  const [first, last] = windowOf(today);
+  const day = (iso: string) => labelOfIso(iso, locale);
+  const span = ([a, b]: [string, string]) => (a === b ? day(a) : `${day(a)} – ${day(b)}`);
+  const rangeLabel = filters.range === "custom" ? span([from, to]) : t(`ranges.${filters.range}`);
   const accessibleBranches = org.branches.filter((b) => b.siteIds.some((s) => accessibleSites.includes(s)));
   const sites = accessibleSites.filter((id) => filters.branch === "all" || org.branchOfSite(id).id === filters.branch).map(org.siteById);
   const active = activeFilterCount(filters);
@@ -59,7 +63,7 @@ export function FiltersBar({
       <Popover
         panelClassName="w-[260px] p-2"
         trigger={({ toggle }) => (
-          <button onClick={toggle} className={cn(control, "flex items-center gap-2 font-medium", controlLabel(filters.range !== "7d"))}>
+          <button onClick={toggle} className={cn(control, "flex items-center gap-2 font-medium", controlLabel(filters.range !== "today"))}>
             <Calendar size={14} className="text-text-3" /> {rangeLabel} <ChevronDown size={13} className="text-text-3" />
           </button>
         )}
@@ -73,7 +77,7 @@ export function FiltersBar({
                 className={cn("flex h-[34px] w-full items-center justify-between rounded-lg border-0 px-2.5 text-[13px] font-medium", filters.range === k ? "bg-accent-soft text-accent" : "bg-transparent text-text hover:bg-hover")}
               >
                 {t(`ranges.${k}`)}
-                <span className="text-[11.5px] font-normal text-text-3">{RANGE_DAYS[k][0] === RANGE_DAYS[k][1] ? day(RANGE_DAYS[k][0]) : `${day(RANGE_DAYS[k][0])} – ${day(RANGE_DAYS[k][1])}`}</span>
+                <span className="text-[11.5px] font-normal text-text-3">{span(rangeOf({ range: k, from: "", to: "" }, today))}</span>
               </button>
             ))}
             <div className="-mx-2 mt-1.5 grid grid-cols-2 gap-2 border-t border-border px-2.5 pb-0.5 pt-2.5">
@@ -82,12 +86,12 @@ export function FiltersBar({
                   {t(`filters.${k}`)}
                   <input
                     type="date"
-                    min={dayInput(1)}
-                    max={dayInput(DEMO_TODAY)}
-                    value={dayInput(k === "from" ? from : to)}
+                    min={first}
+                    max={last}
+                    value={k === "from" ? from : to}
                     onChange={(e) => {
-                      const v = Number(e.target.value.slice(8, 10));
-                      if (v) onChange({ range: "custom", from: k === "from" ? v : from, to: k === "to" ? v : to });
+                      const v = e.target.value;
+                      if (/^\d{4}-\d{2}-\d{2}$/.test(v)) onChange({ range: "custom", from: k === "from" ? v : from, to: k === "to" ? v : to });
                     }}
                     className="h-8 rounded-lg border border-solid border-border-strong bg-surface px-1.5 text-[12px] text-text"
                   />

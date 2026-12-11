@@ -1,9 +1,9 @@
 import { api } from "@/lib/api";
+import { addDaysIso, HISTORY_DAYS, isoOfInstant, todayIso } from "@/lib/dates";
 import { formatDuration, parseTime } from "@/lib/time";
 import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
 import { fetchAllAlerts } from "@/services/alerts";
 import { employeeNoOf } from "@/services/org";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { useData } from "@/store/data";
 import { useEmployees } from "@/store/employees";
 import { useLiveFeed } from "@/store/live-feed";
@@ -88,7 +88,7 @@ export function instantOn(date: string, time: string, timeZone: string): string 
 
 /** The instant for a clock time on a site's local date (today unless `at` is given). */
 export function instantFor(time: string, timeZone: string, at = new Date()): string {
-  return instantOn(new Intl.DateTimeFormat("en-CA", { timeZone }).format(at), time, timeZone);
+  return instantOn(isoOfInstant(at, timeZone), time, timeZone);
 }
 
 /** "23 Oct 10:42": the form the record drawer shows for when something was signed off. */
@@ -109,7 +109,7 @@ function toRecord(row: ApiLiveRow, siteId: string, tz: string): AttendanceRecord
   const late = inAt ? parseTime(inAt) - parseTime(row.scheduled_start) : 0;
   return {
     id, emp: numberFor({ shiftId: null, recordId: null, employeeId: row.employee_id, siteId }, `emp:${row.employee_id}`), name: row.name, job: (title && JOB[title]) || "siteTechnician",
-    site: siteId, sched: `${row.scheduled_start}–${row.scheduled_end}`, kind: "recurring", in: inAt, out: outAt,
+    site: siteId, sched: `${row.scheduled_start}–${row.scheduled_end}`, kind: "recurring", in: inAt, out: outAt, date: todayIso(tz),
     worked: inAt ? (outAt ? formatDuration(inAt, outAt) : "0m") : "—", status: STATUS[row.status] ?? "scheduled", method: row.method ? (METHOD[row.method] ?? "app") : "",
     ...(flag ? { flag: flag.reason === "MOCK_LOCATION" ? ("mock" as const) : ("dist" as const), dist: `${Math.round(flag.distance_m ?? row.distance_m ?? 0)} m` } : {}),
     ...(late > 0 ? { lateBy: late } : {}),
@@ -225,7 +225,7 @@ interface ApiRecord {
 }
 
 function historyRecord(r: ApiRecord, tz: string): AttendanceRecord {
-  const id = numberFor({ shiftId: r.shift_id, recordId: r.id, employeeId: r.employee_id, siteId: r.site.id, date: r.date }, `rec:${r.id}`, true);
+  const id = numberFor({ shiftId: r.shift_id, recordId: r.id, employeeId: r.employee_id, siteId: r.site.id, date: r.date.slice(0, 10) }, `rec:${r.id}`, true);
   const no = employeeNoOf(r.employee_id);
   const title = no ? useEmployees.getState().employees.find((e) => e.id === no)?.title : undefined;
   const inAt = r.check_in_at ? clockIn(r.check_in_at, tz) : "";
@@ -233,7 +233,7 @@ function historyRecord(r: ApiRecord, tz: string): AttendanceRecord {
   const flag = r.flags[0];
   return {
     id, emp: numberFor({ shiftId: null, recordId: null, employeeId: r.employee_id, siteId: r.site.id }, `emp:${r.employee_id}`), name: r.employee_name ?? "—", job: (title && JOB[title]) || "siteTechnician",
-    site: r.site.id, sched: r.scheduled_start ? `${r.scheduled_start}–${r.scheduled_end}` : "—", kind: "recurring", in: inAt, out: outAt, date: Number(r.date.slice(8, 10)),
+    site: r.site.id, sched: r.scheduled_start ? `${r.scheduled_start}–${r.scheduled_end}` : "—", kind: "recurring", in: inAt, out: outAt, date: r.date.slice(0, 10),
     worked: r.worked_minutes ? `${Math.floor(r.worked_minutes / 60)}h ${String(r.worked_minutes % 60).padStart(2, "0")}m` : "—",
     status: STATUS[r.status] ?? "ontime", method: METHOD[r.method] ?? "app", offline: r.offline_synced || undefined, proxyBy: r.proxy_by ?? undefined,
     ...(flag ? { flag: flag.reason === "MOCK_LOCATION" ? ("mock" as const) : ("dist" as const), dist: `${Math.round(flag.distance_m ?? r.distance_m ?? 0)} m` } : {}),
@@ -243,25 +243,36 @@ function historyRecord(r: ApiRecord, tz: string): AttendanceRecord {
   };
 }
 
-/** Earlier days of the current month (the attendance screens work inside one month). */
+/**
+ * The days before today over a rolling window of HISTORY_DAYS days, each site's days in its own zone (today's rows
+ * come from the live board). The request spans every site's window; rows outside their own site's window are dropped.
+ */
 export async function loadHistory(): Promise<void> {
   const stale = staleCheck();
-  if (DEMO_TODAY <= 1) {
-    useData.setState({ history: [] });
-    return;
-  }
-  const month = String(DEMO_MONTH + 1).padStart(2, "0");
+  const now = new Date();
+  const zones = new Map(useSites.getState().sites.map((s) => [s.id, s.timezone]));
+  const todayOf = (siteId: string) => todayIso(zones.get(siteId) ?? "UTC", now);
+  const todays = [...zones.keys()].map(todayOf);
+  if (!todays.length) todays.push(todayIso("UTC", now));
+  const sorted = [...todays].sort();
+  const from = addDaysIso(sorted[0], -(HISTORY_DAYS - 1));
+  const to = addDaysIso(sorted[sorted.length - 1], -1);
   const items: ApiRecord[] = [];
   let cursor: string | null = null;
   do {
-    const page: { items: ApiRecord[]; next_cursor: string | null } = await api.get("/attendance", { params: { from: `${DEMO_YEAR}-${month}-01`, to: `${DEMO_YEAR}-${month}-${String(DEMO_TODAY - 1).padStart(2, "0")}`, limit: 200, ...(cursor ? { cursor } : {}) } });
+    const page: { items: ApiRecord[]; next_cursor: string | null } = await api.get("/attendance", { params: { from, to, limit: 200, ...(cursor ? { cursor } : {}) } });
     items.push(...page.items);
     cursor = page.next_cursor;
   } while (cursor);
   if (stale()) return;
-  const zones = new Map(useSites.getState().sites.map((s) => [s.id, s.timezone]));
-  items.forEach((r) => rememberVersion("attendance", r.id, r.version));
-  useData.setState({ history: items.map((r) => historyRecord(r, zones.get(r.site.id) ?? "UTC")) });
+  const inWindow = (r: ApiRecord) => {
+    const today = todayOf(r.site.id);
+    const date = r.date.slice(0, 10);
+    return date < today && date >= addDaysIso(today, -(HISTORY_DAYS - 1));
+  };
+  const kept = items.filter(inWindow);
+  kept.forEach((r) => rememberVersion("attendance", r.id, r.version));
+  useData.setState({ history: kept.map((r) => historyRecord(r, zones.get(r.site.id) ?? "UTC")) });
 }
 
 // --- changes made from the attendance screens ---------------------------------------------------------------
@@ -276,7 +287,7 @@ const need = (id: number): RowRef => {
   return ref;
 };
 const zoneOf = (siteId: string) => useSites.getState().sites.find((s) => s.id === siteId)?.timezone ?? "UTC";
-const dateOf = (ref: RowRef) => ref.date ?? new Intl.DateTimeFormat("en-CA", { timeZone: zoneOf(ref.siteId) }).format(new Date());
+const dateOf = (ref: RowRef) => ref.date ?? todayIso(zoneOf(ref.siteId));
 const refresh = () => Promise.all([loadToday(), loadHistory()]).then(() => undefined);
 
 /** Change a record's times or status. Rows with no record yet (not arrived) get one created. */

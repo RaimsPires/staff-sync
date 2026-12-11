@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
-import { DEMO_MONTH, DEMO_TODAY, DEMO_YEAR } from "@/data/live";
 import { useOrg } from "@/lib/org";
+import { useSiteToday } from "@/lib/use-site-today";
 import { formatDuration, parseTime, wrapDelta } from "@/lib/time";
 import type { RecordDetail } from "@/services/attendance";
 import type { AttendanceRecord, LatLng } from "@/types/domain";
@@ -45,14 +45,17 @@ export function useRecordView(record: AttendanceRecord | null, actor: string, de
   const tEvents = useTranslations("Drawer.events");
   const tStatus = useTranslations("Status");
   const tKinds = useTranslations("Drawer.kinds");
+  const { todayOf } = useSiteToday([]);
 
   return useMemo(() => {
     if (!record) return null;
     const site = org.siteById(record.site);
-    const day = record.date ?? DEMO_TODAY;
+    /** The record's date (`YYYY-MM-DD`, site-local). */
+    const day = record.date;
+    const isToday = day === todayOf(record.site);
     const outside = record.flag === "dist" && !record.cleared;
     const mock = record.flag === "mock" && !record.cleared;
-    const method: Method = methodOf({ ...record, date: day });
+    const method: Method = methodOf(record);
     const [startS, endS] = record.sched.split("–");
     const [start, end] = scheduleMinutes(record.sched);
     const planned = formatDuration(startS, endS);
@@ -63,7 +66,7 @@ export function useRecordView(record: AttendanceRecord | null, actor: string, de
       inDelta === null ? ["—", "neutral"] : inDelta > 10 ? [t("diff.late", { span: formatSpan(inDelta) }), "warn"] : inDelta < 0 ? [t("diff.early", { span: formatSpan(inDelta) }), "ok"] : [t("diff.onTime"), "ok"];
     const outDiff: [string, Tone] =
       outDelta === null
-        ? record.in && day === DEMO_TODAY && record.status !== "missing"
+        ? record.in && isToday && record.status !== "missing"
           ? [t("diff.inProgress"), "info"]
           : record.status === "missing"
             ? [t("diff.missing"), "orange"]
@@ -108,12 +111,11 @@ export function useRecordView(record: AttendanceRecord | null, actor: string, de
     if (record.out) events.push({ time: record.out, label: tEvents("checkedOut"), detail: "", color: "var(--violet-dot)" });
     if (record.status === "missing") events.push({ time: endS, label: tEvents("noCheckOut"), detail: "", color: "var(--orange-dot)" });
 
-    const date = new Date(DEMO_YEAR, DEMO_MONTH, day);
     return {
-      site, day, date, outside, mock, method, proxyBy, times, facts, events, flagReason,
+      site, day, isToday, outside, mock, method, proxyBy, times, facts, events, flagReason,
       checkInPosition, checkOutPosition, inColor, checkInDistance,
       statusLabel: tStatus(record.fraud ? "fraud" : record.status),
       recordCode: `REC-${record.id}`,
     };
-  }, [record, actor, detail, t, tEvents, tStatus, tKinds, org]);
+  }, [record, actor, detail, t, tEvents, tStatus, tKinds, org, todayOf]);
 }
