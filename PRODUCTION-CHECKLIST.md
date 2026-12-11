@@ -150,6 +150,8 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Built-in "Employee" role is hidden from the dashboard
 - [ ] "Roles preview" stays client-side (server preview endpoint unused)
 - [ ] Backup codes can't be regenerated without turning 2FA off and on
+- [ ] Invite and restore can still grant a company-scoped site_manager role (only role changes are scoped to the person's sites)
+- [ ] `update_role` can still strand site managers in cases the 409 `MANAGES_SITES` does not cover; `make report-site-manager-gaps` lists them
 
 ### Billing and settings
 
@@ -188,6 +190,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Proxy check-ins from the dashboard show as "admin", not "proxy"
 - [ ] Job titles mapped best-effort (default "site technician")
 - [x] Record notes and edit history only show for the current session: now read from `GET /attendance/{id}` (ac4a477, 6b0cc93) (browser check pending)
+- [ ] Dashboard uses the company zone's today for every site (attendance uses each site's)
 - [ ] "Add record" only lists employees with a shift today (the evidence upload, which never reached the server, was removed: daa68d1)
 
 ### Alerts
@@ -196,6 +199,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Reject has one server outcome ("absent" vs "invalid" kept locally); "resolved by" not returned
 - [ ] List shows distance wording only after opening detail; history empty; selfies not displayed; map pin bearing is made up
 - [ ] Uncovered-intervention alerts have no title/slot text
+- [ ] The alerts date filter goes stale after midnight until the page reloads
 
 ### Reports and audit
 
