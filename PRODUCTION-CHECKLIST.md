@@ -122,7 +122,7 @@ Admin (Playwright):
 - [x] Choosing a workspace (`POST /auth/select-company`) revoked the refresh family but set no cookie, so the next full page load signed the user out (a75c0d9; backend test and Playwright)
 - [x] The status page always said "Having problems": it probed `<origin>/health/ready`, the API serves `/api/v1/health/ready` (a75c0d9; Playwright)
 - [x] The settings time zone list had no Africa zones; the Douala company showed "Europe/Paris" (ed6481f; Playwright)
-- [x] Attendance employee IDs were made up (`employeeCode`, `EMP-0156`) instead of the employee number (ed6481f; unit test and Playwright. The line is empty if attendance loads before the employee list)
+- [x] Attendance employee IDs were made up (`employeeCode`, `EMP-0156`) instead of the employee number (ed6481f; Playwright. The line is empty if attendance loads before the employee list)
 - [x] Password length: admin forms accepted 8 characters, the API requires 10 (a75c0d9; unit test and Playwright for invite; the reset page has no e2e)
 - [x] The dashboard Punctuality card showed "NaN%" when nobody had checked in (ed6481f; unit test and Playwright)
 - [x] The invitation screen showed the site-manager perks and subtitle whatever role was invited (ed6481f; backend test and Playwright)
