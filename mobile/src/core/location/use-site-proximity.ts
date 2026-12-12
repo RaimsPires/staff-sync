@@ -56,13 +56,23 @@ export function useLocationPermission() {
   return { state, precise, ready, request };
 }
 
+/** The OS can leave a position request unanswered for ever (indoors, no signal). */
+const FIX_TIMEOUT_MS = 20_000;
+
 /** One-shot, high-accuracy fix taken at the moment of check-in / check-out. */
 export async function captureFix(): Promise<Fix> {
   // Approximate access is kilometres off: never use it for a check-in.
   const perm = await Location.getForegroundPermissionsAsync();
   if (!perm.granted || !isPrecise(perm)) throw new Error('LOCATION_NOT_PRECISE');
-  const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.BestForNavigation });
-  return toFix(pos);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('LOCATION_TIMEOUT')), FIX_TIMEOUT_MS);
+  });
+  try {
+    return toFix(await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.BestForNavigation }), timeout]));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function toFix(pos: Location.LocationObject): Fix {
