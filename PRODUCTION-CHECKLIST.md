@@ -127,7 +127,7 @@ Mobile (Maestro):
 - [ ] The country picker shows ISO codes and its search does not filter
 - [x] Missing accessible names: radio cards, and the roster "+" button is labelled "Manager" (3bf2b50; jest tests for the radio cards and the "+" button)
 - [ ] The "Save Password?" sheet after sign-in can take the last OTP digit (add `textContentType`/`autoComplete` hints)
-- [ ] Leave balance: a request dated next year is booked on next year's balance, but the Leave and New leave screens only ask for the current year, so it shows "0 pending" and the wrong remaining days (decide which year to show; "of 1 days left" for unpaid leave is fixed, 3bf2b50)
+- [x] Leave balance: a request dated next year is booked on next year's balance, but the screens only asked for the current year, so it showed "0 pending" and the wrong remaining days (9df446c: a "next year" line on the mobile and admin balance views, jest and unit tests; not yet seen on a device or in a browser; "of 1 days left" for unpaid leave was fixed in 3bf2b50)
 - [x] TIME_TAMPERED on check-in: the likely cause is that the GPS fix time taken when the screen opened was sent at submit, so waiting over 5 minutes would flag it (3bf2b50 takes a new fix after 60 s; the original simulator flag was not reproduced, and this has not been seen on a real phone)
 - [ ] `login-screen.tsx` maps every unknown error to "Enter a valid phone number or email"
 Backend:
