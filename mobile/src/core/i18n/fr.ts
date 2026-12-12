@@ -955,6 +955,7 @@ export const fr: Resources = {
     anotherIn: 'Pointer un autre employé',
     anotherOut: 'Terminer un autre employé',
     backRoster: "Retour à l'effectif",
+    addProxyCheckIn: 'Pointer un employé',
     scanBadgeTitle: "Scanner le badge de l'employé",
     scanBadgeHelp: 'Pointez la caméra vers le QR code du badge.',
     needsOnline: "Les pointages pour compte nécessitent une connexion. Réessayez une fois en ligne.",

@@ -44,7 +44,7 @@ shift today is moved around the run's start (above), check-in must end recorded 
 request picks the 15th–16th two months ahead.
 
 **Sign-in** uses the Email tab (the phone field reformats as you type, which drops characters typed by Maestro) and
-types the password first (with the keyboard open, the Continue button covers the password field). iOS's "Save
+types the e-mail, then the password with the keyboard still open (the field must stay reachable above it). iOS's "Save
 Password?" sheet is invisible to Maestro; the flow taps "Not Now" by position when the app seems empty.
 
 **While writing flows:** start the stack and Metro once (run `run.sh` and stop it after the bundle is built, or the

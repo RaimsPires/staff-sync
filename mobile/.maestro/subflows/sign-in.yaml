@@ -8,14 +8,24 @@ appId: app.staffsync.mobile
     visible: Welcome back
     timeout: 60000
 - tapOn: Email
-# Put the keyboard away if a field kept focus (e.g. after a log-out): tapping empty space does that.
-- tapOn: Welcome back
-- waitForAnimationToEnd:
-    timeout: 3000
-# Password first: once the keyboard is open, the footer's Continue button covered the password field (fixed in the app: Continue now scrolls with the form;
-# kept as a harmless precaution until the next e2e run confirms it), while the e-mail field above stays reachable.
+# E-mail first, then the password with the keyboard still open: the password field must stay visible and tappable
+# above the keyboard (the footer's Continue button used to cover it; it now scrolls with the form).
 # Keystrokes can be dropped or lag on a loaded machine, so each field is filled in a retry block that taps the
 # field again, retypes, and checks that the text reads back (the password is shown for that).
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: Email address
+          index: 1                     # the field; 0 is its label
+      - eraseText
+      - inputText: ${EMAIL}
+      - extendedWaitUntil:
+          visible: ${EMAIL}
+          timeout: 4000
+- assertVisible:
+    text: Password
+    index: 1
 - retry:
     maxRetries: 3
     commands:
@@ -34,17 +44,6 @@ appId: app.staffsync.mobile
           timeout: 6000
 - waitForAnimationToEnd:
     timeout: 3000
-- retry:
-    maxRetries: 3
-    commands:
-      - tapOn:
-          text: Email address
-          index: 1                     # the field; 0 is its label
-      - eraseText
-      - inputText: ${EMAIL}
-      - extendedWaitUntil:
-          visible: ${EMAIL}
-          timeout: 4000
 - extendedWaitUntil:
     visible: ${PASSWORD}
     timeout: 10000

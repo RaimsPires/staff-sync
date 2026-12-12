@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useState } from 'react';
 
 import { allowSimulatedLocation } from '@/core/config/e2e';
+import { freshFix } from '@/core/location/fresh-fix';
 import { captureFix, type Fix } from '@/core/location/use-site-proximity';
 import { useOnline } from '@/core/network/use-online';
 import { AppError, repos, type CheckEvent, type CheckResult } from '@/data';
@@ -108,11 +109,12 @@ export function useCheckFlow(assignment: Assignment | undefined, mode: FlowMode)
     async (ev: Evidence) => {
       if (!assignment || !fix) return;
       setStep({ name: 'submitting' });
+      const at = await freshFix(fix, captureFix);
       const event: CheckEvent = {
         clientEventId: Crypto.randomUUID(),
         type: mode,
         assignmentId: assignment.id,
-        position: { lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracyM, mocked: fix.mocked, capturedAt: fix.capturedAt.toISOString() },
+        position: { lat: at.lat, lng: at.lng, accuracyM: at.accuracyM, mocked: at.mocked, capturedAt: at.capturedAt.toISOString() },
         method: ev.qrPayload ? 'qr' : 'self',
         selfieUri: ev.selfieUri,
         qrPayload: ev.qrPayload,

@@ -199,6 +199,7 @@ export function ManagerHomeScreen() {
               <Pressable
                 key={x.id}
                 accessibilityRole="radio"
+                accessibilityLabel={x.name}
                 accessibilityState={{ selected: active }}
                 onPress={() => {
                   setSiteId(x.id);

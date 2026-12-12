@@ -47,3 +47,21 @@ tags: [e2e]
 - extendedWaitUntil:
     visible: Home
     timeout: 15000
+# The shift has its record now: Home offers "Check out", never "Check in" again.
+- extendedWaitUntil:
+    visible: "Check out, .*"
+    timeout: 15000
+- assertNotVisible: "Check in, .*"
+# And the history holds one record for today's shift: the check-in, with no "No check-in" (absent) row beside it.
+- runScript: scripts/today.js
+- tapOn: Attendance
+- extendedWaitUntil:
+    visible: My attendance
+- tapOn: List
+- extendedWaitUntil:
+    visible: ${output.checkedInRow}
+    timeout: 15000
+- assertNotVisible: ${output.absentRow}
+- takeScreenshot: 08-attendance-after-check-in
+- tapOn: Calendar
+- tapOn: Home

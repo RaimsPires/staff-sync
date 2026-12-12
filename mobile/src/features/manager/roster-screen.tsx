@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { formatTime } from '@/core/format';
+import { formatClock, formatTime } from '@/core/format';
 import { useOnline } from '@/core/network/use-online';
 import { useTheme } from '@/core/theme/theme-provider';
 import { cameraColors, radius, spacing, type ThemeColors } from '@/core/theme/tokens';
@@ -85,10 +85,10 @@ function RosterRow({ entry, open, onToggle, onNote, onRecord, siteId }: { entry:
           </Text>
           <View style={styles.times}>
             <Text variant="caption" style={styles.bold}>
-              {t('manager.inLabel', { time: entry.checkInAt ?? '--:--' })}
+              {t('manager.inLabel', { time: entry.checkInAt ? formatClock(entry.checkInAt) : '--:--' })}
             </Text>
             <Text variant="caption" style={styles.bold}>
-              {t('manager.outLabel', { time: entry.checkOutAt ?? '--:--' })}
+              {t('manager.outLabel', { time: entry.checkOutAt ? formatClock(entry.checkOutAt) : '--:--' })}
             </Text>
             <View style={styles.flex} />
             {!entry.hasSmartphone ? (
@@ -173,8 +173,8 @@ export function RosterScreen() {
     ? [
         [t('manager.recStatus'), group ? label(GROUP_OF(sel.status) ?? null) : sel.status],
         [t('manager.rosterScheduled', { time: '' }).trim(), `${sel.scheduled.start} – ${sel.scheduled.end}`],
-        [t('manager.recCheckIn'), sel.checkInAt ?? '--:--'],
-        [t('manager.recCheckOut'), sel.checkOutAt ?? '--:--'],
+        [t('manager.recCheckIn'), sel.checkInAt ? formatClock(sel.checkInAt) : '--:--'],
+        [t('manager.recCheckOut'), sel.checkOutAt ? formatClock(sel.checkOutAt) : '--:--'],
         [t('manager.recMethod'), sel.checkInMethod ? t(METHOD[sel.checkInMethod].key) : t('manager.noneLabel')],
         [t('manager.recPhone'), sel.hasSmartphone ? t('manager.smartphone') : t('manager.noSmartphone')],
         [t('manager.recNote'), sel.note || t('manager.noneLabel')],
@@ -202,7 +202,7 @@ export function RosterScreen() {
         <View style={styles.headerRight}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('manager.title')}
+            accessibilityLabel={t('manager.addProxyCheckIn')}
             onPress={() => router.push({ pathname: '/manager/proxy', params: { type: 'check_in', siteId } })}
             style={[styles.plus, { backgroundColor: colors.primary }]}>
             <Icon name="add" size={24} tone="onPrimary" />

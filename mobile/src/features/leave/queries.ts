@@ -7,4 +7,4 @@ export const useLeaveTypes = () => useQuery({ queryKey: qk.leaveTypes, queryFn: 
 export const useLeaveBalances = () =>
   useQuery({ queryKey: qk.leaveBalances, queryFn: () => repos.leave.getBalances(new Date().getFullYear()) });
 export const useLeaveRequests = () => useQuery({ queryKey: qk.leaveList, queryFn: () => repos.leave.list() });
-export const useLeaveRequest = (id: string) => useQuery({ queryKey: qk.leave(id), queryFn: () => repos.leave.get(id) });
+export const useLeaveRequest = (id?: string) => useQuery({ queryKey: qk.leave(id ?? ''), queryFn: () => repos.leave.get(id!), enabled: !!id });

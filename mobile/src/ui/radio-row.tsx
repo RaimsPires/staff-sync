@@ -12,6 +12,7 @@ export function RadioRow({ label, selected, onPress }: Props) {
   return (
     <Pressable
       accessibilityRole="radio"
+      accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={[

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { formatTime } from '@/core/format';
+import { formatClock, formatTime } from '@/core/format';
 import { captureFix, type Fix } from '@/core/location/use-site-proximity';
 import { useOnline } from '@/core/network/use-online';
 import { useSession } from '@/core/session/session-store';
@@ -312,7 +312,7 @@ export function ProxyScreen() {
                   {p.name}
                 </Text>
                 <Text variant="small" tone="muted" style={styles.regular}>
-                  {out ? t('manager.inSince', { time: p.checkInAt ?? '' }) : p.scheduled.start ? t('manager.scheduledAt', { time: p.scheduled.start }) : t('manager.notScheduledHere')}
+                  {out ? t('manager.inSince', { time: p.checkInAt ? formatClock(p.checkInAt) : '' }) : p.scheduled.start ? t('manager.scheduledAt', { time: p.scheduled.start }) : t('manager.notScheduledHere')}
                 </Text>
               </View>
               <Icon name="chevron-forward" size={20} tone="primary" />

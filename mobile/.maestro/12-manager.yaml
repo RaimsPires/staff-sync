@@ -33,10 +33,17 @@ tags: [screens, e2e]
     visible: Select employee
 - takeScreenshot: 18-manager-proxy
 - tapOn: Back
-# The roster comes last: its "+" button is labelled "Manager" (roster-screen.tsx), the same as the Manager tab,
-# so `tapOn: Manager` from the roster opens the proxy check-in instead of the tab.
 - tapOn: Site roster
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: 18-manager-roster
+# Check-in times are formatted HH:mm, never the raw ISO timestamp ("2026-12-12T09:30:00Z").
+- assertNotVisible: ".*[0-9]T[0-9]{2}:.*"
+- runFlow:
+    when:
+      visible: ".*In [0-9].*"      # somebody has checked in (always so in the full run, after 03-check-in)
+    commands:
+      - assertVisible: ".*In [0-9]{2}:[0-9]{2}([^0-9].*)?"
+# The "+" button has its own name, so "Manager" means only the tab.
+- assertVisible: "Check in an employee"
 - runFlow: subflows/sign-out.yaml

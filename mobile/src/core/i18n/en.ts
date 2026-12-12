@@ -954,6 +954,7 @@ export const en = {
     anotherIn: 'Check in another',
     anotherOut: 'Check out another',
     backRoster: 'Back to roster',
+    addProxyCheckIn: 'Check in an employee',
     scanBadgeTitle: 'Scan employee badge',
     scanBadgeHelp: 'Point the camera at the QR code on the badge.',
     needsOnline: 'Proxy check-ins need a connection. Try again when you are back online.',

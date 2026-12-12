@@ -113,6 +113,7 @@ function LanguageStep({ onContinue }: { onContinue: () => void }) {
             <Pressable
               key={o.code}
               accessibilityRole="radio"
+              accessibilityLabel={`${o.name}. ${o.hint}`}
               accessibilityState={{ selected: on }}
               onPress={() => setLanguage(o.code)}
               style={[styles.langCard, { backgroundColor: colors.card, borderColor: on ? colors.primary : colors.line, borderWidth: on ? 3 : 1 }]}>

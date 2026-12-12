@@ -31,7 +31,7 @@ export function NewLeaveScreen() {
   const qc = useQueryClient();
   const lang = i18n.language;
   const { editId } = useLocalSearchParams<{ editId?: string }>();
-  const { data: existing } = useLeaveRequest(editId ?? '');
+  const { data: existing } = useLeaveRequest(editId);
   const { data: types = [] } = useLeaveTypes();
   const { data: balances = [] } = useLeaveBalances();
 
@@ -226,6 +226,7 @@ export function NewLeaveScreen() {
                 <Pressable
                   key={x.id}
                   accessibilityRole="radio"
+                  accessibilityLabel={`${typeName(x.id)}. ${t('leave.remaining', { count: remainingOf(x.id) })}`}
                   accessibilityState={{ selected: active }}
                   onPress={() => setTypeId(x.id)}
                   style={[styles.type, { backgroundColor: active ? colors.infoBg : colors.card, borderColor: active ? colors.primary : colors.line, borderWidth: active ? 2 : 1 }]}>

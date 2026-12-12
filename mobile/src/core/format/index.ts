@@ -8,6 +8,9 @@ export const localeFor = (lang: string) => (lang === 'fr' ? LOCALES.fr : LOCALES
 
 export const formatTime = (value: Date | string) => dfFormat(typeof value === 'string' ? new Date(value) : value, 'HH:mm');
 
+/** A time that may arrive as a full ISO timestamp (live API) or already as "HH:mm" (mock data): always shown as HH:mm. */
+export const formatClock = (value: string) => (value.includes('T') ? formatTime(value) : value);
+
 export function formatDate(value: Date | string, pattern: string, lang: string) {
   return dfFormat(typeof value === 'string' ? new Date(value) : value, pattern, { locale: localeFor(lang) });
 }

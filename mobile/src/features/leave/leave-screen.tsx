@@ -73,13 +73,14 @@ function BalanceCard({ balance, name }: { balance: LeaveBalance; name: string })
   const { colors } = useTheme();
   const tint = leaveTint(balance.typeId);
   const fg = colors[tint.fg];
-  const total = Math.max(1, balance.remaining + balance.used + balance.pending);
+  const entitled = balance.remaining + balance.used + balance.pending; // 0 for a type without an allowance (e.g. unpaid)
+  const total = Math.max(1, entitled);
   return (
     <View style={[styles.balance, { backgroundColor: colors[tint.bg] }]}>
       <Text style={[styles.balanceName, { color: fg }]}>{name}</Text>
       <Text style={[styles.balanceLeft, { color: fg }]}>{balance.remaining}</Text>
       <Text variant="small" style={[styles.balanceSub, { color: fg }]}>
-        {t('leave.balanceOf', { total })}
+        {entitled > 0 ? t('leave.balanceOf', { total }) : ' '}
       </Text>
       <View style={[styles.track, { backgroundColor: `${fg}33` }]}>
         <View style={{ width: `${(balance.used / total) * 100}%`, backgroundColor: fg }} />
