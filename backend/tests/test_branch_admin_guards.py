@@ -1,8 +1,8 @@
 """Granting branch admins on branch creation honours the same guards as site managers; deleted holidays stop counting."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
-from tests.helpers import TZ, make_employee, seed_org, signup_owner
+from tests.helpers import make_employee, seed_org, signup_owner
 from tests.test_site_members import dashboard_user, system_role_user
 
 
