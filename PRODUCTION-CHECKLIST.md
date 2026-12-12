@@ -1,23 +1,28 @@
 # Production checklist
 
 Ordered as the fastest path to a production launch: work top to bottom.
-Ticked items are finished and committed on `integration/all-branches` (commit in brackets); they are collected in **Done** at the bottom.
+Ticked items are finished and committed (commit in brackets; the 2026-12-12 ones are on `fix/e2e-bugs-launch-prep`, not yet merged); they are collected in **Done** at the bottom.
 This list mirrors every open item of `INTEGRATION-STATUS.md`; an item closed in one is ticked in both.
 Details and evidence: `docs/production-readiness/` (audit) and `INTEGRATION-STATUS.md` (change log).
 
 **Speed rule:** for a screen or button that shows fake data or does nothing, *hide it in production* now and build it after launch. "Wire or hide" below means: wire it if the API already supports it, otherwise hide it.
 
-Last updated: 2026-12-11 (local infra and e2e runs added; bugs they found are listed under Step 3; 1c and 1d closed on `feat/close-1c-1d` except the production check of old site-manager links, browser check pending)
+Last updated: 2026-12-12 (branch `fix/e2e-bugs-launch-prep`: e2e bug fixes, exceljs, billing and SSO hidden. The full e2e run on the final branch is still pending, and nothing is ticked on its strength; `make screens` has not been run)
 
 ## Step 0: needs you (start these now, they run in parallel with my work)
 
 - [ ] Fix GitHub billing so CI runs, then `gh run rerun 48424271738`
 - [ ] Rotate `JWT_SECRET` and `SERVER_PEPPER` (old values are in git history, commit 9784b93), then add the gitleaks fingerprint to `.gitleaksignore`
-- [ ] Decide mobile managed (prebuild) vs bare, then run `eas init` (needed for builds **and** push notifications)
+- [x] Decide mobile managed (prebuild) vs bare: **managed** (owner decision; `mobile/ios` and `mobile/android` are generated and git-ignored)
+- [ ] Run `eas init` (needed for builds **and** push notifications; steps in `docs/deploy-runbook.md`)
 - [ ] Give the Sentry DSNs (backend, admin, mobile)
-- [ ] Decide on `xlsx` in the admin: SheetJS tarball, switch to exceljs, or accept the risk
-- [ ] Decide on billing at launch: give Stripe keys and prices, or launch without paid plans (then the billing screens get hidden)
-- [ ] Decide on single sign-on at launch: configure Google/Microsoft, or hide the SSO buttons
+- [x] Replace `xlsx` in the admin: **exceljs** (40d38bc; the download is checked in a real browser by `admin/e2e/flows/export.spec.ts`, d5b86ca)
+- [x] Decide on billing at launch: **hidden**, no paid plans. Off unless the admin is built with `NEXT_PUBLIC_BILLING_ENABLED=true` (50dd183, d5b86ca)
+  - When billing is turned back on: `backend/src/staffsync/modules/billing/service.py` (~156-157) overwrites `seat_limit` with the Stripe quantity on the first subscription event. Decide this on purpose.
+- [x] Seat limit at launch: new companies get 10000 and the admin shows a clear message on `PLAN_LIMIT` (a19c14a). Existing companies keep their old limit (usually 10): raise it by hand if one needs more
+- [ ] Trial: nothing enforces the 30-day trial. `trial_ends_at` is set at sign-up and only reported; a company becomes read-only only through Stripe events. No action needed to launch; decide before selling plans
+- [ ] While billing is hidden, decide what to do with the help page "Plans, billing and trial" and the legal copy that mentions Stripe (both still shown)
+- [x] Decide on single sign-on at launch: **hidden**. Buttons are off unless the admin is built with `NEXT_PUBLIC_SSO_ENABLED=true` (50dd183)
 - [x] Give the real Terms, Privacy and Status URLs: built (draft) at `/terms`, `/privacy` and `/status` (en and fr, placeholders), linked from sign-in, invite and sign-up; mobile settings and login link to `/terms` and `/privacy` (13b7017, d31201e, 3213e68) (browser check pending)
 - [ ] Have a lawyer review /terms and /privacy and fill [Company legal name], [Registered address], [privacy contact email] and the sub-processors. Also review: the "agree to the Privacy Policy" wording (under GDPR you acknowledge a privacy notice, you don't agree to it); the firm commitments in the text (advance notice of sub-processor changes, advance notice of maintenance, a one-month reply); the governing law and courts placeholders; the Cameroon law citation
 - [ ] Set PUBLIC_API_URL in prod (local-storage file links use it)
@@ -32,7 +37,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 
 - [x] Remove or hide admin demo data in production builds: demo company deleted, stores start empty, company data cleared on switch and sign-out (c560510, 7184f30, 3e154f7, 04fb8ed) (browser check pending)
 - [x] Static demo data (alerts, live feed, reports, users, audit) may still show next to real data: seeds deleted; invented leave and record trails removed, record drawer loads real detail (7184f30, 577c8cf, ac4a477, 6b0cc93) (browser check pending)
-- [x] Still demo-only screens, wire or hide each: no screen reads demo data any more; failed loads show a lasting banner with Retry, edit forms stay locked until their data loads, managers see only what `/me` grants (c24019e, d897ef4, 8fc4f1e, 76c68c9, fdcdc53, 55c9615, e727ba6, 7184f30). SSO buttons on sign-in still wait on the Step 0 decision (browser check pending)
+- [x] Still demo-only screens, wire or hide each: no screen reads demo data any more; failed loads show a lasting banner with Retry, edit forms stay locked until their data loads, managers see only what `/me` grants (c24019e, d897ef4, 8fc4f1e, 76c68c9, fdcdc53, 55c9615, e727ba6, 7184f30). SSO buttons on sign-in are hidden at launch (50dd183) (browser check pending)
 - [x] Saved views and the "Paris late" default view are demo data; filters still offer demo branch codes: saved views removed, no demo branch codes left (daa68d1, 7184f30) (browser check pending)
 - [x] Employee profile's leave tab and the employee workspace are still demo data: demo leave and employee seeds deleted (7184f30) (browser check pending)
 - [x] Dashboard other-day figures are made up (`dayFactor`): already gone before this branch (27f438a)
@@ -109,30 +114,41 @@ Customers must never see demo data, and nothing they type may be silently lost.
 - [ ] Test WebSocket reconnect/backoff and the paused state in a browser
 - [ ] Verify whether deactivated sites appear in `GET /sites`
 
-### Bugs found by the e2e runs (not fixed; see `admin/e2e/README.md` and `mobile/.maestro/README.md`)
+### Bugs found by the e2e runs (see `admin/e2e/README.md` and `mobile/.maestro/README.md`)
 
-Admin (Playwright, each is a `test.fixme`):
-- [ ] Choosing a workspace (`POST /auth/select-company`) revokes the refresh family but sets no cookie, so the next full page load signs the user out
-- [ ] The status page always says "Having problems": it probes `<origin>/health/ready`, the API serves `/api/v1/health/ready`
-- [ ] The settings time zone list has no Africa zones; the Douala company shows "Europe/Paris"
-- [ ] Attendance employee IDs are made up (`employeeCode`, `EMP-0156`) instead of the employee number
-- [ ] Password length: admin forms accept 8 characters, the API requires 10 (invite and reset)
-- [ ] The dashboard Punctuality card shows "NaN%" when nobody has checked in
-- [ ] The invitation screen shows the site-manager perks list and subtitle whatever role was invited
+The full e2e run on the final branch is still pending: open items below that depend on it stay unticked until it passes.
+
+Admin (Playwright):
+- [x] Choosing a workspace (`POST /auth/select-company`) revoked the refresh family but set no cookie, so the next full page load signed the user out (a75c0d9; backend test and Playwright)
+- [x] The status page always said "Having problems": it probed `<origin>/health/ready`, the API serves `/api/v1/health/ready` (a75c0d9; Playwright)
+- [x] The settings time zone list had no Africa zones; the Douala company showed "Europe/Paris" (ed6481f; Playwright)
+- [x] Attendance employee IDs were made up (`employeeCode`, `EMP-0156`) instead of the employee number (ed6481f; unit test and Playwright. The line is empty if attendance loads before the employee list)
+- [x] Password length: admin forms accepted 8 characters, the API requires 10 (a75c0d9; unit test and Playwright for invite; the reset page has no e2e)
+- [x] The dashboard Punctuality card showed "NaN%" when nobody had checked in (ed6481f; unit test and Playwright)
+- [x] The invitation screen showed the site-manager perks and subtitle whatever role was invited (ed6481f; backend test and Playwright)
 Mobile (Maestro):
 - [x] Sign-in: the keyboard hides the password field behind the Continue button (022d2a3; confirmed by 01-sign-in on the simulator)
 - [ ] Duplicate attendance records for one shift (an `absent` record plus the check-in's `late` one); Home keeps showing "Check in" (fixed in 06fe9ae and its review follow-up, covered by backend tests; tick once the Maestro history assertion has run to green)
 - [x] The manager Site roster shows a raw ISO timestamp ("In 2026-12-11T16:43:45.249916Z") (3bf2b50; jest test of the roster screen; Maestro assertion not yet run)
 - [x] The new-leave screen sends GET `/me/leave/requests/` (no `enabled`), which redirects, loses the auth header and loops on token refresh (3bf2b50)
-- [ ] The country picker shows ISO codes and its search does not filter
+- [x] The country picker showed ISO codes and its search did not filter (95fec7f, 022d2a3; jest test)
 - [x] Missing accessible names: radio cards, and the roster "+" button is labelled "Manager" (3bf2b50; jest tests for the radio cards and the "+" button)
-- [ ] The "Save Password?" sheet after sign-in can take the last OTP digit (add `textContentType`/`autoComplete` hints)
-- [x] Leave balance: a request dated next year is booked on next year's balance, but the screens only asked for the current year, so it showed "0 pending" and the wrong remaining days (9df446c: a "next year" line on the mobile and admin balance views, jest and unit tests; not yet seen on a device or in a browser; "of 1 days left" for unpaid leave was fixed in 3bf2b50)
+- [ ] The "Save Password?" sheet after sign-in can take the last OTP digit. Finding: the `textContentType`/`autoComplete` hints were already there; this is iOS behaviour with no cheap fix (no code change)
+- [x] Leave balance: a request dated next year is booked on next year's balance, but the screens only asked for the current year, so it showed "0 pending" and the wrong remaining days (9df446c: a "next year" line on the mobile and admin balance views, jest and unit tests; not yet seen on a device or in a browser; "of 1 days left" for unpaid leave was hidden in 3bf2b50, no automated test)
 - [x] TIME_TAMPERED on check-in: the likely cause is that the GPS fix time taken when the screen opened was sent at submit, so waiting over 5 minutes would flag it (3bf2b50 takes a new fix after 60 s; the original simulator flag was not reproduced, and this has not been seen on a real phone)
-- [ ] `login-screen.tsx` maps every unknown error to "Enter a valid phone number or email"
+- [x] `login-screen.tsx` mapped every unknown error to "Enter a valid phone number or email"; network and server errors now say so (95fec7f; jest test)
+- [x] A stale sign-in error stayed after switching Phone/Email or choosing a country (6e95aa6; jest test)
+- [x] New leave: unpaid leave could not be submitted, a refused preview (e.g. a request crossing the year) gave no reason, and editing a pending request counted its own days against it (3080d44; jest tests, not yet seen on a device)
 Backend:
-- [ ] `branch_admin` grants bypass the `_cannot_exceed` / HAS_OTHER_ROLE guards (pre-existing)
-- [ ] Holiday readers do not skip soft-deleted holidays
+- [x] `branch_admin` grants bypassed the `_cannot_exceed` / HAS_OTHER_ROLE guards (fad8b32; backend tests)
+- [x] Holiday readers and soft-deleted holidays: not reproducible, the global filter in `core/db.py` already hides deleted rows. An explicit filter was added anyway (fad8b32; backend test)
+
+### Found while fixing (not fixed)
+
+- [ ] Mobile New leave: preview warnings never show against the real API (`data/repositories/http/leave.ts` passes upper-case `{code, detail}` objects, the screen compares strings such as `'exceeds_balance'`)
+- [ ] Editing a `changes_requested` leave request can still be blocked by its own days
+- [ ] The unpaid leave type card says "0 days left"
+- [ ] A failed leave submit or update shows no message on the review step
 
 ## Step 4: app stores (needed to publish the mobile app)
 
@@ -269,7 +285,7 @@ Backend:
 - [x] Backend tests green and reproducible: `make backend-test-isolated` (cfb35aa)
 - [x] CI pipeline for backend, admin, mobile, secrets scan and audits (2cacbb2); Makefile mirrors it (c8d50dc)
 - [x] Production config guard: app refuses to start with default secrets or unsafe settings (d4830a4)
-- [x] Dependency vulnerabilities: Next upgraded (f4ced8d), admin (0472883), mobile (47a00a5), backend 0 known (cfb35aa); only `xlsx` left (needs you)
+- [x] Dependency vulnerabilities: Next upgraded (f4ced8d), admin (0472883), mobile (47a00a5), backend 0 known (cfb35aa); the last one, `xlsx`, was replaced by exceljs (40d38bc)
 - [x] Secrets removed from `.env.example` (c8d50dc)
 - [x] Docker image hardened: multi-stage, non-root, healthcheck, workers (d5c1a04)
 - [x] Deleted employees' photo and avatar files removed by the retention job (dc9a526)

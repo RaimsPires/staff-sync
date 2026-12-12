@@ -18,6 +18,61 @@ admin = a Next.js app; mobile = EAS builds. Example layout: `deploy/compose.prod
 | SMTP | any provider | codes, invitations, resets |
 | Sentry | sentry.io or GlitchTip | one project (DSN) per app |
 
+## One VPS with Docker, plus R2
+
+The backend runs from `deploy/compose.prod.example.yml` on the VPS; files go to R2 (see below), never to the VPS disk.
+
+1. Install Docker Engine with the Compose plugin. Open only 22, 80 and 443 in the firewall.
+2. Postgres 16 with PostGIS, and Redis 7. The compose file has **no** database or Redis service: use managed ones, or
+   add your own containers (no published ports, a persistent volume) and then backups are entirely yours.
+3. **Before the first migration**, create the restricted app role, connected as the owner, with a password of your own
+   (not the one in `backend/docker/01-app-role.sql`, which is for development): `CREATE ROLE staffsync_app LOGIN PASSWORD '...' NOSUPERUSER NOBYPASSRLS;`
+   then `GRANT CONNECT ON DATABASE <db> TO staffsync_app;`. The migrations grant table rights only if the role exists.
+4. Clone the repository on the VPS, put `backend.env` next to the compose file (`deploy/`), `chmod 600` it. Start from
+   `backend/.env.example` with `APP_ENV=prod`, then set the secrets (next section). Never commit it (`.gitignore` does not
+   cover `deploy/backend.env`).
+5. From `deploy/`: `build`, `run --rm migrate`, `up -d --wait api worker` (commands at the top of the compose file).
+   Set `STAFFSYNC_VERSION` to the git SHA so a rollback has a tag to go back to.
+6. Put a reverse proxy on the host in front of `127.0.0.1:8000` for HTTPS. With Caddy:
+   `api.example.com { reverse_proxy 127.0.0.1:8000 }`. It must forward WebSockets (Caddy does by default). The
+   compose default `FORWARDED_ALLOW_IPS=172.16.0.0/12` covers a proxy on the host reaching the published port;
+   narrow it to your compose network's gateway once known.
+7. Admin on the same VPS or elsewhere (same site as the API): in `admin/`, set the `NEXT_PUBLIC_*` variables, then
+   `yarn install --frozen-lockfile && yarn build && yarn start`, under a process manager, behind the same proxy.
+   Leave `NEXT_PUBLIC_BILLING_ENABLED` and `NEXT_PUBLIC_SSO_ENABLED` unset at launch (billing and SSO hidden).
+
+## Secrets (generate at deploy time)
+
+Run on the VPS and paste each result into `backend.env`. Put them **only** in the production environment (staging gets
+its own set), never in git, `.env.example`, a chat or a ticket. Keep a copy in a password manager.
+
+```bash
+openssl rand -base64 48                      # JWT_SECRET
+openssl rand -base64 48                      # SERVER_PEPPER (run again: a different value)
+openssl rand -base64 32 | tr '+/' '-_'       # FIELD_ENCRYPTION_KEY (Fernet key)
+openssl genpkey -algorithm ed25519 | awk '{printf "%s\\n", $0}'   # JWT_PRIVATE_KEY_PEM, as one line
+```
+
+Wrap the PEM line in double quotes (`JWT_PRIVATE_KEY_PEM="..."`): Compose turns `\n` back into line breaks. The last
+command needs OpenSSL (not the macOS LibreSSL). Changing `SERVER_PEPPER` later breaks what was hashed with it (such as
+device bindings), and losing `FIELD_ENCRYPTION_KEY` makes stored two-factor secrets unreadable.
+
+## Mobile: first managed build (`eas init`)
+
+The app is a managed (prebuild) project: `mobile/ios` and `mobile/android` are generated and git-ignored.
+
+1. `npm install -g eas-cli`, then `eas login` with the Expo account that will own the app.
+2. `cd mobile && eas init`. It creates the project and writes its id into `app.json`; commit that change (push tokens
+   need it).
+3. Create the variables for the `preview` and `production` environments (`eas env:create`): `EXPO_PUBLIC_API_URL`
+   (ending in `/api/v1`), `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_USE_MOCK=0`, `EXPO_PUBLIC_SENTRY_DSN`. Add
+   `"environment": "preview"` / `"production"` to the matching profile in `mobile/eas.json` so each build reads them.
+4. Signing and push: `eas credentials` (Apple distribution certificate, provisioning profile and APNs key; Android
+   keystore and FCM V1 service account). Android push also needs `google-services.json` referenced by
+   `android.googleServicesFile` in `app.json`, which is not set yet.
+5. `eas build --profile preview --platform all`, check it on real devices, then
+   `eas build --profile production --platform all` and `eas submit --profile production`.
+
 ## Order of a release
 
 1. **Back up** the database (see Backups). Keep the dump until the release is confirmed good.

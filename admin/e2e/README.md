@@ -27,4 +27,4 @@ API. Otherwise it is skipped with a message.
 **While writing tests:** start the three scripts in `e2e/stack/` yourself, then `E2E_REUSE=1 npx playwright test <file>`
 (the database is not reset then). Report: `npx playwright show-report`; traces of failures are in `test-results/`.
 
-`test.fixme` marks app bugs the tests found; each has a one-line reason above it.
+Mark an app bug a test finds with `test.fixme` and a one-line reason above it (none at the moment).
