@@ -76,9 +76,7 @@ test("a failed save undoes only that change and keeps the other edits", async ({
   await expect(page.getByRole("main").getByText("10 min").first()).toBeVisible();
 });
 
-// App bug: the time zone list (data/settings.ts) has only European and overseas-French zones, so a company in
-// Africa/Douala (the seeded one) sees "Europe/Paris" pre-selected in the Company profile dialog.
-test.fixme("the company profile dialog shows the company's own time zone", async ({ page }) => {
+test("the company profile dialog shows the company's own time zone", async ({ page }) => {
   await openAs(page, "/settings", "Company profile");
   await editCard(page, "Company profile").click();
   await expect(dialog(page).getByRole("combobox", { name: "Default timezone" })).toHaveValue("Africa/Douala");

@@ -90,9 +90,7 @@ test("the date presets span the right days (browser clock pinned)", async ({ pag
   await expect(page.getByText(/records · last 7 days/i)).toBeVisible();
 });
 
-// App bug: features/attendance/model.ts `employeeCode` makes up a number (`EMP-` + 100 + row id × 7) instead of the
-// employee's own number (E-003 in the seed), so the table, the search and the export show IDs that exist nowhere else.
-test.fixme("attendance rows show the employee's own number", async ({ page }) => {
+test("attendance rows show the employee's own number", async ({ page }) => {
   await openAs(page, `/attendance?date=${DAY}`, "Attendance records");
   await expect(page.getByRole("row").filter({ hasText: EMPLOYEE })).toContainText("E-003");
 });

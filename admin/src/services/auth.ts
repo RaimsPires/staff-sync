@@ -174,6 +174,8 @@ export interface InvitePreview {
   company: string | null;
   invited_by: string | null;
   role: string | null;
+  /** The system role's key (viewer, site_manager...); null for a custom role. */
+  role_key?: string | null;
   email: string | null;
   expired: boolean;
 }

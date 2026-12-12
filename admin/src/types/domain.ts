@@ -52,6 +52,8 @@ export interface AttendanceRecord {
   id: number;
   /** Employee id (the record id for today's records). */
   emp: number;
+  /** The employee's own number ("E-003"), once the employee list has loaded. */
+  empNo?: string;
   name: string;
   job: JobKey;
   site: string;

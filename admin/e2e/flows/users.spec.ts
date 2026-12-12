@@ -72,6 +72,20 @@ test("an employee given dashboard access can be revoked and restored", async ({ 
   await expect(page.getByRole("button", { name: "Revoke access", exact: true })).toBeVisible();
 });
 
+test("the invitation lists the invited role's own perks, not the site manager's", async ({ page }) => {
+  const email = `e2e-invite-perks-${Date.now()}@example.com`;
+  await openAs(page, "/users", "Users & Roles");
+  await invite(page, email, "Read-only viewer");
+  const link = (await waitForMail(email)).text.match(/https?:\/\/\S+\/invite\/[\w-]+/)![0];
+  await deleteMailTo(email);
+  await page.context().clearCookies();
+  await page.goto(new URL(link).pathname);
+  await expect(page.getByText("View attendance records")).toBeVisible();
+  await expect(page.getByText("View and export reports")).toBeVisible();
+  await expect(page.getByText("View attendance for your sites")).toHaveCount(0);
+  await expect(page.getByText("Check in employees without a smartphone")).toHaveCount(0);
+});
+
 test("the invitation form asks for the API's 10-character minimum", async ({ page }) => {
   const email = `e2e-invite-pw-${Date.now()}@example.com`;
   await openAs(page, "/users", "Users & Roles");

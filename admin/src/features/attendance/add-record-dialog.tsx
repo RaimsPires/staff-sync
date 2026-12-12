@@ -168,7 +168,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
               <div className="min-w-0 flex-1">
                 <div className="font-medium">{base.name}</div>
                 <div className="text-[12px] text-text-3">
-                  {employeeCode(base)} · {tJobs(base.job)} · {base.sched}
+                  {[employeeCode(base), tJobs(base.job), base.sched].filter(Boolean).join(" · ")}
                 </div>
               </div>
               <button onClick={() => { setEmpId(null); setSearchOpen(true); }} className="border-0 bg-transparent text-[12.5px] font-medium text-accent">
@@ -200,7 +200,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
                         <span className="flex-1">
                           <span className="block text-[13.5px] font-medium text-text">{r.name}</span>
                           <span className="block text-[12px] text-text-3">
-                            {employeeCode(r)} · {org.siteById(r.site).name}
+                            {[employeeCode(r), org.siteById(r.site).name].filter(Boolean).join(" · ")}
                           </span>
                         </span>
                       </button>

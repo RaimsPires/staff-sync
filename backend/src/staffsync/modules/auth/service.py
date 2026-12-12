@@ -458,6 +458,7 @@ async def invitation_preview(session: AsyncSession, token: str) -> dict:
         "company": company.name if company else None,
         "invited_by": inviter.full_name if inviter else None,
         "role": role.name if role else None,
+        "role_key": role.key if role else None,
         "email": user.email if user else None,
         "expired": inv.expires_at < datetime.now(UTC),
     }

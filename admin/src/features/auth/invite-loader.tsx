@@ -20,7 +20,7 @@ export function InviteLoader({ token }: { token: string }) {
   return (
     <InviteScreen
       state={preview.expired ? "expired" : "valid"}
-      invite={{ token, company: preview.company ?? "", invitedBy: preview.invited_by ?? "", role: preview.role ?? "", email: preview.email ?? "" }}
+      invite={{ token, company: preview.company ?? "", invitedBy: preview.invited_by ?? "", role: preview.role ?? "", roleKey: preview.role_key ?? undefined, email: preview.email ?? "" }}
     />
   );
 }

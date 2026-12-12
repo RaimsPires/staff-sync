@@ -101,7 +101,7 @@ export function RecordsTable({ rows, hidden, columns, sort, onSort, selected, on
                             <Avatar name={r.name} size={32} />
                             <div className="min-w-0">
                               <div className="whitespace-nowrap font-medium">{r.name}</div>
-                              <div className="font-mono text-[11.5px] text-text-3">{employeeCode(r)}</div>
+                              {employeeCode(r) && <div className="font-mono text-[11.5px] text-text-3">{employeeCode(r)}</div>}
                             </div>
                           </div>
                         </td>

@@ -98,6 +98,8 @@ export interface PunctualityRow {
   siteCount: number;
   present: number;
   late: number;
+  /** Nobody has checked in: there is no share to show. */
+  noData: boolean;
   onTimePct: number;
   latePct: number;
 }
@@ -114,8 +116,10 @@ export function punctuality(rows: SiteDay[], by: "branch" | "site", org: Org): P
           branchName: org.branches.find((b) => b.id === r.branchId)?.name,
         }));
   return groups
-    .map((g) => ({ ...g, onTimePct: ((g.present - g.late) / g.present) * 100, latePct: (g.late / g.present) * 100 }))
-    .sort((a, b) => b.onTimePct - a.onTimePct);
+    .map((g) => g.present > 0
+      ? { ...g, noData: false, onTimePct: ((g.present - g.late) / g.present) * 100, latePct: (g.late / g.present) * 100 }
+      : { ...g, noData: true, onTimePct: 0, latePct: 0 })
+    .sort((a, b) => Number(a.noData) - Number(b.noData) || b.onTimePct - a.onTimePct);
 }
 
 export const punctualityTone = (onTimePct: number): Tone => (onTimePct >= 92 ? "ok" : onTimePct >= 88 ? "warn" : "bad");

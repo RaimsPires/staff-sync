@@ -1,1 +1,1 @@
-export const TIMEZONES_EU = ["Europe/Paris", "Europe/London", "Europe/Brussels", "Europe/Madrid", "Indian/Reunion", "America/Martinique"];
+export { ALL_TIMEZONES as TIMEZONES_EU } from "@/data/timezones";

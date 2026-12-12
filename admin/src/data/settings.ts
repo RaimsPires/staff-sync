@@ -1,3 +1,4 @@
+import { ALL_TIMEZONES } from "@/data/timezones";
 import type { NotifEvent, NotifRule, SettingsValues } from "@/types/settings";
 
 export const NOTIF_EVENTS: NotifEvent[] = ["fraud", "noshow", "miss", "lvnew", "lvdec", "unc"];
@@ -23,7 +24,4 @@ export const TYPE_COLORS = ["#2F7DF0", "#7C5CE6", "#E07A2E", "#2F9E6B", "#D4A017
 
 export const WEBHOOK_EVENTS = ["checkinFlagged", "checkinCreated", "leaveRequested", "leaveApproved", "employeeDeactivated"] as const;
 
-export const TIMEZONES = [
-  { value: "Europe/Paris", label: "Europe/Paris (UTC+1/+2)" }, { value: "Europe/London", label: "Europe/London (UTC+0/+1)" },
-  { value: "Europe/Brussels", label: "Europe/Brussels (UTC+1/+2)" }, { value: "Europe/Madrid", label: "Europe/Madrid (UTC+1/+2)" },
-];
+export const TIMEZONES = ALL_TIMEZONES.map((value) => ({ value, label: value }));

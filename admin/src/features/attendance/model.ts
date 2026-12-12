@@ -8,7 +8,8 @@ export type Method = "app" | "proxy" | "qr" | "admin" | "";
 /** Today's board rows numbered by employee like the history, so they sort and filter together. */
 export const withDate = (r: AttendanceRecord): AttendanceRecord => ({ ...r, emp: r.emp || r.id });
 
-export const employeeCode = (r: Pick<AttendanceRecord, "emp" | "id">): string => `EMP-${String(100 + (r.emp || r.id) * 7).padStart(4, "0")}`;
+/** The employee's own number, or "" when it is not known (callers leave the line out). */
+export const employeeCode = (r: Pick<AttendanceRecord, "empNo">): string => r.empNo ?? "";
 
 export const isFlagged = (r: AttendanceRecord): boolean => !!r.flag && !r.cleared;
 

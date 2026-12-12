@@ -225,7 +225,7 @@ function DrawerBody({ record, onClose }: { record: AttendanceRecord; onClose: ()
                 {tJobs(record.job)} · {site.name}
               </div>
               <div className="font-mono text-[11.5px] text-text-3">
-                {employeeCode(record)} · {org.branchOfSite(record.site).name}
+                {[employeeCode(record), org.branchOfSite(record.site).name].filter(Boolean).join(" · ")}
               </div>
             </div>
             <button onClick={() => router.push("/employees")} className={secondaryButton}>

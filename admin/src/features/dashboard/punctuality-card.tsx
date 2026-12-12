@@ -51,25 +51,25 @@ export function PunctualityCard({
 
       <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
         {rows.map((r) => {
-          const tone = punctualityTone(r.onTimePct);
+          const tone = r.noData ? "ok" : punctualityTone(r.onTimePct);
           const sub =
             by === "branch"
               ? `${t("sites", { count: r.siteCount })} · ${t("present", { count: r.present })}`
               : `${r.branchName ? `${r.branchName} · ` : ""}${t("present", { count: r.present })}`;
           return (
-            <li key={r.key} className="grid grid-cols-[minmax(96px,150px)_minmax(0,1fr)_52px] items-center gap-3">
+            <li key={r.key} className="grid grid-cols-[minmax(96px,150px)_minmax(0,1fr)_minmax(52px,auto)] items-center gap-3">
               <div className="min-w-0">
                 <div className="truncate text-[13px] font-medium">{r.name}</div>
                 <div className="text-[11.5px] text-text-3">{sub}</div>
               </div>
               <div
-                title={t("tooltip", { onTime: Math.round(r.onTimePct), late: r.late })}
+                title={r.noData ? t("noData") : t("tooltip", { onTime: Math.round(r.onTimePct), late: r.late })}
                 className="flex h-3 gap-0.5 overflow-hidden rounded-md bg-neutral-bg"
               >
                 <span className="bg-ok-dot" style={{ width: `${r.onTimePct}%` }} />
                 <span className="bg-warn-dot" style={{ width: `${r.latePct}%` }} />
               </div>
-              <div className={cn("text-right font-mono text-[13px] font-semibold", TONE_TEXT[tone])}>{Math.round(r.onTimePct)}%</div>
+              <div className={cn("text-right font-mono text-[13px] font-semibold", r.noData ? "text-text-3" : TONE_TEXT[tone])}>{r.noData ? t("noData") : `${Math.round(r.onTimePct)}%`}</div>
             </li>
           );
         })}

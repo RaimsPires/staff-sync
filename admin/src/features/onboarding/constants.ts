@@ -1,3 +1,4 @@
+import { ALL_TIMEZONES } from "@/data/timezones";
 import type { LatLng, OnboardingForm } from "./types";
 
 export const TOTAL_STEPS = 8;
@@ -33,7 +34,7 @@ export const COUNTRY_TIMEZONES: Record<string, string> = {
   canada: "America/Montreal",
   uk: "Europe/London",
 };
-export const TIMEZONES = Object.values(COUNTRY_TIMEZONES);
+export const TIMEZONES = [...new Set([...Object.values(COUNTRY_TIMEZONES), ...ALL_TIMEZONES])];
 
 export const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 

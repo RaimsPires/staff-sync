@@ -13,18 +13,31 @@ import { acceptInvitation } from "@/services/auth";
 export type InviteState = "valid" | "expired" | "used";
 
 /** The invitation behind a real link; absent when the link was already used. */
-export interface InviteData { token: string; company: string; invitedBy: string; role: string; email: string }
+export interface InviteData { token: string; company: string; invitedBy: string; role: string; roleKey?: string; email: string }
 
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
 
 const BAR_TONE = ["bg-bad-dot", "bg-bad-dot", "bg-warn-dot", "bg-ok-dot", "bg-ok-dot"] as const;
 const TEXT_TONE = ["", "text-bad", "text-bad", "text-warn", "text-ok"] as const;
-const PERMISSIONS = [
-  { key: "p1", allowed: true },
-  { key: "p2", allowed: true },
-  { key: "p3", allowed: true },
-  { key: "p4", allowed: false },
-] as const;
+type Perk = { key: string; allowed: boolean };
+/** What each system role can do, by the role's key; a custom role lists nothing. */
+const PERKS: Record<string, Perk[]> = {
+  owner: [
+    { key: "pViewAttendance", allowed: true }, { key: "pManageTeam", allowed: true },
+    { key: "p4", allowed: true }, { key: "pAdmin", allowed: true },
+  ],
+  branch_admin: [
+    { key: "pViewAttendance", allowed: true }, { key: "pManageTeam", allowed: true },
+    { key: "p4", allowed: true }, { key: "pAdmin", allowed: false },
+  ],
+  site_manager: [
+    { key: "p1", allowed: true }, { key: "p2", allowed: true }, { key: "p3", allowed: true }, { key: "p4", allowed: false },
+  ],
+  viewer: [
+    { key: "pViewAttendance", allowed: true }, { key: "pViewLeave", allowed: true }, { key: "pViewReports", allowed: true },
+    { key: "pManageTeam", allowed: false },
+  ],
+};
 
 const field = (bad: boolean) =>
   cn(
@@ -38,7 +51,7 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
   const toast = useToast();
   const [name, setName] = useState("");
   // Without an invitation (a link already used) there is nothing to show about it.
-  const who = invite ?? { token: "", company: "", invitedBy: "", role: "", email: "" };
+  const who: InviteData = invite ?? { token: "", company: "", invitedBy: "", role: "", email: "" };
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [tried, setTried] = useState(false);
@@ -135,7 +148,7 @@ export function InviteScreen({ state, invite }: { state: InviteState; invite?: I
             </span>
           </div>
           <ul className="m-0 mt-1 flex list-none flex-col gap-[7px] p-0">
-            {PERMISSIONS.map(({ key, allowed }) => (
+            {(PERKS[who.roleKey ?? ""] ?? []).map(({ key, allowed }) => (
               <li key={key} className={cn("flex gap-[9px] text-[13px]", allowed ? "text-text" : "text-text-3")}>
                 {allowed ? (
                   <Check size={15} strokeWidth={2.4} className="mt-0.5 flex-none text-ok-dot" />

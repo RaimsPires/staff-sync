@@ -111,7 +111,7 @@ function toRecord(row: ApiLiveRow, siteId: string, tz: string): AttendanceRecord
   const flag = row.flags[0];
   const late = inAt ? parseTime(inAt) - parseTime(row.scheduled_start) : 0;
   return {
-    id, emp: numberFor({ shiftId: null, recordId: null, employeeId: row.employee_id, siteId }, `emp:${row.employee_id}`), name: row.name, job: (title && JOB[title]) || "siteTechnician",
+    id, empNo: no, emp: numberFor({ shiftId: null, recordId: null, employeeId: row.employee_id, siteId }, `emp:${row.employee_id}`), name: row.name, job: (title && JOB[title]) || "siteTechnician",
     site: siteId, sched: `${row.scheduled_start}–${row.scheduled_end}`, kind: "recurring", in: inAt, out: outAt, date: todayIso(tz),
     worked: inAt ? (outAt ? formatDuration(inAt, outAt) : "0m") : "—", status: STATUS[row.status] ?? "scheduled", method: row.method ? (METHOD[row.method] ?? "app") : "",
     ...(flag ? { flag: flag.reason === "MOCK_LOCATION" ? ("mock" as const) : ("dist" as const), dist: `${Math.round(flag.distance_m ?? row.distance_m ?? 0)} m` } : {}),
@@ -237,7 +237,7 @@ function historyRecord(r: ApiRecord, tz: string): AttendanceRecord {
   const outAt = r.check_out_at ? clockIn(r.check_out_at, tz) : "";
   const flag = r.flags[0];
   return {
-    id, emp: numberFor({ shiftId: null, recordId: null, employeeId: r.employee_id, siteId: r.site.id }, `emp:${r.employee_id}`), name: r.employee_name ?? "—", job: (title && JOB[title]) || "siteTechnician",
+    id, empNo: no, emp: numberFor({ shiftId: null, recordId: null, employeeId: r.employee_id, siteId: r.site.id }, `emp:${r.employee_id}`), name: r.employee_name ?? "—", job: (title && JOB[title]) || "siteTechnician",
     site: r.site.id, sched: r.scheduled_start ? `${r.scheduled_start}–${r.scheduled_end}` : "—", kind: "recurring", in: inAt, out: outAt, date: r.date.slice(0, 10),
     worked: r.worked_minutes ? `${Math.floor(r.worked_minutes / 60)}h ${String(r.worked_minutes % 60).padStart(2, "0")}m` : "—",
     status: STATUS[r.status] ?? "ontime", method: METHOD[r.method] ?? "app", offline: r.offline_synced || undefined, proxyBy: r.proxy_by ?? undefined,
