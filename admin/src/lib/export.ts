@@ -27,13 +27,22 @@ export function exportCsv(filename: string, table: Table): void {
   downloadText(filename, `﻿${toCsv(table)}`);
 }
 
+/** Builds the .xlsx file bytes: one sheet, the first row is the header, columns sized to their content. */
+export async function buildXlsx(sheet: string, table: Table): Promise<Uint8Array> {
+  const mod = await import("exceljs");
+  const ExcelJS = mod.default ?? mod;
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet(sheet.slice(0, 31));
+  for (const row of table) ws.addRow(row);
+  (table[0] ?? []).forEach((_, c) => {
+    ws.getColumn(c + 1).width = Math.min(40, Math.max(...table.map((row) => String(row[c] ?? "").length)) + 2);
+  });
+  return new Uint8Array(await wb.xlsx.writeBuffer());
+}
+
 export async function exportXlsx(filename: string, sheet: string, table: Table): Promise<void> {
-  const XLSX = await import("xlsx");
-  const ws = XLSX.utils.aoa_to_sheet(table);
-  ws["!cols"] = table[0].map((_, c) => ({ wch: Math.min(40, Math.max(...table.map((row) => String(row[c] ?? "").length)) + 2) }));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, sheet.slice(0, 31));
-  XLSX.writeFile(wb, filename);
+  const bytes = await buildXlsx(sheet, table);
+  download(filename, new Blob([bytes as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
 }
 
 export async function exportPdf(filename: string, title: string, table: Table): Promise<void> {
