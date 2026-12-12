@@ -35,7 +35,8 @@ async function hrefs(page: Page, selector: string): Promise<string[]> {
 /** Close a dialog, drawer or popover: Escape, then a click on the backdrop for popovers that ignore Escape. */
 async function close(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
-  const backdrop = page.locator("div.fixed.inset-0").last();
+  // A dialog that Escape already closed is still on screen while it fades out: leave it alone.
+  const backdrop = page.locator('div.fixed.inset-0:not([data-state="closed"])').last();
   if (await backdrop.isVisible().catch(() => false)) await backdrop.click({ position: { x: 5, y: 5 } });
   await page.waitForTimeout(250);
 }
