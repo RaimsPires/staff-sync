@@ -149,6 +149,7 @@ Backend:
 - [ ] Editing a `changes_requested` leave request can still be blocked by its own days
 - [ ] The unpaid leave type card says "0 days left"
 - [ ] A failed leave submit or update shows no message on the review step
+- [ ] Manager proxy check-in while offline: if the GPS fix times out, no message is shown (`proxy-screen.tsx`, `submit` has no `catch` around `captureFix`)
 
 ## Step 4: app stores (needed to publish the mobile app)
 
