@@ -98,6 +98,7 @@ export function LoginScreen() {
         value={mode}
         onChange={(m) => {
           setMode(m);
+          setSubmitError(undefined);
           setInvalid(false);
         }}
       />
@@ -221,6 +222,7 @@ export function LoginScreen() {
         onSelect={(code) => {
           setCountryCode(code);
           setLocal((v) => formatAsYouType(v.replace(/\D/g, ''), code));
+          setSubmitError(undefined);
           setInvalid(false);
         }}
         onClose={() => setPickingCountry(false)}
