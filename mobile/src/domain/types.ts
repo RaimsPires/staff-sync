@@ -116,6 +116,8 @@ export type LeaveType = {
   requiresAttachment: boolean;
   /** Minimum days of notice the company asks for. */
   minNoticeDays: number;
+  /** Days granted per year; 0 means no balance limit (e.g. unpaid). */
+  yearlyAllowance: number;
 };
 
 export type LeaveBalance = {

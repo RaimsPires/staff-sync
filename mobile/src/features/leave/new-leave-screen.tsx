@@ -14,6 +14,7 @@ import { repos, type LeaveDraft } from '@/data';
 import { halfDayChoices, toIsoDate, type HalfDay, type IsoDate } from '@/domain';
 import { BackHeader, Banner, Button, Calendar, Icon, ResultView, Screen, Segmented, StatusChip, Text, type DayMark, type IconName } from '@/ui';
 
+import { errorKey } from '../auth/login-errors';
 import { useMonthSchedule } from '../schedule/queries';
 import { useNextYearLine } from './next-year';
 import { useLeaveBalances, useLeaveRequest, useLeaveTypes } from './queries';
@@ -136,17 +137,22 @@ export function NewLeaveScreen() {
   const days = data?.days ?? 0;
   // The limit is the balance of the year the request starts in; the type cards keep showing this year's.
   const inNextYear = !!start && Number(start.slice(0, 4)) > new Date().getFullYear();
-  const left = type ? remainingOf(type.id, inNextYear ? nextYear.balances : balances) : 0;
-  const rem = data ? data.remainingAfter : left;
+  // The server already counts a pending request's days as taken, so editing it gives them back.
+  const ownDays = existing?.status === 'pending' && existing.typeId === typeId && existing.start.slice(0, 4) === start?.slice(0, 4) ? existing.days : 0;
+  const left = type ? remainingOf(type.id, inNextYear ? nextYear.balances : balances) + ownDays : 0;
+  const rem = data ? data.remainingAfter + ownDays : left;
+  // Types without a yearly allowance (e.g. unpaid) have no balance to run out of.
+  const limited = !!type && type.yearlyAllowance > 0;
+  const over = limited && days > left;
   const needFile = !!type?.requiresAttachment && !attachment;
-  const blocked = !base || !data || days > left || needFile;
+  const blocked = !base || !data || over || needFile;
   const dayWord = (n: number) => t('leave.days', { count: n });
   const fmtDay = (iso: IsoDate) => capitalize(formatDate(iso, 'EEE d MMM', lang));
   const datesLabel = start ? (single ? fmtDay(start) : `${fmtDay(start)} – ${fmtDay(end as IsoDate)}`) : '—';
 
   type WarningItem = { key: string; tone: 'danger' | 'warning' | 'orange'; icon: IconName; title: string; text: string };
   const warnings = (data?.warnings ?? []).flatMap((w): WarningItem[] => {
-    if (w === 'exceeds_balance')
+    if (w === 'exceeds_balance' && over)
       return [{ key: w, tone: 'danger' as const, icon: 'warning-outline' as const, title: t('leave.warnExceedsTitle'), text: t('leave.warnExceedsText', { days: dayWord(days), left: dayWord(left), type: typeName(typeId ?? '') }) }];
     if (w === 'short_notice')
       return [{ key: w, tone: 'warning' as const, icon: 'time-outline' as const, title: t('leave.warnNoticeTitle'), text: t('leave.warnNoticeText', { type: typeName(typeId ?? ''), n: type?.minNoticeDays ?? 0 }) }];
@@ -155,8 +161,9 @@ export function NewLeaveScreen() {
     return [];
   });
 
-  const warningList = warnings.length ? (
+  const warningList = warnings.length || preview.isError ? (
     <View style={styles.gap8}>
+      {preview.isError ? <Banner tone="danger" icon="warning-outline" text={t(errorKey(preview.error))} /> : null}
       {warnings.map((w) => (
         <Banner key={w.key} tone={w.tone} icon={w.icon} title={w.title} text={w.text} />
       ))}
@@ -183,9 +190,12 @@ export function NewLeaveScreen() {
     );
   }
 
-  const live = start
-    ? { left: t('leave.liveRequested', { days: dayWord(days) }), right: rem < 0 ? t('leave.liveOver', { n: dayWord(Math.abs(rem)) }) : t('leave.liveRemaining', { n: dayWord(rem) }), bad: rem < 0 }
-    : { left: t('leave.liveSelect'), right: t('leave.liveAvailable', { n: dayWord(left) }), bad: false };
+  const balanceText = !start ? t('leave.liveAvailable', { n: dayWord(left) }) : rem < 0 ? t('leave.liveOver', { n: dayWord(Math.abs(rem)) }) : t('leave.liveRemaining', { n: dayWord(rem) });
+  const live = {
+    left: start ? t('leave.liveRequested', { days: dayWord(days) }) : t('leave.liveSelect'),
+    right: limited ? balanceText : '',
+    bad: limited && !!start && rem < 0,
+  };
 
   const footer = (
     <>
@@ -378,7 +388,7 @@ export function NewLeaveScreen() {
                     .filter(Boolean)
                     .join(' · '),
                 ],
-                [t('leave.rowBalanceAfter'), t('leave.balanceLeftSub', { n: dayWord(Math.max(rem, 0)) })],
+                ...(limited ? [[t('leave.rowBalanceAfter'), t('leave.balanceLeftSub', { n: dayWord(Math.max(rem, 0)) })]] : []),
                 [t('leave.rowAttachments'), attachment ? attachment.name : needFile ? t('leave.rowMissing') : t('leave.rowNone')],
                 [t('leave.rowApprover'), data?.reviewer ?? '—'],
               ] as [string, string][]

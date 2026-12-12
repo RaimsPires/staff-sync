@@ -153,6 +153,7 @@ export const toLeaveType = (t: any): LeaveType => ({
   allowsHalfDay: t.halfDayAllowed,
   requiresAttachment: t.requiresDocument,
   minNoticeDays: t.minNoticeDays,
+  yearlyAllowance: t.yearlyAllowance,
 });
 
 export const toBalance = (b: any): LeaveBalance => ({ typeId: b.leaveTypeId, remaining: b.remaining, used: b.used, pending: b.pending });

@@ -8,6 +8,7 @@ const annual: LeaveType = {
   allowsHalfDay: true,
   requiresAttachment: false,
   minNoticeDays: 7,
+  yearlyAllowance: 18,
 };
 
 describe('countLeaveDays', () => {

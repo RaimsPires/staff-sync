@@ -17,7 +17,7 @@ afterEach(() => clients.splice(0).forEach((c) => c.clear()));
 
 async function show(next: { remaining: number; used: number; pending: number }) {
   const leave = jest.mocked(repos.leave);
-  leave.getTypes.mockResolvedValue([{ id: 'annual', name: { en: 'Annual', fr: 'Annuel' }, allowsHalfDay: true, requiresAttachment: false, minNoticeDays: 0 }]);
+  leave.getTypes.mockResolvedValue([{ id: 'annual', name: { en: 'Annual', fr: 'Annuel' }, allowsHalfDay: true, requiresAttachment: false, minNoticeDays: 0, yearlyAllowance: 20 }]);
   leave.list.mockResolvedValue([]);
   leave.getBalances.mockImplementation(async (year) => [{ typeId: 'annual', ...(year === thisYear ? { remaining: 20, used: 0, pending: 0 } : next) }]);
   const client = new QueryClient();

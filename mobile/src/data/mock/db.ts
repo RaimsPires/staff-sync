@@ -211,9 +211,9 @@ function buildHistory(): AttendanceRecord[] {
 }
 
 export const LEAVE_TYPES: LeaveType[] = [
-  { id: 'annual', name: { en: 'Annual leave', fr: 'Congé annuel' }, allowsHalfDay: true, requiresAttachment: false, minNoticeDays: 7 },
-  { id: 'sick', name: { en: 'Sick leave', fr: 'Congé maladie' }, allowsHalfDay: false, requiresAttachment: true, minNoticeDays: 0 },
-  { id: 'unpaid', name: { en: 'Unpaid leave', fr: 'Congé sans solde' }, allowsHalfDay: true, requiresAttachment: false, minNoticeDays: 3 },
+  { id: 'annual', name: { en: 'Annual leave', fr: 'Congé annuel' }, allowsHalfDay: true, requiresAttachment: false, minNoticeDays: 7, yearlyAllowance: 19 },
+  { id: 'sick', name: { en: 'Sick leave', fr: 'Congé maladie' }, allowsHalfDay: false, requiresAttachment: true, minNoticeDays: 0, yearlyAllowance: 10 },
+  { id: 'unpaid', name: { en: 'Unpaid leave', fr: 'Congé sans solde' }, allowsHalfDay: true, requiresAttachment: false, minNoticeDays: 3, yearlyAllowance: 0 },
 ];
 
 const iso0 = (offset: number) => iso(addDays(now, offset));

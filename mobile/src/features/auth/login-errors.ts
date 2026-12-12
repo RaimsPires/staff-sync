@@ -1,7 +1,14 @@
 import { AppError } from '@/data';
 import { ApiError } from '@/data/http/client';
 
-/** Translation key for a failed sign-in request. Only a real validation failure blames the identifier. */
+/** Server rules that reject a leave preview. */
+const LEAVE_CODES: Record<string, string> = {
+  CROSSES_YEAR: 'leave.errCrossesYear',
+  NO_WORKING_DAYS: 'leave.errNoWorkingDays',
+  HALF_DAY_NOT_ALLOWED: 'leave.errHalfDay',
+};
+
+/** Translation key for a failed sign-in or leave preview request. Only a real validation failure blames the identifier. */
 export function errorKey(e: unknown): string {
   if (e instanceof AppError) {
     if (e.code === 'PASSWORD_REQUIRED') return 'auth.passwordRequired';
@@ -12,5 +19,5 @@ export function errorKey(e: unknown): string {
     if (e.code === 'VALIDATION') return 'auth.identifierInvalid';
   }
   if (e instanceof ApiError && (e.isNetwork || e.status >= 500)) return 'auth.networkError';
-  return 'common.genericError';
+  return (e instanceof ApiError && LEAVE_CODES[e.code]) || 'common.genericError';
 }
