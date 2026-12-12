@@ -7,7 +7,7 @@ Details and evidence: `docs/production-readiness/` (audit) and `INTEGRATION-STAT
 
 **Speed rule:** for a screen or button that shows fake data or does nothing, *hide it in production* now and build it after launch. "Wire or hide" below means: wire it if the API already supports it, otherwise hide it.
 
-Last updated: 2026-12-12 (branch `fix/e2e-bugs-launch-prep`: e2e bug fixes, exceljs, billing and SSO hidden. The full e2e run on the final branch is still pending, and nothing is ticked on its strength; `make screens` has not been run)
+Last updated: 2026-12-12 (branch `fix/e2e-bugs-launch-prep`: e2e bug fixes, exceljs, billing and SSO hidden. Full e2e run on the branch passed 2026-12-12: 12/12 Maestro flows, 34 Playwright tests, gallery rebuilt)
 
 ## Step 0: needs you (start these now, they run in parallel with my work)
 
@@ -116,7 +116,7 @@ Customers must never see demo data, and nothing they type may be silently lost.
 
 ### Bugs found by the e2e runs (see `admin/e2e/README.md` and `mobile/.maestro/README.md`)
 
-The full e2e run on the final branch is still pending: open items below that depend on it stay unticked until it passes.
+Full e2e run on the branch passed 2026-12-12 (12/12 Maestro flows, 34 Playwright tests).
 
 Admin (Playwright):
 - [x] Choosing a workspace (`POST /auth/select-company`) revoked the refresh family but set no cookie, so the next full page load signed the user out (a75c0d9; backend test and Playwright)
@@ -128,8 +128,8 @@ Admin (Playwright):
 - [x] The invitation screen showed the site-manager perks and subtitle whatever role was invited (ed6481f; backend test and Playwright)
 Mobile (Maestro):
 - [x] Sign-in: the keyboard hides the password field behind the Continue button (022d2a3; confirmed by 01-sign-in on the simulator)
-- [ ] Duplicate attendance records for one shift (an `absent` record plus the check-in's `late` one); Home keeps showing "Check in" (fixed in 06fe9ae and its review follow-up, covered by backend tests; tick once the Maestro history assertion has run to green)
-- [x] The manager Site roster shows a raw ISO timestamp ("In 2026-12-11T16:43:45.249916Z") (3bf2b50; jest test of the roster screen; Maestro assertion not yet run)
+- [x] Duplicate attendance records for one shift (an `absent` record plus the check-in's `late` one); Home keeps showing "Check in" (06fe9ae and its review follow-up; backend tests and the Maestro history assertion in 03-check-in)
+- [x] The manager Site roster shows a raw ISO timestamp ("In 2026-12-11T16:43:45.249916Z") (3bf2b50; jest test of the roster screen; Maestro assertion in 12-manager)
 - [x] The new-leave screen sends GET `/me/leave/requests/` (no `enabled`), which redirects, loses the auth header and loops on token refresh (3bf2b50)
 - [x] The country picker showed ISO codes and its search did not filter (95fec7f, 022d2a3; jest test)
 - [x] Missing accessible names: radio cards, and the roster "+" button is labelled "Manager" (3bf2b50; jest tests for the radio cards and the "+" button)
