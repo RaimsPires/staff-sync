@@ -32,9 +32,10 @@ export const mockLeave: LeaveRepository = {
     return LEAVE_TYPES;
   },
 
-  async getBalances() {
+  async getBalances(year) {
     await delay(100);
-    return BALANCES;
+    if (year === new Date().getFullYear()) return BALANCES;
+    return BALANCES.map((b) => ({ ...b, remaining: b.remaining + b.used + b.pending, used: 0, pending: 0 }));
   },
 
   async list() {

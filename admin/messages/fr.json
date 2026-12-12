@@ -848,6 +848,12 @@
       "approved": "Approuvé",
       "pending": "En attente"
     },
+    "nextYear": {
+      "line": "L’an prochain : {details}",
+      "pending": "{n} en attente",
+      "approved": "{n, plural, one {# approuvé} other {# approuvés}}",
+      "left": "reste {n} j"
+    },
     "balances": {
       "previousYear": "Année précédente",
       "nextYear": "Année suivante",

@@ -848,6 +848,12 @@
       "approved": "Approved",
       "pending": "Pending"
     },
+    "nextYear": {
+      "line": "Next year: {details}",
+      "pending": "{n} pending",
+      "approved": "{n} approved",
+      "left": "{n} d left"
+    },
     "balances": {
       "previousYear": "Previous year",
       "nextYear": "Next year",

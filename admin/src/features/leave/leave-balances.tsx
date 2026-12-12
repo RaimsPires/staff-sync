@@ -8,6 +8,7 @@ import { Avatar } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
 import { todayIso } from "@/lib/dates";
+import { nextYearParts } from "@/lib/leave-next-year";
 import { useOrg } from "@/lib/org";
 import { companyZone } from "@/lib/zones";
 import { adjustBalance, loadBalances } from "@/services/leave";
@@ -32,13 +33,15 @@ export function LeaveBalances() {
   const leaveTypes = useLeaveTypes();
   // Types without an allowance (unpaid leave) have no balance to track.
   const balanceTypes = leaveTypes.types.filter((x) => x.allowance > 0).map((x) => x.id);
+  const tNext = useTranslations("Leave.nextYear");
   const tRoles = useTranslations("Alerts.roles");
   const toast = useToast();
   const { siteIds } = useAccess();
   const balances = useLeave((s) => s.balances);
   const employees = useEmployees((s) => s.employees);
 
-  const [year, setYear] = useState(() => Number(todayIso(companyZone()).slice(0, 4)));
+  const [currentYear] = useState(() => Number(todayIso(companyZone()).slice(0, 4)));
+  const [year, setYear] = useState(currentYear);
   const [query, setQuery] = useState("");
   const [branch, setBranch] = useState("all");
   const [site, setSite] = useState("all");
@@ -63,6 +66,11 @@ export function LeaveBalances() {
     if (row) return { entitled: row.entitled + row.adjusted, used: row.used, pending: row.pending, remaining: row.remaining };
     const allowance = leaveTypes.get(tp).allowance;
     return { entitled: allowance, used: 0, pending: 0, remaining: allowance };
+  };
+  // Shown beside this year's figures only; `loadLeave` already holds next year's balances.
+  const nextYearLine = (name: string, tp: LeaveType) => {
+    const parts = year === currentYear ? nextYearParts(rowOf(name, tp, year + 1)) : null;
+    return parts && tNext("line", { details: parts.map(([k, n]) => tNext(k, { n: Number(round1(n)) })).join(" · ") });
   };
   const isLow = (name: string) => types.some((tp) => balance(name, tp, year).remaining <= (tp === "annual" ? 3 : 1));
 
@@ -130,11 +138,13 @@ export function LeaveBalances() {
               <div className="flex w-[210px] flex-none items-center gap-2.5 px-4 py-2.5"><Avatar name={p.name} size={32} /><div className="min-w-0"><div className="truncate text-[13.5px] font-medium">{p.name}</div><div className="truncate text-[12px] text-text-3">{tRoles(p.role)} · {org.siteById(p.site).name.split(" ")[0]}</div></div></div>
               {types.map((tp) => {
                 const b = balance(p.name, tp, year);
+                const next = nextYearLine(p.name, tp);
                 return (
                   <div key={tp} className="grid flex-1 grid-cols-4 gap-1 border-l border-border px-3 py-2 text-center font-mono text-[12.5px]">
                     {([["entitled", round1(b.entitled), "text-text-2"], ["used", round1(b.used), "text-text-2"], ["pending", b.pending ? round1(b.pending) : "–", b.pending ? "text-info" : "text-text-3"], ["remaining", b.remaining < 0 ? `−${round1(Math.abs(b.remaining))}` : round1(b.remaining), `font-semibold ${tone(b.remaining, tp)}`]] as const).map(([k, v, c]) => (
                       <div key={k}><div className="font-sans text-[10.5px] text-text-3">{t(`cells.${k}`)}</div><div className={c}>{v}</div></div>
                     ))}
+                    {next && <div className="col-span-4 font-sans text-[11px] text-info">{next}</div>}
                   </div>
                 );
               })}

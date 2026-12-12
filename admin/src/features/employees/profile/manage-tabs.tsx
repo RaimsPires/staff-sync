@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
+import { nextYearParts } from "@/lib/leave-next-year";
 import { useOrg } from "@/lib/org";
 import { useSiteToday } from "@/lib/use-site-today";
 import { cn } from "@/lib/utils";
@@ -144,6 +145,7 @@ export function LeaveTab({ emp }: { emp: Employee }) {
   const t = useTranslations("Employees.profile.leave");
   const leaveTypes = useLeaveTypes();
   const tl = useTranslations("Employees.profile.leave.types");
+  const tNext = useTranslations("Leave.nextYear");
   const format = useFormatter();
   const toast = useToast();
   const balances = useLeave((st) => st.balances);
@@ -161,7 +163,7 @@ export function LeaveTab({ emp }: { emp: Employee }) {
   const leaveTypeName = (k: string) => leaveTypes.label(k);
   const balanceTypes = leaveTypes.types.filter((x) => x.allowance > 0);
   const chosen = type || balanceTypes[0]?.id || "";
-  const rowOf = (typeId: string) => balances[`${emp.name}|${typeId}|${year}`];
+  const rowOf = (typeId: string, y = year) => balances[`${emp.name}|${typeId}|${y}`];
 
   const apply = async () => {
     const row = rowOf(chosen);
@@ -189,10 +191,12 @@ export function LeaveTab({ emp }: { emp: Employee }) {
               const row = rowOf(lt.id);
               const total = row ? row.entitled + row.adjusted : lt.allowance;
               const left = row ? row.remaining : lt.allowance;
+              const next = nextYearParts(rowOf(lt.id, year + 1));
               return (
                 <div key={lt.id}>
                   <div className="mb-1 flex justify-between text-[13px]"><span className="font-medium">{lt.label}</span><span className="font-mono text-text-2">{t("left", { left: Math.round(left * 10) / 10, total })}</span></div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-neutral-bg"><div className="h-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, (left / Math.max(total, 1)) * 100))}%` }} /></div>
+                  {next && <div className="mt-1 text-[12px] text-info">{tNext("line", { details: next.map(([k, n]) => tNext(k, { n: Math.round(n * 10) / 10 })).join(" · ") })}</div>}
                 </div>
               );
             })}

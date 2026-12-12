@@ -15,6 +15,7 @@ import { halfDayChoices, toIsoDate, type HalfDay, type IsoDate } from '@/domain'
 import { BackHeader, Banner, Button, Calendar, Icon, ResultView, Screen, Segmented, StatusChip, Text, type DayMark, type IconName } from '@/ui';
 
 import { useMonthSchedule } from '../schedule/queries';
+import { useNextYearLine } from './next-year';
 import { useLeaveBalances, useLeaveRequest, useLeaveTypes } from './queries';
 import { leaveTint } from './tint';
 
@@ -34,6 +35,7 @@ export function NewLeaveScreen() {
   const { data: existing } = useLeaveRequest(editId);
   const { data: types = [] } = useLeaveTypes();
   const { data: balances = [] } = useLeaveBalances();
+  const nextYear = useNextYearLine();
 
   const [step, setStep] = useState<Step>('form');
   const [typeId, setTypeId] = useState<string>();
@@ -65,7 +67,7 @@ export function NewLeaveScreen() {
 
   const type = types.find((x) => x.id === typeId);
   const typeName = (id: string) => types.find((x) => x.id === id)?.name[lang === 'fr' ? 'fr' : 'en'] ?? id;
-  const remainingOf = (id: string) => balances.find((b) => b.typeId === id)?.remaining ?? 0;
+  const remainingOf = (id: string, rows = balances) => rows.find((b) => b.typeId === id)?.remaining ?? 0;
   const today = toIsoDate(new Date());
   const single = !end || end === start;
 
@@ -132,7 +134,9 @@ export function NewLeaveScreen() {
 
   const data = preview.data;
   const days = data?.days ?? 0;
-  const left = type ? remainingOf(type.id) : 0;
+  // The limit is the balance of the year the request starts in; the type cards keep showing this year's.
+  const inNextYear = !!start && Number(start.slice(0, 4)) > new Date().getFullYear();
+  const left = type ? remainingOf(type.id, inNextYear ? nextYear.balances : balances) : 0;
   const rem = data ? data.remainingAfter : left;
   const needFile = !!type?.requiresAttachment && !attachment;
   const blocked = !base || !data || days > left || needFile;
@@ -222,11 +226,12 @@ export function NewLeaveScreen() {
             {types.map((x) => {
               const active = x.id === typeId;
               const tint = leaveTint(x.id);
+              const next = nextYear.lineOf(x.id);
               return (
                 <Pressable
                   key={x.id}
                   accessibilityRole="radio"
-                  accessibilityLabel={`${typeName(x.id)}. ${t('leave.remaining', { count: remainingOf(x.id) })}`}
+                  accessibilityLabel={[typeName(x.id), t('leave.remaining', { count: remainingOf(x.id) }), next].filter(Boolean).join('. ')}
                   accessibilityState={{ selected: active }}
                   onPress={() => setTypeId(x.id)}
                   style={[styles.type, { backgroundColor: active ? colors.infoBg : colors.card, borderColor: active ? colors.primary : colors.line, borderWidth: active ? 2 : 1 }]}>
@@ -240,6 +245,11 @@ export function NewLeaveScreen() {
                     {t('leave.remaining', { count: remainingOf(x.id) })}
                     {x.requiresAttachment ? t('leave.proofRequired') : ''}
                   </Text>
+                  {next ? (
+                    <Text variant="small" tone="muted" style={styles.regular}>
+                      {next}
+                    </Text>
+                  ) : null}
                 </Pressable>
               );
             })}

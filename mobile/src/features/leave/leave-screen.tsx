@@ -9,6 +9,7 @@ import { radius, spacing } from '@/core/theme/tokens';
 import { toIsoDate, type LeaveBalance, type LeaveRequest } from '@/domain';
 import { BackHeader, Icon, Screen, Segmented, StatusChip, Text } from '@/ui';
 
+import { useNextYearLine } from './next-year';
 import { useLeaveBalances, useLeaveRequests, useLeaveTypes } from './queries';
 import { LEAVE_TONE } from './status';
 import { lastApproverComment, leaveTint } from './tint';
@@ -68,7 +69,7 @@ export function RequestRow({ request, typeName }: { request: LeaveRequest; typeN
   );
 }
 
-function BalanceCard({ balance, name }: { balance: LeaveBalance; name: string }) {
+function BalanceCard({ balance, name, nextYear }: { balance: LeaveBalance; name: string; nextYear?: string }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const tint = leaveTint(balance.typeId);
@@ -94,6 +95,11 @@ function BalanceCard({ balance, name }: { balance: LeaveBalance; name: string })
           {t('leave.pendingLabel', { n: balance.pending })}
         </Text>
       </View>
+      {nextYear ? (
+        <Text variant="small" style={[styles.balanceSub, { color: fg }]}>
+          {nextYear}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -103,6 +109,7 @@ export function LeaveScreen() {
   const { colors } = useTheme();
   const { data: types = [] } = useLeaveTypes();
   const { data: balances = [] } = useLeaveBalances();
+  const nextYear = useNextYearLine();
   const { data: requests = [] } = useLeaveRequests();
   const [tab, setTab] = useState<Tab>('up');
   const name = (id: string) => types.find((x) => x.id === id)?.name[i18n.language === 'fr' ? 'fr' : 'en'] ?? id;
@@ -117,7 +124,7 @@ export function LeaveScreen() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.balanceOuter} contentContainerStyle={styles.balances} snapToInterval={CARD_WIDTH + 10} decelerationRate="fast">
         {balances.map((b) => (
-          <BalanceCard key={b.typeId} balance={b} name={name(b.typeId)} />
+          <BalanceCard key={b.typeId} balance={b} name={name(b.typeId)} nextYear={nextYear.lineOf(b.typeId)} />
         ))}
       </ScrollView>
 
