@@ -174,6 +174,29 @@ async def _result(ctx: RequestContext, rec: AttendanceRecord) -> CheckResult:
     return CheckResult(record=read, flags=read.flags)
 
 
+_KEEP_ON_ADOPT = {"id", "company_id", "created_at", "updated_at", "deleted_at", "version", "edit_history", "notes"}
+
+
+async def _place(ctx: RequestContext, rec: AttendanceRecord) -> AttendanceRecord:
+    """One record per shift: when the no-show job already marked this shift `absent` and the employee turns up anyway, the
+    check-in is written onto that record (kept id, history and note) instead of adding a second one beside it."""
+    stale = None
+    if rec.shift_id:
+        stale = (await ctx.session.exec(select(AttendanceRecord).where(AttendanceRecord.shift_id == rec.shift_id, AttendanceRecord.status == "absent",
+                                                                       AttendanceRecord.check_in_at.is_(None)))).first()  # type: ignore[union-attr]
+    if stale is None:
+        ctx.session.add(rec)
+        return rec
+    for name in AttendanceRecord.model_fields:
+        if name not in _KEEP_ON_ADOPT:
+            setattr(stale, name, getattr(rec, name))
+    stale.notes = rec.notes or stale.notes
+    stale.edit_history = [*stale.edit_history, {"at": datetime.now(UTC).isoformat(), "by": str(ctx.user.id), "by_name": ctx.user.full_name, "after": {"status": rec.status}, "reason": "Checked in after being marked absent"}]
+    stale.version += 1
+    ctx.session.add(stale)
+    return stale
+
+
 # --- check-in -----------------------------------------------------------------------------------------
 
 
@@ -206,7 +229,7 @@ async def check_in(ctx: RequestContext, ev: CheckEventIn, *, offline: bool = Fal
         flags=[f.as_dict() for f in p.flags], flag_outcome="pending" if p.flags else None, selfie_keys=[ev.selfie_key] if ev.selfie_key else [], offline_synced=offline,
         client_event_id=ev.client_event_id, device_hash=ctx.device_hash,
     )
-    ctx.session.add(rec)
+    rec = await _place(ctx, rec)
     await ctx.session.flush()
     await raise_for_record(ctx.session, rec, rec.flags)
     emit(ctx.session, ctx.company_id, "CheckInRecorded", {"record_id": str(rec.id), "site_id": str(site.id), "employee_id": str(emp.id), "status": rec.status, "flagged": bool(rec.flags)})
@@ -349,7 +372,7 @@ async def proxy(ctx: RequestContext, body: ProxyIn, kind: str) -> CheckResult:
                                in_point=wkt(lng, lat) if lat is not None else None, in_accuracy_m=body.accuracy_m, method="admin" if admin_mode else "proxy", actor_user_id=ctx.user.id,
                                status=res.status, late_min=res.late_min or None, flags=[f.as_dict() for f in flags], flag_outcome="pending" if flags else None,
                                selfie_keys=[body.photo_key] if body.photo_key else [], client_event_id=body.client_event_id, notes=body.note or body.reason)
-        ctx.session.add(rec)
+        rec = await _place(ctx, rec)
         await ctx.session.flush()
         await raise_for_record(ctx.session, rec, rec.flags)
     else:

@@ -144,3 +144,26 @@ async def test_a_plain_record_can_be_approved_once(client, mailbox):
     assert detail["approved_by"] == "Olive Owner" and detail["approved_at"]
     again = await admin.post("/attendance/bulk", {"action": "approve", "record_ids": [record["id"]], "shift_ids": [], "reason": "Reviewed"})
     assert again.json() == {"processed": 0}
+
+
+async def test_checkin_after_absent_reuses_or_supersedes_absent_record(client, mailbox):
+    from datetime import UTC
+
+    from staffsync.core.db import session_scope
+    from staffsync.workers import tasks
+
+    admin, ids, emp = await world(client, mailbox)
+    shift_id = (await emp.get("/me/shifts/today")).json()[0]["id"]
+    async with session_scope(bypass=True) as s:  # the no-show job ran before the employee arrived
+        assert await tasks.detect_absences(s, now=datetime.now(UTC) + timedelta(hours=2)) == 1
+    absent = (await emp.get(f"/me/attendance/for-shift/{shift_id}")).json()
+    assert absent["base_status"] == "absent"
+    r = await emp.post("/attendance/check-in", event("evt-absent-01", site_id=ids["site_id"], shift_id=shift_id))
+    assert r.status_code == 200, r.text
+    assert r.json()["record"]["id"] == absent["id"]  # the absent record is reused, not duplicated
+    rows = (await admin.get("/attendance")).json()["items"]
+    assert len(rows) == 1 and rows[0]["check_in_at"] and rows[0]["base_status"] in ("on_time", "late")
+    for_shift = (await emp.get(f"/me/attendance/for-shift/{shift_id}")).json()
+    assert for_shift["check_in_at"] and for_shift["check_out_at"] is None
+    out = await emp.post("/attendance/check-out", event("evt-absent-02"))
+    assert out.status_code == 200 and out.json()["record"]["id"] == absent["id"]
