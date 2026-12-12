@@ -155,6 +155,7 @@ export const fr: Resources = {
     offlineBody: 'La connexion est nécessaire pour vous identifier. Vérifiez vos données mobiles ou le Wi-Fi.',
     tryAgain: 'Réessayer',
     identifierInvalid: 'Saisissez un numéro de téléphone ou un e-mail valide.',
+    networkError: 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.',
     otpLocked: 'Trop de tentatives. Réessayez dans quelques minutes.',
     chooseCompany: 'Choisissez votre entreprise',
     chooseCompanySubtitle: 'Votre compte appartient à plusieurs entreprises.',

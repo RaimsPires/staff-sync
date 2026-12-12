@@ -9,6 +9,8 @@ import {
 } from 'libphonenumber-js/mobile';
 import examples from 'libphonenumber-js/examples.mobile.json';
 
+import { COUNTRY_NAMES } from './country-names';
+
 export type { CountryCode };
 
 export type Country = { code: CountryCode; dial: string; name: string; flag: string };
@@ -20,6 +22,9 @@ export const FALLBACK_COUNTRY: CountryCode = 'CI';
 const flagOf = (code: string) => String.fromCodePoint(...[...code].map((c) => 127397 + c.charCodeAt(0)));
 
 function regionName(code: string, lang: string): string {
+  // Bundled names first: Hermes can lack Intl.DisplayNames, and the list would show ISO codes.
+  const bundled = COUNTRY_NAMES[lang.slice(0, 2).toLowerCase()]?.[code];
+  if (bundled) return bundled;
   try {
     return new Intl.DisplayNames([lang], { type: 'region' }).of(code) ?? code;
   } catch {

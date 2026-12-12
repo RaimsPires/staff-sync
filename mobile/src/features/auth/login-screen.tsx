@@ -13,20 +13,10 @@ import { Button, Screen, Segmented, Text, Wordmark, useOpenLink } from '@/ui';
 import { useAuthFlow } from './auth-flow-store';
 import { CountryPicker } from './country-picker';
 import { defaultCountry, findCountry, formatAsYouType, maskPhone, parseLocalPhone, placeholderFor, type CountryCode } from './phone';
+import { errorKey } from './login-errors';
 import { emailSchema, maskEmail } from './schemas';
 
 type Mode = 'phone' | 'email';
-
-export function errorKey(e: unknown): string {
-  if (e instanceof AppError) {
-    if (e.code === 'PASSWORD_REQUIRED') return 'auth.passwordRequired';
-    if (e.code === 'INVALID_CREDENTIALS') return 'auth.wrongPassword';
-    if (e.code === 'ACCOUNT_LOCKED') return 'auth.accountLocked';
-    if (e.code === 'ACCOUNT_NOT_FOUND') return 'auth.notInvitedBody';
-    if (e.code === 'ACCOUNT_DISABLED') return 'auth.deactivatedBody';
-  }
-  return 'common.genericError';
-}
 
 /** Shared by the login and "not invited" screens. */
 export function useContactAdmin() {
@@ -51,6 +41,7 @@ export function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState<string>();
   const [invalid, setInvalid] = useState(false);
+  const [submitError, setSubmitError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(false);
 
@@ -62,6 +53,7 @@ export function LoginScreen() {
     const mail = mode === 'email' ? emailSchema.safeParse(email) : undefined;
     if (mode === 'phone' ? !phone : !mail?.success) return setInvalid(true);
     setInvalid(false);
+    setSubmitError(undefined);
     // New accounts have no password yet and create one after the first code; everyone else must type it.
     setPasswordError(undefined);
 
@@ -77,7 +69,8 @@ export function LoginScreen() {
         setPasswordError(t(errorKey(e)));
       } else if (e instanceof AppError && e.code === 'ACCOUNT_NOT_FOUND') router.push('/not-invited');
       else if (e instanceof AppError && e.code === 'ACCOUNT_DISABLED') router.push({ pathname: '/deactivated', params: { company: e.meta?.company ?? '' } });
-      else setInvalid(true);
+      else if (e instanceof AppError && e.code === 'VALIDATION') setInvalid(true);
+      else setSubmitError(t(errorKey(e)));
     } finally {
       setBusy(false);
     }
@@ -86,24 +79,7 @@ export function LoginScreen() {
   const inputBorder = invalid ? colors.danger : focused ? colors.primary : colors.fieldBorder;
 
   return (
-    <Screen
-      gutter={24}
-      footer={
-        <>
-          <Button large label={t('common.continue')} onPress={() => void submit()} loading={busy} />
-          <Pressable accessibilityRole="link" onPress={contactAdmin} style={styles.trouble}>
-            <Text variant="subheading" tone="primary">{t('auth.trouble')}</Text>
-          </Pressable>
-          <View style={styles.legal}>
-            <Pressable accessibilityRole="link" onPress={() => void openLink(`${WEB_URL}/terms`)} style={styles.legalLink}>
-              <Text variant="caption" tone="muted">{t('common.terms')}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="link" onPress={() => void openLink(`${WEB_URL}/privacy`)} style={styles.legalLink}>
-              <Text variant="caption" tone="muted">{t('common.privacyPolicy')}</Text>
-            </Pressable>
-          </View>
-        </>
-      }>
+    <Screen gutter={24}>
       <Wordmark />
 
       <View style={styles.titles}>
@@ -177,6 +153,8 @@ export function LoginScreen() {
         )}
         {invalid ? (
           <Text variant="caption" tone="danger" accessibilityRole="alert">{t('auth.identifierInvalid')}</Text>
+        ) : submitError ? (
+          <Text variant="caption" tone="danger" accessibilityRole="alert">{submitError}</Text>
         ) : (
           <Text variant="caption" tone="muted">{mode === 'phone' ? t('auth.smsHint') : t('auth.mailHint')}</Text>
         )}
@@ -216,6 +194,21 @@ export function LoginScreen() {
           <Text variant="caption" tone="muted">{t('auth.passwordHint')}</Text>
         )}
       </View>
+      {/* In the scrolling content (not a pinned footer) so the open keyboard never leaves Continue covering the password. */}
+      <View style={styles.actions}>
+        <Button large label={t('common.continue')} onPress={() => void submit()} loading={busy} />
+        <Pressable accessibilityRole="link" onPress={contactAdmin} style={styles.trouble}>
+          <Text variant="subheading" tone="primary">{t('auth.trouble')}</Text>
+        </Pressable>
+        <View style={styles.legal}>
+          <Pressable accessibilityRole="link" onPress={() => void openLink(`${WEB_URL}/terms`)} style={styles.legalLink}>
+            <Text variant="caption" tone="muted">{t('common.terms')}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => void openLink(`${WEB_URL}/privacy`)} style={styles.legalLink}>
+            <Text variant="caption" tone="muted">{t('common.privacyPolicy')}</Text>
+          </Pressable>
+        </View>
+      </View>
       <CountryPicker
         visible={pickingCountry}
         selected={countryCode}
@@ -243,6 +236,7 @@ const styles = StyleSheet.create({
   passwordInput: { paddingRight: 84 },
   eye: { position: 'absolute', right: 0, top: 0, bottom: 0, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
   flag: { fontSize: 20 },
+  actions: { flexGrow: 1, justifyContent: 'flex-end', gap: spacing.sm, paddingTop: spacing.lg },
   trouble: { alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: spacing.sm },
   legal: { flexDirection: 'row', justifyContent: 'center', gap: spacing.lg },
   legalLink: { minHeight: 44, justifyContent: 'center' },

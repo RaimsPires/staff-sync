@@ -154,6 +154,7 @@ export const en = {
     offlineBody: 'We need a connection to sign you in. Check your mobile data or Wi-Fi.',
     tryAgain: 'Try again',
     identifierInvalid: 'Enter a valid phone number or email.',
+    networkError: "We couldn't reach the server. Check your connection and try again.",
     otpLocked: 'Too many attempts. Try again in a few minutes.',
     chooseCompany: 'Choose your company',
     chooseCompanySubtitle: 'Your account belongs to several companies.',
