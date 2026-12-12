@@ -15,6 +15,10 @@ describe('country search', () => {
     expect(names('REUNION')).toEqual(names('réunion'));
   });
 
+  it('matches a straight apostrophe against the typographic one', () => {
+    expect(names("cote d'ivoire")).toContain('Côte d’Ivoire');
+  });
+
   it('lists names that start with the text before names that only contain it', () => {
     const got = names('guin');
     expect(got.length).toBeGreaterThan(2);

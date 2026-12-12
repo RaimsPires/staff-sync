@@ -12,8 +12,8 @@ appId: app.staffsync.mobile
 - tapOn: Welcome back
 - waitForAnimationToEnd:
     timeout: 3000
-# Password first: once the keyboard is open, the footer's Continue button covers the password field (app bug, see
-# the e2e report), while the e-mail field above stays reachable.
+# Password first: once the keyboard is open, the footer's Continue button covered the password field (fixed in the app: Continue now scrolls with the form;
+# kept as a harmless precaution until the next e2e run confirms it), while the e-mail field above stays reachable.
 # Keystrokes can be dropped or lag on a loaded machine, so each field is filled in a retry block that taps the
 # field again, retypes, and checks that the text reads back (the password is shown for that).
 - retry:

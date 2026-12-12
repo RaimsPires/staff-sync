@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WEB_URL } from '@/core/config/web-url';
 import { useOnline } from '@/core/network/use-online';
@@ -29,6 +30,7 @@ export function LoginScreen() {
   const openLink = useOpenLink();
   const { colors } = useTheme();
   const online = useOnline();
+  const insets = useSafeAreaInsets();
   const setFlow = useAuthFlow((s) => s.set);
   const contactAdmin = useContactAdmin();
 
@@ -117,6 +119,7 @@ export function LoginScreen() {
               value={local}
               onChangeText={(v) => {
                 setLocal(formatAsYouType(v, countryCode));
+                setSubmitError(undefined);
                 setInvalid(false);
               }}
               onFocus={() => setFocused(true)}
@@ -136,6 +139,7 @@ export function LoginScreen() {
             value={email}
             onChangeText={(v) => {
               setEmail(v);
+              setSubmitError(undefined);
               setInvalid(false);
             }}
             onFocus={() => setFocused(true)}
@@ -166,6 +170,7 @@ export function LoginScreen() {
             value={password}
             onChangeText={(v) => {
               setPassword(v);
+              setSubmitError(undefined);
               setPasswordError(undefined);
             }}
             placeholder={t('auth.passwordPlaceholder')}
@@ -195,7 +200,7 @@ export function LoginScreen() {
         )}
       </View>
       {/* In the scrolling content (not a pinned footer) so the open keyboard never leaves Continue covering the password. */}
-      <View style={styles.actions}>
+      <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.md }]}>
         <Button large label={t('common.continue')} onPress={() => void submit()} loading={busy} />
         <Pressable accessibilityRole="link" onPress={contactAdmin} style={styles.trouble}>
           <Text variant="subheading" tone="primary">{t('auth.trouble')}</Text>

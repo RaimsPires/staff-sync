@@ -78,7 +78,7 @@ export function maskPhone(dial: string, national: string): string {
 }
 
 /** Lower case without accents, for matching typed text against names. */
-export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`´]/g, "'").toLowerCase();
 
 /** Countries whose name contains `q` (already normalised), best matches first. */
 export function searchByName(all: Country[], q: string): Country[] {
