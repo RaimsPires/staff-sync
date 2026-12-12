@@ -60,6 +60,16 @@ def effective_status(r: AttendanceRecord) -> str:
     return "flagged" if r.flags and r.flag_outcome == "pending" else r.status
 
 
+def current_approval(history: list[dict]) -> dict | None:
+    """The sign-off that still counts: one made before the record was reused for a check-in reviewed the absence, not it."""
+    for h in reversed(history):
+        if h.get("voids_approval"):
+            return None
+        if h.get("approval"):
+            return h
+    return None
+
+
 def wkt(lng: float, lat: float) -> str:
     return f"SRID=4326;POINT({lng} {lat})"
 
@@ -81,7 +91,7 @@ async def to_read(ctx: RequestContext, recs: list[AttendanceRecord]) -> list[Rec
         site, shift = sites[r.site_id], shifts.get(r.shift_id) if r.shift_id else None
         tz = ZoneInfo(site.timezone)
         emp = emps.get(r.employee_id)
-        approval = next((h for h in reversed(r.edit_history) if h.get("approval")), None)
+        approval = current_approval(r.edit_history)
         out.append(RecordRead(
             id=r.id, date=r.occurred_at.astimezone(tz).date(), employee_id=r.employee_id, employee_name=users[emp.user_id].full_name if emp else None,
             site={"id": site.id, "name": site.name}, shift_id=r.shift_id, scheduled_start=_hm(shift.starts_at, tz) if shift else None, scheduled_end=_hm(shift.ends_at, tz) if shift else None,
@@ -183,7 +193,7 @@ _CHECK_IN_FIELDS = ("site_id", "occurred_at", "check_in_at", "in_point", "in_acc
 async def _place(ctx: RequestContext, rec: AttendanceRecord) -> AttendanceRecord:
     """One record per shift: when this shift is already marked `absent` (by the no-show job or a manager) and the employee
     turns up anyway, the check-in is written onto that record instead of adding a second one beside it. The history keeps
-    what the absence said, so a manager's decision is not lost."""
+    what the absence said, so a manager's decision is not lost, but a sign-off of the absence does not cover the check-in."""
     stale = None
     if rec.shift_id:
         stale = (await ctx.session.exec(select(AttendanceRecord).where(AttendanceRecord.shift_id == rec.shift_id, AttendanceRecord.status == "absent",
@@ -193,11 +203,13 @@ async def _place(ctx: RequestContext, rec: AttendanceRecord) -> AttendanceRecord
         return rec
     before = {"status": stale.status, "method": stale.method, "actor_user_id": str(stale.actor_user_id) if stale.actor_user_id else None,
               "occurred_at": stale.occurred_at.isoformat(), "notes": stale.notes}
+    signed = current_approval(stale.edit_history)
+    before |= {"approved_by": signed.get("by_name") if signed else None, "approved_at": signed["at"] if signed else None}
     for name in _CHECK_IN_FIELDS:
         setattr(stale, name, getattr(rec, name))
     stale.notes = rec.notes or stale.notes  # a proxy check-in's note wins; the absence reason stays in `before`
     stale.edit_history = [*stale.edit_history, {"at": datetime.now(UTC).isoformat(), "by": str(ctx.user.id), "by_name": ctx.user.full_name,
-                                                "before": before, "after": {"status": rec.status, "method": rec.method}, "reason": "Checked in after being marked absent"}]
+                                                "before": before, "after": {"status": rec.status, "method": rec.method}, "reason": "Checked in after being marked absent", "voids_approval": True}]
     stale.version += 1
     ctx.session.add(stale)
     return stale

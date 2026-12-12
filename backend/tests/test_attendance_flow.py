@@ -234,3 +234,26 @@ async def test_offline_sync_after_absent_reuses_the_record(client, mailbox):
     assert rec["id"] == absent["id"] and rec["offline_synced"] and rec["check_in_at"]
     assert len((await admin.get("/attendance")).json()["items"]) == 1
     assert (await admin.get(f"/attendance/{rec['id']}")).json()["history"][-1]["before"]["status"] == "absent"
+
+
+async def test_signed_off_absence_does_not_sign_off_the_later_checkin(client, mailbox):
+    admin, ids, emp = await world(client, mailbox)
+    shift_id = (await emp.get("/me/shifts/today")).json()[0]["id"]
+    await mark_no_shows()
+    absent = (await emp.get(f"/me/attendance/for-shift/{shift_id}")).json()
+    approve = {"action": "approve", "record_ids": [absent["id"]], "shift_ids": [], "reason": "Absence noted"}
+    assert (await admin.post("/attendance/bulk", approve)).json() == {"processed": 1}
+
+    r = await emp.post("/attendance/check-in", event("evt-signed-0001", site_id=ids["site_id"], shift_id=shift_id))
+    assert r.status_code == 200, r.text
+    rec = r.json()["record"]
+    assert rec["id"] == absent["id"]
+    assert rec["approved_by"] is None and rec["approved_at"] is None  # nobody has reviewed the check-in
+    roster = (await admin.get("/attendance/live")).json()[0]["rows"]
+    assert [row["approved_by"] for row in roster if row["record_id"] == rec["id"]] == [None]
+    before = (await admin.get(f"/attendance/{rec['id']}")).json()["history"][-1]["before"]
+    assert before["approved_by"] == "Olive Owner" and before["approved_at"]
+
+    assert (await admin.post("/attendance/bulk", approve)).json() == {"processed": 1}
+    assert (await admin.get(f"/attendance/{rec['id']}")).json()["record"]["approved_by"] == "Olive Owner"
+    assert (await admin.post("/attendance/bulk", approve)).json() == {"processed": 0}

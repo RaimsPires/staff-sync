@@ -19,7 +19,7 @@ from staffsync.modules.alerts.models import Alert
 from staffsync.modules.attendance import rules
 from staffsync.modules.attendance.models import AttendanceNote, AttendanceRecord
 from staffsync.modules.attendance.schemas import BulkIn, Counters, FlagOut, LiveSite, ManualRecordIn, RecordPatch, RosterRow
-from staffsync.modules.attendance.service import AttendanceRepository, effective_status, to_read
+from staffsync.modules.attendance.service import AttendanceRepository, current_approval, effective_status, to_read
 from staffsync.modules.auth.models import User
 from staffsync.modules.employees.models import Employee, EmployeeNote
 from staffsync.modules.leave.models import LeaveRequest
@@ -179,7 +179,7 @@ async def bulk(ctx: RequestContext, body: BulkIn) -> dict:
             if alert:
                 await resolve_alert(ctx, alert, "approved", body.reason)
                 done += 1
-            elif not any(h.get("approval") for h in rec.edit_history):  # a plain record: sign it off once
+            elif current_approval(rec.edit_history) is None:  # a plain record: sign it off once
                 rec.edit_history = [*rec.edit_history, {"at": datetime.now(UTC).isoformat(), "by": str(ctx.user.id), "by_name": ctx.user.full_name, "approval": True, "reason": body.reason}]
                 ctx.session.add(rec)
                 audit(ctx, "attendance.approved", "attendance", rec.id, reason=body.reason, employee_id=rec.employee_id)
@@ -234,7 +234,7 @@ async def site_roster(ctx: RequestContext, site: Site, now: datetime | None = No
         if emp is None:
             continue
         u, rec = users[emp.user_id], recs.get(sh.id)
-        approval = next((h for h in reversed(rec.edit_history) if h.get("approval")), None) if rec else None
+        approval = current_approval(rec.edit_history) if rec else None
         c.expected += 1
         if sh.status == "on_leave":
             st, c.on_leave = "on_leave", c.on_leave + 1
