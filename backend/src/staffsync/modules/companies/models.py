@@ -26,7 +26,7 @@ class Company(IdMixin, TimestampMixin, SoftDeleteMixin, SQLModel, table=True):
     subscription_status: str | None = None
     current_period_end: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True)))
     trial_ends_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True)))
-    seat_limit: int = 10
+    seat_limit: int = 10000  # effectively unlimited at launch (billing is not offered); the column has no database default
     onboarding_step: int = 1
     onboarding_done: bool = False
     retention_days: int = 90

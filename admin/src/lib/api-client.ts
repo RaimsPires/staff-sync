@@ -1,4 +1,5 @@
 import axios, { AxiosError, type AxiosHeaders, type AxiosInstance, type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios";
+import { errorMessage } from "./api-messages";
 
 /** Machine-readable codes the client raises itself (the backend's own `code` values pass through unchanged). */
 export type ClientErrorCode = "NETWORK" | "TIMEOUT" | "CANCELED" | "UNKNOWN";
@@ -358,7 +359,7 @@ export class ApiClient {
     return new ApiError(
       status,
       typeof code === "string" ? code : "UNKNOWN",
-      typeof detail === "string" && detail ? detail : CLIENT_MESSAGES[lang].UNKNOWN,
+      errorMessage(typeof code === "string" ? code : "UNKNOWN", detail, lang, CLIENT_MESSAGES[lang].UNKNOWN),
       typeof request_id === "string" ? request_id : (headers?.["x-request-id"] as string | undefined),
       Array.isArray(errors) ? (errors as FieldError[]) : [],
       extra,
