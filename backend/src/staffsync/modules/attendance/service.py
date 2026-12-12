@@ -174,12 +174,16 @@ async def _result(ctx: RequestContext, rec: AttendanceRecord) -> CheckResult:
     return CheckResult(record=read, flags=read.flags)
 
 
-_KEEP_ON_ADOPT = {"id", "company_id", "created_at", "updated_at", "deleted_at", "version", "edit_history", "notes"}
+# What a check-in writes onto an `absent` record it reuses. Everything else (the employee's comment, the history, any column
+# added later) stays as it was.
+_CHECK_IN_FIELDS = ("site_id", "occurred_at", "check_in_at", "in_point", "in_accuracy_m", "distance_m", "method", "actor_user_id", "status", "late_min",
+                    "flags", "flag_outcome", "selfie_keys", "offline_synced", "client_event_id", "device_hash")
 
 
 async def _place(ctx: RequestContext, rec: AttendanceRecord) -> AttendanceRecord:
-    """One record per shift: when the no-show job already marked this shift `absent` and the employee turns up anyway, the
-    check-in is written onto that record (kept id, history and note) instead of adding a second one beside it."""
+    """One record per shift: when this shift is already marked `absent` (by the no-show job or a manager) and the employee
+    turns up anyway, the check-in is written onto that record instead of adding a second one beside it. The history keeps
+    what the absence said, so a manager's decision is not lost."""
     stale = None
     if rec.shift_id:
         stale = (await ctx.session.exec(select(AttendanceRecord).where(AttendanceRecord.shift_id == rec.shift_id, AttendanceRecord.status == "absent",
@@ -187,11 +191,13 @@ async def _place(ctx: RequestContext, rec: AttendanceRecord) -> AttendanceRecord
     if stale is None:
         ctx.session.add(rec)
         return rec
-    for name in AttendanceRecord.model_fields:
-        if name not in _KEEP_ON_ADOPT:
-            setattr(stale, name, getattr(rec, name))
-    stale.notes = rec.notes or stale.notes
-    stale.edit_history = [*stale.edit_history, {"at": datetime.now(UTC).isoformat(), "by": str(ctx.user.id), "by_name": ctx.user.full_name, "after": {"status": rec.status}, "reason": "Checked in after being marked absent"}]
+    before = {"status": stale.status, "method": stale.method, "actor_user_id": str(stale.actor_user_id) if stale.actor_user_id else None,
+              "occurred_at": stale.occurred_at.isoformat(), "notes": stale.notes}
+    for name in _CHECK_IN_FIELDS:
+        setattr(stale, name, getattr(rec, name))
+    stale.notes = rec.notes or stale.notes  # a proxy check-in's note wins; the absence reason stays in `before`
+    stale.edit_history = [*stale.edit_history, {"at": datetime.now(UTC).isoformat(), "by": str(ctx.user.id), "by_name": ctx.user.full_name,
+                                                "before": before, "after": {"status": rec.status, "method": rec.method}, "reason": "Checked in after being marked absent"}]
     stale.version += 1
     ctx.session.add(stale)
     return stale

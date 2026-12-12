@@ -167,3 +167,70 @@ async def test_checkin_after_absent_reuses_or_supersedes_absent_record(client, m
     assert for_shift["check_in_at"] and for_shift["check_out_at"] is None
     out = await emp.post("/attendance/check-out", event("evt-absent-02"))
     assert out.status_code == 200 and out.json()["record"]["id"] == absent["id"]
+
+
+async def mark_no_shows():
+    """Run the no-show job as if two hours had passed, so today's shift becomes `absent`."""
+    from datetime import UTC
+
+    from staffsync.core.db import session_scope
+    from staffsync.workers import tasks
+
+    async with session_scope(bypass=True) as s:
+        assert await tasks.detect_absences(s, now=datetime.now(UTC) + timedelta(hours=2)) == 1
+
+
+async def test_checkin_keeps_the_absence_history_comment_and_note(client, mailbox):
+    admin, ids, emp = await world(client, mailbox)
+    shift_id = (await emp.get("/me/shifts/today")).json()[0]["id"]
+    marked = await admin.post("/attendance/bulk", {"action": "mark_absent", "record_ids": [], "shift_ids": [shift_id], "reason": "Nobody saw him"})
+    assert marked.json() == {"processed": 1}
+    absent = (await emp.get(f"/me/attendance/for-shift/{shift_id}")).json()
+    await admin.post("/attendance/bulk", {"action": "mark_absent", "record_ids": [absent["id"]], "shift_ids": [], "reason": "Confirmed"})
+    assert (await emp.post(f"/me/attendance/{absent['id']}/comment", {"comment": "The bus broke down"})).status_code == 204
+
+    r = await emp.post("/attendance/check-in", event("evt-keep-0001", site_id=ids["site_id"], shift_id=shift_id))
+    assert r.status_code == 200, r.text
+    rec = r.json()["record"]
+    assert rec["id"] == absent["id"]
+    assert rec["employee_comment"] == "The bus broke down"
+    assert rec["admin_note"] == "Nobody saw him"
+
+    history = (await admin.get(f"/attendance/{rec['id']}")).json()["history"]
+    assert [h["reason"] for h in history] == ["Confirmed", "Checked in after being marked absent"]
+    before = history[-1]["before"]
+    assert before["status"] == "absent" and before["method"] == "admin" and before["actor_user_id"] and before["notes"] == "Nobody saw him"
+    assert before["occurred_at"]
+    assert history[-1]["after"] == {"status": rec["base_status"], "method": rec["method"]}
+
+
+async def test_proxy_checkin_after_absent_reuses_the_record(client, mailbox):
+    admin, ids, emp = await world(client, mailbox)
+    shift_id = (await emp.get("/me/shifts/today")).json()[0]["id"]
+    await mark_no_shows()
+    absent = (await emp.get(f"/me/attendance/for-shift/{shift_id}")).json()
+    assert (await emp.post(f"/me/attendance/{absent['id']}/comment", {"comment": "Flat battery"})).status_code == 204
+
+    r = await admin.post("/attendance/proxy/check-in", {"employee_id": emp.id, "site_id": ids["site_id"], "shift_id": shift_id, "reason": "Saw him arrive", "client_event_id": "proxy-absent-01"})
+    assert r.status_code == 200, r.text
+    rec = r.json()["record"]
+    assert rec["id"] == absent["id"] and rec["check_in_at"] and rec["method"] == "admin"
+    assert rec["employee_comment"] == "Flat battery" and rec["admin_note"] == "Saw him arrive"
+    assert len((await admin.get("/attendance")).json()["items"]) == 1
+    before = (await admin.get(f"/attendance/{rec['id']}")).json()["history"][-1]["before"]
+    assert before["status"] == "absent" and before["method"] == "system" and before["actor_user_id"] is None
+
+
+async def test_offline_sync_after_absent_reuses_the_record(client, mailbox):
+    admin, ids, emp = await world(client, mailbox)
+    shift_id = (await emp.get("/me/shifts/today")).json()[0]["id"]
+    await mark_no_shows()
+    absent = (await emp.get(f"/me/attendance/for-shift/{shift_id}")).json()
+
+    ev = {**event("evt-offline-absent", at=datetime.now(TZ) - timedelta(minutes=5), site_id=ids["site_id"], shift_id=shift_id), "type": "check_in"}
+    result = (await emp.post("/attendance/sync", {"events": [ev]})).json()["results"][0]
+    assert result["ok"], result
+    rec = result["result"]["record"]
+    assert rec["id"] == absent["id"] and rec["offline_synced"] and rec["check_in_at"]
+    assert len((await admin.get("/attendance")).json()["items"]) == 1
+    assert (await admin.get(f"/attendance/{rec['id']}")).json()["history"][-1]["before"]["status"] == "absent"
