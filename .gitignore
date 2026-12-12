@@ -12,3 +12,6 @@ backups/
 screenshots/
 admin/test-results/
 admin/playwright-report/
+
+# Production secrets the runbook puts beside the compose file (examples stay tracked)
+deploy/*.env

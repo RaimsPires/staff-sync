@@ -29,8 +29,7 @@ The backend runs from `deploy/compose.prod.example.yml` on the VPS; files go to 
    (not the one in `backend/docker/01-app-role.sql`, which is for development): `CREATE ROLE staffsync_app LOGIN PASSWORD '...' NOSUPERUSER NOBYPASSRLS;`
    then `GRANT CONNECT ON DATABASE <db> TO staffsync_app;`. The migrations grant table rights only if the role exists.
 4. Clone the repository on the VPS, put `backend.env` next to the compose file (`deploy/`), `chmod 600` it. Start from
-   `backend/.env.example` with `APP_ENV=prod`, then set the secrets (next section). Never commit it (`.gitignore` does not
-   cover `deploy/backend.env`).
+   `backend/.env.example` with `APP_ENV=prod`, then set the secrets (next section). Never commit it.
 5. From `deploy/`: `build`, `run --rm migrate`, `up -d --wait api worker` (commands at the top of the compose file).
    Set `STAFFSYNC_VERSION` to the git SHA so a rollback has a tag to go back to.
 6. Put a reverse proxy on the host in front of `127.0.0.1:8000` for HTTPS. With Caddy:
