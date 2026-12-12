@@ -120,15 +120,15 @@ Admin (Playwright, each is a `test.fixme`):
 - [ ] The dashboard Punctuality card shows "NaN%" when nobody has checked in
 - [ ] The invitation screen shows the site-manager perks list and subtitle whatever role was invited
 Mobile (Maestro):
-- [ ] Sign-in: the keyboard hides the password field behind the Continue button
-- [ ] Duplicate attendance records for one shift (an `absent` record plus the check-in's `late` one); Home keeps showing "Check in"
-- [ ] The manager Site roster shows a raw ISO timestamp ("In 2026-12-11T16:43:45.249916Z")
-- [ ] The new-leave screen sends GET `/me/leave/requests/` (no `enabled`), which redirects, loses the auth header and loops on token refresh
+- [x] Sign-in: the keyboard hides the password field behind the Continue button (022d2a3; confirmed by 01-sign-in on the simulator)
+- [x] Duplicate attendance records for one shift (an `absent` record plus the check-in's `late` one); Home keeps showing "Check in" (06fe9ae; backend test; Maestro history assertion not yet run to green)
+- [x] The manager Site roster shows a raw ISO timestamp ("In 2026-12-11T16:43:45.249916Z") (3bf2b50; Maestro assertion not yet run)
+- [x] The new-leave screen sends GET `/me/leave/requests/` (no `enabled`), which redirects, loses the auth header and loops on token refresh (3bf2b50)
 - [ ] The country picker shows ISO codes and its search does not filter
-- [ ] Missing accessible names: radio cards, and the roster "+" button is labelled "Manager"
+- [x] Missing accessible names: radio cards, and the roster "+" button is labelled "Manager" (3bf2b50)
 - [ ] The "Save Password?" sheet after sign-in can take the last OTP digit (add `textContentType`/`autoComplete` hints)
-- [ ] Leave balance looks wrong after a request ("0 pending", unpaid leave "0 / of 1 days left"), low confidence
-- [ ] TIME_TAMPERED flag on a simulator check-in, cause not found
+- [ ] Leave balance: a request dated next year is booked on next year's balance, but the Leave and New leave screens only ask for the current year, so it shows "0 pending" and the wrong remaining days (decide which year to show; "of 1 days left" for unpaid leave is fixed, 3bf2b50)
+- [x] TIME_TAMPERED on check-in: the GPS fix time taken when the screen opened was sent at submit, so waiting over 5 minutes flagged it (3bf2b50 takes a new fix after 60 s; not seen on a real phone)
 - [ ] `login-screen.tsx` maps every unknown error to "Enter a valid phone number or email"
 Backend:
 - [ ] `branch_admin` grants bypass the `_cannot_exceed` / HAS_OTHER_ROLE guards (pre-existing)
