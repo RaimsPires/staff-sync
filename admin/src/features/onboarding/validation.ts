@@ -1,3 +1,4 @@
+import { billingEnabled } from "@/lib/launch-flags";
 import { passwordScore } from "@/lib/password";
 import type { FieldErrors, OnboardingForm, Person } from "./types";
 
@@ -69,7 +70,7 @@ export function validateStep(step: number, f: OnboardingForm, code: string[]): F
       });
       break;
     case 8:
-      if (!f.plan) e.plan = "planRequired";
+      if (billingEnabled && !f.plan) e.plan = "planRequired";
       break;
   }
   return e;

@@ -106,7 +106,8 @@
       "verify": "Vérifier",
       "sendInvites": "{count, plural, one {Envoyer # invitation} other {Envoyer # invitations}}",
       "startTrial": "Démarrer l’essai gratuit de {days} jours",
-      "startTrialOn": "Démarrer l’essai de {days} jours sur {plan}"
+      "startTrialOn": "Démarrer l’essai de {days} jours sur {plan}",
+      "finish": "Terminer la configuration"
     },
     "steps": {
       "1": {
@@ -156,6 +157,12 @@
         "sub": "Facturé par employé",
         "title": "Choisissez une offre",
         "description": "Choisissez ce qui convient. Votre essai gratuit de 30 jours démarre sur cette offre, et vous pouvez en changer à tout moment."
+      },
+      "finish": {
+        "label": "Terminer",
+        "sub": "Prêt à démarrer",
+        "title": "Vérifiez et terminez",
+        "description": "Votre espace est prêt à être créé. Vous pourrez tout modifier plus tard dans les paramètres."
       }
     },
     "account": {
@@ -312,6 +319,7 @@
         "branchSite": "Agence → Site",
         "hours": "Horaires",
         "invitedPlan": "Invités · Offre",
+        "invited": "Invités",
         "trial": "{plan} · essai de {days} jours"
       },
       "nextSteps": "Prochaines étapes",

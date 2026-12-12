@@ -1,7 +1,10 @@
+import { billingEnabled } from "@/lib/launch-flags";
 import { ALL_TIMEZONES } from "@/data/timezones";
 import type { LatLng, OnboardingForm } from "./types";
 
 export const TOTAL_STEPS = 8;
+/** Key of a step's texts under `Onboarding.steps`: the last step is a plain "finish" when billing is not offered. */
+export const stepKey = (n: number): string => (n === TOTAL_STEPS && !billingEnabled ? "finish" : String(n));
 /** The confirmation screen after the last step. */
 export const DONE_STEP = TOTAL_STEPS + 1;
 

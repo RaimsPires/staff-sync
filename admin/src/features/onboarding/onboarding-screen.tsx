@@ -5,10 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { useEffect } from "react";
 import { AuthToolbar } from "@/features/auth/auth-toolbar";
+import { billingEnabled } from "@/lib/launch-flags";
 import { localized } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { usePlans } from "@/store/plans";
-import { DONE_STEP, TOTAL_STEPS } from "./constants";
+import { DONE_STEP, stepKey, TOTAL_STEPS } from "./constants";
 import { OnboardingProvider, useOnboarding } from "./store";
 import { AccountStep } from "./steps/account-step";
 import { BranchStep } from "./steps/branch-step";
@@ -57,7 +58,7 @@ function Wizard() {
         </main>
       </div>
       <span className="sr-only" aria-live="polite">
-        {inWizard ? t("progress", { step, total: TOTAL_STEPS, label: t(`steps.${step}.label`) }) : t("complete")}
+        {inWizard ? t("progress", { step, total: TOTAL_STEPS, label: t(`steps.${stepKey(step)}.label`) }) : t("complete")}
       </span>
     </div>
   );
@@ -130,9 +131,9 @@ function StepRail() {
                 </div>
                 <div className="pb-4 pt-[3px]">
                   <div className={cn("text-[13.5px]", current ? "font-semibold" : "font-medium", current || done ? "text-text" : "text-text-3")}>
-                    {t(`steps.${n}.label`)}
+                    {t(`steps.${stepKey(n)}.label`)}
                   </div>
-                  <div className="text-[12px] text-text-3">{t(`steps.${n}.sub`)}</div>
+                  <div className="text-[12px] text-text-3">{t(`steps.${stepKey(n)}.sub`)}</div>
                 </div>
               </button>
             </li>
@@ -153,7 +154,7 @@ function WizardHeader() {
       <Image src="/staffsync-logo.png" alt="" width={28} height={28} className="object-contain min-[1000px]:hidden" />
       <div className="flex max-w-[340px] flex-1 flex-col gap-1.5">
         <div className="text-[12.5px] text-text-2">
-          {step === DONE_STEP ? t("complete") : t("progress", { step, total: TOTAL_STEPS, label: t(`steps.${step}.label`) })}
+          {step === DONE_STEP ? t("complete") : t("progress", { step, total: TOTAL_STEPS, label: t(`steps.${stepKey(step)}.label`) })}
         </div>
         <div className="h-1 overflow-hidden rounded bg-neutral-bg" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full rounded bg-accent transition-[width] duration-300" style={{ width: `${pct}%` }} />
@@ -174,8 +175,8 @@ function StepIntro() {
     <>
       <div>
         <div className="mb-1.5 font-mono text-[12px] font-medium text-accent">{t("eyebrow", { step, total: TOTAL_STEPS })}</div>
-        <h1 className="m-0 text-[26px] font-semibold tracking-tight">{t(`steps.${step}.title`)}</h1>
-        <p className="mb-0 mt-1.5 text-[14px] text-text-2 text-pretty">{t(`steps.${step}.description`)}</p>
+        <h1 className="m-0 text-[26px] font-semibold tracking-tight">{t(`steps.${stepKey(step)}.title`)}</h1>
+        <p className="mb-0 mt-1.5 text-[14px] text-text-2 text-pretty">{t(`steps.${stepKey(step)}.description`)}</p>
       </div>
       {count > 0 && (
         <div role="alert" className="flex items-center gap-2.5 rounded-[10px] bg-bad-bg px-3.5 py-[11px] text-[13px] font-medium text-bad">
@@ -213,7 +214,7 @@ function WizardFooter() {
             ? t("nav.sendInvites", { count: invited })
             : t("nav.continue")
           : step === 8
-            ? chosen ? t("nav.startTrialOn", { plan: planName, days: trialDays }) : t("nav.startTrial", { days: trialDays })
+            ? !billingEnabled ? t("nav.finish") : chosen ? t("nav.startTrialOn", { plan: planName, days: trialDays }) : t("nav.startTrial", { days: trialDays })
             : t("nav.continue");
 
   return (

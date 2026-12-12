@@ -4,6 +4,7 @@ import { ArrowRight, Check, PartyPopper } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
 import Link from "next/link";
+import { billingEnabled } from "@/lib/launch-flags";
 import { localized } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { usePlans } from "@/store/plans";
@@ -37,7 +38,7 @@ export function DoneStep() {
     { label: t("recap.company"), value: form.company || "—" },
     { label: t("recap.branchSite"), value: `${form.branch || "—"} → ${form.siteName || "—"}` },
     { label: t("recap.hours"), value: `${dayRange} ${form.start}–${form.end}` },
-    { label: t("recap.invitedPlan"), value: `${invited} · ${planName}` },
+    billingEnabled ? { label: t("recap.invitedPlan"), value: `${invited} · ${planName}` } : { label: t("recap.invited"), value: String(invited) },
   ];
 
   return (

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useData } from "@/store/data";
 import { pendingIn, useLeave } from "@/store/leave";
 import { useSession } from "@/store/session";
+import { billingEnabled } from "@/lib/launch-flags";
 import { localized } from "@/lib/plans";
 import { usePresence } from "@/lib/use-presence";
 import { useCurrentPlan, usePlans } from "@/store/plans";
@@ -118,7 +119,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           })}
         </nav>
 
-        {perms.admin && plan && (
+        {billingEnabled && perms.admin && plan && (
           <>
             <div className={cn("mt-3 flex flex-col gap-2 rounded-[10px] border border-border bg-surface-2 p-3", hideOnRail)}>
               <div className="flex items-baseline justify-between gap-2">

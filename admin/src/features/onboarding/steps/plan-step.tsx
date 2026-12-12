@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { localized, planPrice } from "@/lib/plans";
+import { billingEnabled } from "@/lib/launch-flags";
 import { cn } from "@/lib/utils";
 import { usePlans } from "@/store/plans";
 import { SIZES } from "../constants";
@@ -27,6 +28,8 @@ export function PlanStep() {
   const yearly = form.billing === "yearly";
   const money = (n: number) => format.number(n, { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
   const label = (id: string) => { const f = features.find((x) => x.id === id); return f ? localized(f.label, locale) : id; };
+
+  if (!billingEnabled) return null;
 
   return (
     <>

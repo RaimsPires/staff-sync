@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import { bootstrap, selectCompany } from "@/services/auth";
 import { toWorkspaces } from "@/services/workspaces";
+import { billingEnabled } from "@/lib/launch-flags";
 import { useAuth } from "@/store/auth";
 import type { Role } from "@/types/auth";
 import type { LastAccess, Workspace } from "@/types/workspace";
@@ -140,9 +141,11 @@ export function WorkspacesScreen() {
                     <div className="-mt-1 mb-1 ml-[18px] flex items-center gap-2 text-[12.5px] text-warn">
                       <TriangleAlert size={14} />
                       {t("trialEndedDescription")}{" "}
-                      <a href="/settings/plans" className="font-medium">
-                        {t("choosePlan")}
-                      </a>
+                      {billingEnabled && (
+                        <a href="/settings/plans" className="font-medium">
+                          {t("choosePlan")}
+                        </a>
+                      )}
                     </div>
                   )}
                 </div>

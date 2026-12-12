@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { billingEnabled } from "@/lib/launch-flags";
 import { SEED_FEATURES, SEED_PLANS, TRIAL_DAYS } from "@/data/plans";
 import type { BillingCycle, Plan, PlanFeature, PlanId, Subscription } from "@/types/plans";
 
@@ -43,4 +44,4 @@ export const useCurrentPlan = (): Plan | null => {
 };
 
 /** Employee seats the server allows, or null when unknown (billing not loaded or not permitted). */
-export const useSeatLimit = (): number | null => usePlans((s) => s.subscription?.seatLimit ?? null);
+export const useSeatLimit = (): number | null => usePlans((s) => (billingEnabled ? (s.subscription?.seatLimit ?? null) : null));

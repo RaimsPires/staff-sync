@@ -12,6 +12,7 @@ import { ChangePasswordStep } from "./change-password-step";
 import { MfaStep } from "./mfa-step";
 import { useOnline } from "@/lib/use-online";
 import { cn } from "@/lib/utils";
+import { ssoEnabled } from "@/lib/launch-flags";
 import { MicrosoftMark } from "./provider-marks";
 import { LOCK_MS, MAX_ATTEMPTS, useLockout } from "./use-lockout";
 import { markSignedIn } from "@/lib/auth-cookie";
@@ -309,22 +310,26 @@ export function SignInForm({ previewState = "default" }: { previewState?: Previe
         </button>
       </form>
 
-      <div className="flex items-center gap-3 text-[12px] text-text-3">
-        <span className="h-px flex-1 bg-border" />
-        {t("or")}
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      {ssoEnabled && (
+        <>
+        <div className="flex items-center gap-3 text-[12px] text-text-3">
+          <span className="h-px flex-1 bg-border" />
+          {t("or")}
+          <span className="h-px flex-1 bg-border" />
+        </div>
 
-      <div className="flex flex-col gap-2.5">
-        <Button size="lg" onClick={() => sso("Google")} disabled={blocked} className="gap-2.5 rounded-[10px] text-[14px]">
-          <FcGoogle size={18} />
-          {t("google")}
-        </Button>
-        <Button size="lg" onClick={() => sso("Microsoft")} disabled={blocked} className="gap-2.5 rounded-[10px] text-[14px]">
-          <MicrosoftMark />
-          {t("microsoft")}
-        </Button>
-      </div>
+        <div className="flex flex-col gap-2.5">
+          <Button size="lg" onClick={() => sso("Google")} disabled={blocked} className="gap-2.5 rounded-[10px] text-[14px]">
+            <FcGoogle size={18} />
+            {t("google")}
+          </Button>
+          <Button size="lg" onClick={() => sso("Microsoft")} disabled={blocked} className="gap-2.5 rounded-[10px] text-[14px]">
+            <MicrosoftMark />
+            {t("microsoft")}
+          </Button>
+        </div>
+        </>
+      )}
 
       <p className="m-0 text-center text-[13.5px] text-text-2">
         {t("noAccount")}{" "}

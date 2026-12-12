@@ -5,6 +5,7 @@ import { defaultScope } from "@/lib/scope";
 import { resetCompanyStores } from "@/services/company-reset";
 import { installOrgRemotes, loadOrg } from "@/services/org";
 import { installLeaveRemote, loadLeave, loadLeaveTypes } from "@/services/leave";
+import { billingEnabled } from "@/lib/launch-flags";
 import { loadBilling } from "@/services/billing";
 import { hydrateProfile, loadSessions } from "@/services/profile";
 import { installReportsRemote, loadSavedReports } from "@/services/reports";
@@ -80,7 +81,7 @@ export async function loadMe(): Promise<Me> {
     if (me.permissions.includes("leave.view")) await step("leave", loadLeave);
     installSettingsRemote();
     await step("settings", loadSettings);
-    if (me.permissions.includes("billing.manage")) await step("billing", loadBilling);
+    if (billingEnabled && me.permissions.includes("billing.manage")) await step("billing", loadBilling);
     hydrateProfile();
     void step("sessions", loadSessions);
     installReportsRemote();

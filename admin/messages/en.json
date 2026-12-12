@@ -106,7 +106,8 @@
       "verify": "Verify",
       "sendInvites": "{count, plural, one {Send # invite} other {Send # invites}}",
       "startTrial": "Start {days}-day free trial",
-      "startTrialOn": "Start {days}-day trial on {plan}"
+      "startTrialOn": "Start {days}-day trial on {plan}",
+      "finish": "Finish setup"
     },
     "steps": {
       "1": {
@@ -156,6 +157,12 @@
         "sub": "Billed per employee",
         "title": "Choose a plan",
         "description": "Pick what fits now. Your 30-day free trial starts on this plan, and you can change plans at any time."
+      },
+      "finish": {
+        "label": "Finish",
+        "sub": "Ready to go",
+        "title": "Review and finish",
+        "description": "Your workspace is ready to be created. You can change everything later in Settings."
       }
     },
     "account": {
@@ -312,6 +319,7 @@
         "branchSite": "Branch → Site",
         "hours": "Hours",
         "invitedPlan": "Invited · Plan",
+        "invited": "Invited",
         "trial": "{plan} · {days}-day trial"
       },
       "nextSteps": "Next steps",

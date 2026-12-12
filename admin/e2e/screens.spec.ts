@@ -64,8 +64,6 @@ test("signed out: sign-in, public and auth pages", async () => {
   await shot(page, "reset-password");
   await page.goto("/onboarding");
   await shot(page, "onboarding");
-  await page.goto("/sso");
-  await shot(page, "sso");
 });
 
 test("dashboard pages", async () => {
@@ -174,14 +172,11 @@ test("dashboard pages", async () => {
   await visit(page, "/audit", "Audit log", "audit");
 
   await visit(page, "/settings", "Company profile", "settings-company");
-  for (const section of ["Attendance rules", "Leave policies", "Notifications", "Integrations", "Billing", "Danger zone"]) {
+  for (const section of ["Attendance rules", "Leave policies", "Notifications", "Integrations", "Danger zone"]) {
     await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: section }).click();
     await expect(page.getByRole("heading", { level: 1, name: section })).toBeVisible();
     await shot(page, `settings-${section.toLowerCase().replace(/\W+/g, "-")}`);
   }
-  await page.goto("/settings/plans");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await shot(page, "settings-plans");
 
   await page.goto("/profile");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

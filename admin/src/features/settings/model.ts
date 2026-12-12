@@ -1,9 +1,11 @@
 import { TIMEZONES } from "@/data/settings";
+import { billingEnabled } from "@/lib/launch-flags";
 import type { SettingsValues } from "@/types/settings";
 
 export type ScalarKey = Exclude<keyof SettingsValues, "notif">;
 export type SectionId = "company" | "attendance" | "leave" | "notif" | "integ" | "billing" | "danger";
-export const SECTIONS: SectionId[] = ["company", "attendance", "leave", "notif", "integ", "billing", "danger"];
+/** The Billing section is only there when billing is offered (see lib/launch-flags). */
+export const SECTIONS: SectionId[] = (["company", "attendance", "leave", "notif", "integ", "billing", "danger"] as const).filter((id) => id !== "billing" || billingEnabled);
 
 export interface Option { value: string; /** Literal label; otherwise the option is translated. */ label?: string }
 
