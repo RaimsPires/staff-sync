@@ -166,5 +166,6 @@ def test_worker_jobs_are_registered_under_distinct_names():
     from staffsync.workers.settings import WorkerSettings
 
     names = [f.__qualname__ for f in WorkerSettings.functions]
-    assert len(set(names)) == len(names) == 9
+    assert len(set(names)) == len(names) == 10
+    assert "auto_checkouts" in {c.coroutine.__qualname__ for c in WorkerSettings.cron_jobs}
     assert "relay_outbox" in names

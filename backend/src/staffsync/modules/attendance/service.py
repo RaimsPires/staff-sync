@@ -17,7 +17,7 @@ from staffsync.core.outbox import emit
 from staffsync.core.redis import get_redis
 from staffsync.core.security import verify_password
 from staffsync.modules.alerts.service import raise_for_record
-from staffsync.modules.attendance import rules
+from staffsync.modules.attendance import auto_checkout, rules
 from staffsync.modules.attendance.models import AttendanceRecord
 from staffsync.modules.attendance.schemas import CheckEventIn, CheckResult, FlagOut, ProxyIn, RecordRead
 from staffsync.modules.attendance.verifiers import Evidence, Flag, run_pipeline
@@ -271,7 +271,10 @@ async def check_out(ctx: RequestContext, ev: CheckEventIn, *, offline: bool = Fa
         return await _result(ctx, dup)
     rec = await _open_record(ctx, emp.id, ev.shift_id)
     if rec is None:
-        raise Conflict("You are not checked in", code="NO_OPEN_RECORD")
+        rec = await auto_checkout.replaceable(ctx.session, emp.id, ev.shift_id, ev.captured_at)
+        if rec is None:
+            raise Conflict("You are not checked in", code="NO_OPEN_RECORD")
+        await auto_checkout.supersede(ctx.session, rec)
     site = (await ctx.session.get(Site, rec.site_id))
     assert site is not None
     shift = await ctx.session.get(Shift, rec.shift_id) if rec.shift_id else None

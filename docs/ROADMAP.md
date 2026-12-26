@@ -18,7 +18,7 @@ The main features for a first launch are built: backend, admin dashboard and mob
 - **Flaky mobile tests:** the first run failed 3 tests on the 5-second timeout (two next-year leave tests, one sign-in test). It ran straight after the admin build. Both reruns passed. This can make CI fail at random.
 - **End to end:** not rerun here. The checklist records a green run on 2026-12-12 (12 Maestro flows, 34 Playwright tests).
 - **Not covered:** real devices, real providers (e-mail, SMS, push, R2, Stripe, SSO), load, coverage measurement.
-- **Git:** `fix/e2e-bugs-launch-prep` is 27 commits ahead of `main` and has no upstream. These fixes exist only on this machine.
+- **Git:** `fix/e2e-bugs-launch-prep` was merged into `main` and pushed on 2026-12-26.
 
 ## 2. Defects and gaps found in this analysis
 
@@ -28,7 +28,7 @@ None of these were in the checklist, except where noted. They were found by read
 
 | # | Problem | Where | Suggested fix | Effort |
 | --- | --- | --- | --- | --- |
-| 1 | **Auto check-out never happens.** The setting is saved, but no server code applies it. The admin shows a missing record as "on time" with a check-out time that does not exist in the database. | `applyRules` in [attendance-rules.ts](../admin/src/lib/attendance-rules.ts); only [defaults.py](../backend/src/staffsync/modules/settings/defaults.py) mentions it in the backend | Remove the option and that branch. Build it later in the worker, next to `missing_checkouts`. | S (remove), M (build) |
+| 1 | ~~Auto check-out never happens.~~ **Fixed** on `fix/auto-checkout`: the worker records the scheduled shift end and raises an alert for a manager. Not yet seen in a browser. | [auto_checkout.py](../backend/src/staffsync/modules/attendance/auto_checkout.py) | None | done |
 | 2 | **"Block mock location" does nothing.** A mock location is flagged whether the setting is on or off, and never refused. | [service.py](../backend/src/staffsync/modules/attendance/service.py), [verifiers.py](../backend/src/staffsync/modules/attendance/verifiers.py) (`block_mock` is never read) | Refuse the check-in when on, or remove the toggle | S |
 | 3 | **"Allow offline" is not enforced**, neither for the company nor for a site. | [sites/models.py](../backend/src/staffsync/modules/sites/models.py); the backend sync and the mobile app never read it | Enforce in both, or hide | S to M |
 | 4 | **Notification settings are ignored.** Admins can edit who is notified and how; the worker picks recipients by permission instead. Known as "after launch" work, but the screen is still shown. | `recipients` in [tasks.py](../backend/src/staffsync/workers/tasks.py) | Hide the screen for launch | S (hide), M (build) |
@@ -47,7 +47,7 @@ None of these were in the checklist, except where noted. They were found by read
 ### Needs the owner (accounts, decisions, hardware)
 
 - [ ] Fix GitHub billing so CI runs
-- [ ] Merge the current branch into `main` and push
+- [x] Merge the current branch into `main` and push (2026-12-26)
 - [ ] Rotate `JWT_SECRET` and `SERVER_PEPPER` (old values are in git history)
 - [ ] Production domain, with admin and API on the same site
 - [ ] Deploy API, worker and admin; set `FORWARDED_ALLOW_IPS`, `CORS_ORIGINS`, `PUBLIC_API_URL`
@@ -64,7 +64,7 @@ Steps are in the [deploy runbook](deploy-runbook.md).
 
 ### Can be coded now
 
-- [ ] Defects 1 to 4
+- [ ] Defects 2 to 4
 - [ ] New leave: preview warnings never show against the real API
 - [ ] Editing a "changes requested" leave can be blocked by its own days
 - [ ] The unpaid leave card says "0 days left"
@@ -123,8 +123,8 @@ The full list is in step 5 of the [checklist](../PRODUCTION-CHECKLIST.md).
 
 ## 8. Suggested order
 
-1. Merge and push the current branch; fix GitHub billing. **S**
-2. Fix defects 1 to 4 (hide what cannot be finished) and the flaky tests. **S to M**
+1. Fix GitHub billing (the branch is merged and pushed). **S**
+2. Fix defects 2 to 4 (hide what cannot be finished) and the flaky tests. **S to M**
 3. Fix the leave defects and add the error pages. **M**
 4. Set up staging and production, `eas init`, Sentry, backups. **M**
 5. Test on real phones and fix what breaks. **M to L**

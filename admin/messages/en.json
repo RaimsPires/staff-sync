@@ -3334,7 +3334,7 @@
       },
       "autoOut": {
         "label": "Auto check-out time",
-        "hint": "Open shifts are closed at this time."
+        "hint": "At this time, forgotten check-outs are recorded at the end of the shift."
       },
       "miss": {
         "label": "Missing check-out handling"

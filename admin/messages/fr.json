@@ -3334,7 +3334,7 @@
       },
       "autoOut": {
         "label": "Heure de départ automatique",
-        "hint": "Les services ouverts sont clos à cette heure."
+        "hint": "À cette heure, les départs oubliés sont enregistrés à la fin du service."
       },
       "miss": {
         "label": "Gestion des départs manquants"

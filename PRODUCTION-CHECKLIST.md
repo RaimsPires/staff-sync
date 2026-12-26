@@ -153,7 +153,7 @@ Backend:
 
 ### Found in the 2026-12-25 analysis (details: `docs/ROADMAP.md`)
 
-- [ ] Auto check-out setting is never applied by the server; the admin shows a made-up check-out time (`admin/src/lib/attendance-rules.ts`)
+- [x] Auto check-out: the worker now closes forgotten check-outs at the scheduled shift end (from the configured time, shifts of the last 2 days only), raises a missing check-out alert, and the employee's own late check-out still replaces it; the admin no longer invents one (`fix/auto-checkout`; browser check pending; needs `make worker`)
 - [ ] "Block mock location" setting has no effect
 - [ ] "Allow offline" (company and site) is not enforced
 - [ ] Notification settings screen is ignored by the worker: hide it or use it

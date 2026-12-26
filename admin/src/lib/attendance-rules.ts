@@ -10,14 +10,10 @@ export interface AttendanceRules {
   grace: number;
   /** Minutes before the shift end that still count as a normal departure. */
   early: number;
-  /** What happens to a shift with an arrival but no departure. */
-  miss: "flag" | "auto";
-  /** Time a missing departure is closed at when `miss` is "auto". */
-  autoOut: string;
 }
 
 export const DEFAULT_RULES: AttendanceRules = {
-  grace: DEFAULT_SETTINGS.grace, early: DEFAULT_SETTINGS.early, miss: DEFAULT_SETTINGS.miss, autoOut: DEFAULT_SETTINGS.autoOut,
+  grace: DEFAULT_SETTINGS.grace, early: DEFAULT_SETTINGS.early,
 };
 
 /** Minutes between a leave time and the scheduled end, or null when it can't be told (no data, overnight). */
@@ -36,10 +32,6 @@ function earlyBy(r: AttendanceRecord): number | null {
  * keep the status they were given.
  */
 export function applyRules(r: AttendanceRecord, rules: AttendanceRules): AttendanceRecord {
-  if (r.status === "missing" && !r.fraud && rules.miss === "auto") {
-    // "auto" closes the shift at the configured time.
-    return { ...r, status: "ontime", out: rules.autoOut };
-  }
   if (r.fraud || (r.flag && !r.cleared)) return r;
   if (r.status !== "ontime" && r.status !== "late" && r.status !== "early") return r;
   let status = r.status;
@@ -52,9 +44,7 @@ export function applyRules(r: AttendanceRecord, rules: AttendanceRules): Attenda
 export function useAttendanceRules(): AttendanceRules {
   const grace = useSettings((s) => s.values.grace);
   const early = useSettings((s) => s.values.early);
-  const miss = useSettings((s) => s.values.miss);
-  const autoOut = useSettings((s) => s.values.autoOut);
-  return useMemo(() => ({ grace, early, miss, autoOut }), [grace, early, miss, autoOut]);
+  return useMemo(() => ({ grace, early }), [grace, early]);
 }
 
 /** Records re-evaluated against the current rules; the same array while neither changes. */

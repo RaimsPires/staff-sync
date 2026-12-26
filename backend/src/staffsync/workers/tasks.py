@@ -14,6 +14,7 @@ from staffsync.core.messages import N_
 from staffsync.core.outbox import OutboxEvent
 from staffsync.core.redis import get_redis
 from staffsync.modules.alerts.models import Alert
+from staffsync.modules.attendance import auto_checkout
 from staffsync.modules.attendance.models import AttendanceRecord
 from staffsync.modules.auth.models import RefreshToken
 from staffsync.modules.companies.models import Company
@@ -134,6 +135,11 @@ async def missing_checkouts(session: AsyncSession, now: datetime | None = None) 
         session.add(Alert(company_id=rec.company_id, type="missing_checkout", record_id=rec.id, site_id=rec.site_id, employee_id=rec.employee_id, shift_id=sh.id, reasons=["MISSING_CHECKOUT"], severity="low"))
         n += 1
     return n
+
+
+async def auto_checkouts(session: AsyncSession, now: datetime | None = None) -> int:
+    """Close forgotten check-outs for companies that turned auto check-out on."""
+    return await auto_checkout.close_due(session, now or datetime.now(UTC))
 
 
 async def extend_shifts(session: AsyncSession) -> int:

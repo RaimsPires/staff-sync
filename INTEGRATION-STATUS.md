@@ -381,11 +381,11 @@ Still open after this session (needs a person, an account or a device):
 
 ## Analysis 2026-12-25
 Open, details in `docs/ROADMAP.md` (all also in `PRODUCTION-CHECKLIST.md`):
-- [ ] Auto check-out is stored but never applied; the admin fills in a check-out time on screen only.
+- [x] Auto check-out fixed (`fix/auto-checkout`): the worker records the scheduled shift end, an alert asks a manager to confirm, a real check-out synced later replaces it (unless a manager edited or approved), and the setting must be `HH:MM`. Not seen in a browser or on a phone.
 - [ ] "Block mock location" and "allow offline" have no effect.
 - [ ] Notification settings are never read by the backend.
 - [ ] No error pages (admin) or crash screen (mobile); rate limits on sign-in routes only.
 - [ ] Three mobile tests time out on a cold run (they passed in two reruns); README links deleted spec files.
 - [ ] Store review needs a demo account and test site; no over-the-air updates.
 
-Next: merge and push `fix/e2e-bugs-launch-prep`, then fix the four settings that do nothing.
+Next: merge and push `fix/e2e-bugs-launch-prep`, then fix the remaining settings that do nothing (mock locations, offline, notifications).

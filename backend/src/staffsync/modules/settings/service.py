@@ -1,3 +1,4 @@
+import re
 import secrets
 from uuid import UUID
 
@@ -9,6 +10,8 @@ from staffsync.core.errors import NotFound, ValidationFailed
 from staffsync.core.security import sha256
 from staffsync.modules.companies.models import ApiKey, Company
 from staffsync.modules.settings.defaults import DEFAULTS, merged
+
+CLOCK = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
 
 
 async def company_settings(session, company_id: UUID, section: str) -> dict:
@@ -24,6 +27,8 @@ async def update_section(ctx: RequestContext, section: str, patch: dict) -> dict
     for k, v in patch.items():  # type-check against the default's type (None defaults accept any)
         d = DEFAULTS[section][k]
         if d is not None and not isinstance(v, type(d)) and not (isinstance(d, (int, float)) and isinstance(v, (int, float)) and not isinstance(v, bool)):
+            raise ValidationFailed(f"Setting '{k}' has the wrong type", code="SETTING_WRONG_TYPE", key=k)
+        if k == "auto_checkout_time" and v is not None and not (isinstance(v, str) and CLOCK.fullmatch(v)):
             raise ValidationFailed(f"Setting '{k}' has the wrong type", code="SETTING_WRONG_TYPE", key=k)
     company = await ctx.session.get(Company, ctx.company_id)
     assert company is not None

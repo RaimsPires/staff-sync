@@ -19,7 +19,7 @@ def _job(fn):
     return run
 
 
-relay, deliver, absences, checkouts, shifts, retention, pushes, reports, grace = (_job(f) for f in (tasks.relay_outbox, tasks.deliver_webhooks, tasks.detect_absences, tasks.missing_checkouts, tasks.extend_shifts, tasks.retention, tasks.push_notifications, tasks.scheduled_reports, tasks.billing_grace))
+relay, deliver, absences, checkouts, shifts, retention, pushes, reports, grace, autoclose = (_job(f) for f in (tasks.relay_outbox, tasks.deliver_webhooks, tasks.detect_absences, tasks.missing_checkouts, tasks.extend_shifts, tasks.retention, tasks.push_notifications, tasks.scheduled_reports, tasks.billing_grace, tasks.auto_checkouts))
 
 
 async def startup(ctx):
@@ -34,13 +34,14 @@ class WorkerSettings:
     # ROLE=worker) notices a stuck worker quickly. The key lives for interval + 1 s.
     health_check_interval = 60
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
-    functions = [relay, deliver, absences, checkouts, shifts, retention, pushes, reports, grace]
+    functions = [relay, deliver, absences, checkouts, shifts, retention, pushes, reports, grace, autoclose]
     cron_jobs = [
         cron(relay, second={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55}),
         cron(deliver, second={0, 30}),
         cron(pushes, second={3, 13, 23, 33, 43, 53}),
         cron(absences, minute=set(range(0, 60, 5))),
         cron(checkouts, minute={0, 15, 30, 45}),
+        cron(autoclose, minute=set(range(2, 60, 5))),
         cron(shifts, hour={2}, minute={0}),
         cron(retention, hour={3}, minute={30}),
         cron(reports, minute={10}),
