@@ -1,15 +1,11 @@
 import { getTranslations } from "next-intl/server";
-
-/** One section of a legal document: a heading and its paragraphs. */
-interface LegalSection {
-  heading: string;
-  body: string[];
-}
+import { billingEnabled } from "@/lib/launch-flags";
+import { legalSections, type LegalSection } from "@/lib/legal";
 
 /** Renders a long-form legal document (`Legal.terms` or `Legal.privacy`) with the draft line under its title. */
 export async function LegalArticle({ doc }: { doc: "terms" | "privacy" }) {
   const t = await getTranslations("Legal");
-  const sections = t.raw(`${doc}.sections`) as LegalSection[];
+  const sections = legalSections(t.raw(`${doc}.sections`) as LegalSection[], billingEnabled);
 
   return (
     <article className="text-[14.5px] leading-[1.65] text-text">
