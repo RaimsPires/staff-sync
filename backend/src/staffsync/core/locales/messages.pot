@@ -1030,3 +1030,6 @@ msgstr ""
 
 msgid "Offline check-ins are not allowed at this site"
 msgstr ""
+
+msgid "Open StaffSync"
+msgstr ""

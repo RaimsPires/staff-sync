@@ -1107,3 +1107,6 @@ msgstr "Une fausse position a été détectée. Désactivez toute application de
 
 msgid "Offline check-ins are not allowed at this site"
 msgstr "Les pointages hors ligne ne sont pas autorisés sur ce site"
+
+msgid "Open StaffSync"
+msgstr "Ouvrir StaffSync"

@@ -20,6 +20,7 @@ from staffsync.modules.auth.models import RefreshToken
 from staffsync.modules.companies.models import Company
 from staffsync.modules.employees.models import Employee
 from staffsync.modules.notifications.models import Notification
+from staffsync.modules.notifications.routing import notify_event
 from staffsync.modules.notifications.service import push_in_app
 from staffsync.modules.realtime.router import channel
 from staffsync.modules.schedules.models import Schedule, Shift
@@ -56,11 +57,10 @@ async def handle_event(session: AsyncSession, ev: OutboxEvent) -> None:
     if ev.event_type in ("LeaveApproved", "LeaveRequested", "LeaveDecided"):
         await r.publish(f"company:{cid}:all", json.dumps({"type": "leave", **p}))
     if ev.event_type == "CheckInFlagged":
-        for uid in await recipients(session, cid, site_id, "alerts.view"):
-            push_in_app(session, cid, uid, "fraud_flag", N_("Check-in flagged"), ", ".join(p.get("reasons", [])), href=f"/alerts/{p['alert_id']}")
+        await notify_event(session, cid, "fraud_flag", perm="alerts.view", site_id=site_id, employee_id=UUID(p["employee_id"]) if p.get("employee_id") else None,
+                           title=N_("Check-in flagged"), body=", ".join(p.get("reasons", [])), href=f"/alerts/{p['alert_id']}")
     if ev.event_type == "LeaveRequested":
-        for uid in await recipients(session, cid, None, "leave.approve"):
-            push_in_app(session, cid, uid, "leave_request", N_("New leave request"), "", href=f"/leave/{p['request_id']}")
+        await notify_event(session, cid, "leave_request", perm="leave.approve", employee_id=UUID(p["employee_id"]), title=N_("New leave request"), href=f"/leave/{p['request_id']}", name_for_others=True)
     if ev.event_type == "CorrectionRequested":
         for uid in await recipients(session, cid, site_id, "attendance.edit"):
             push_in_app(session, cid, uid, "correction", N_("Correction requested"), "", href="/attendance")
@@ -111,8 +111,7 @@ async def detect_absences(session: AsyncSession, now: datetime | None = None) ->
         if (await session.exec(select(AttendanceRecord.id).where(AttendanceRecord.shift_id == sh.id).execution_options(include_deleted=True))).first():
             continue
         session.add(AttendanceRecord(company_id=sh.company_id, employee_id=sh.employee_id, site_id=sh.site_id, shift_id=sh.id, occurred_at=sh.starts_at, status="absent", method="system"))
-        for uid in await recipients(session, sh.company_id, sh.site_id, "alerts.view"):
-            push_in_app(session, sh.company_id, uid, "no_show", N_("No-show"), N_("An employee did not check in"), href="/attendance")
+        await notify_event(session, sh.company_id, "no_show", perm="alerts.view", site_id=sh.site_id, employee_id=sh.employee_id, title=N_("No-show"), body=N_("An employee did not check in"), href="/attendance")
         n += 1
     return n
 
@@ -133,6 +132,7 @@ async def missing_checkouts(session: AsyncSession, now: datetime | None = None) 
             continue
         rec.status = "missing_checkout"
         session.add(Alert(company_id=rec.company_id, type="missing_checkout", record_id=rec.id, site_id=rec.site_id, employee_id=rec.employee_id, shift_id=sh.id, reasons=["MISSING_CHECKOUT"], severity="low"))
+        await notify_event(session, rec.company_id, "missing_checkout", perm="alerts.view", site_id=rec.site_id, employee_id=rec.employee_id, title=N_("Missing check-out"), href="/alerts", name_for_others=True)
         n += 1
     return n
 
@@ -228,12 +228,16 @@ async def anonymise_deleted_employees(session: AsyncSession, now: datetime) -> i
 
 
 async def push_notifications(session: AsyncSession, batch: int = 200) -> int:
-    """Send a phone notification for each new in-app notification, once. The in-app row is the source of truth."""
-    from staffsync.modules.notifications.service import PUSH_PREF, push_later, push_tokens
+    """Deliver each new notification once, by phone and e-mail as its channels say. The stored row is the source of truth."""
+    from staffsync.modules.notifications.service import PUSH_PREF, email_later, push_later, push_tokens
 
     rows = (await session.exec(select(Notification).where(Notification.pushed_at.is_(None), Notification.created_at > datetime.now(UTC) - timedelta(hours=1)).order_by(Notification.created_at).limit(batch).with_for_update(skip_locked=True))).all()  # type: ignore[union-attr]
     for n in rows:
-        push_later(await push_tokens(session, n.company_id, {n.user_id}, PUSH_PREF.get(n.type)), n.title, n.body, type=n.type, href=n.href or "")
+        channels = n.payload.get("channels")  # none: not an event from Settings, so in-app and push
+        if channels is None or "push" in channels:
+            push_later(await push_tokens(session, n.company_id, {n.user_id}, PUSH_PREF.get(n.type)), n.title, n.body, type=n.type, href=n.href or "")
+        if channels and "email" in channels:
+            await email_later(session, n)
         n.pushed_at = datetime.now(UTC)
         session.add(n)
     return len(rows)

@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 import { useSettings } from "@/store/settings";
 import type { NotifEvent, NotifRule } from "@/types/settings";
 
-const GRID = "grid grid-cols-[minmax(210px,1.6fr)_repeat(4,64px)_190px] items-center gap-1.5";
+// Nothing sends SMS yet, so the column is hidden. It is last, so the other indexes are unchanged and stored values are kept.
+const SHOWN = NOTIF_CHANNELS.filter((c) => c !== "sms");
+const GRID = "grid grid-cols-[minmax(210px,1.6fr)_repeat(3,64px)_190px] items-center gap-1.5";
 
 function Box({ on, label, onClick, disabled, size = 18 }: { on: boolean; label: string; onClick: () => void; disabled?: boolean; size?: number }) {
   return (
@@ -35,9 +37,9 @@ export function NotificationMatrix() {
     <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
       <div className="border-b border-border px-[18px] py-3.5"><h2 className="m-0 text-[14.5px] font-semibold">{t("title")}</h2><p className="mt-0.5 text-[12.5px] text-text-3">{t("sub")}</p><LockedHint locked={locked} className="mt-1" /></div>
       <div className="overflow-x-auto">
-        <div className="min-w-[700px]">
+        <div className="min-w-[640px]">
           <div className={cn(GRID, "h-9 bg-surface-2 px-[18px] text-[11.5px] font-semibold uppercase tracking-[.04em] text-text-3")}>
-            <div>{t("event")}</div>{NOTIF_CHANNELS.map((c) => <div key={c} className="text-center">{tChannel(c)}</div>)}<div>{t("sentTo")}</div>
+            <div>{t("event")}</div>{SHOWN.map((c) => <div key={c} className="text-center">{tChannel(c)}</div>)}<div>{t("sentTo")}</div>
           </div>
           {NOTIF_EVENTS.map((id) => {
             const rule = values.notif[id];
@@ -45,7 +47,7 @@ export function NotificationMatrix() {
             return (
               <div key={id} className={cn(GRID, "border-t border-border px-[18px] py-2.5")}>
                 <div><div className="text-[13.5px] font-medium">{tEvent(`${id}.name`)}</div><div className="text-[12px] text-text-3">{tEvent(`${id}.desc`)}</div></div>
-                {NOTIF_CHANNELS.map((c, i) => <div key={c} className="grid place-items-center"><Box on={rule.channels[i]} disabled={locked} label={`${tEvent(`${id}.name`)} · ${tChannel(c)}`} onClick={() => update(id, { ...rule, channels: flip(rule.channels, i) })} /></div>)}
+                {SHOWN.map((c, i) => <div key={c} className="grid place-items-center"><Box on={rule.channels[i]} disabled={locked} label={`${tEvent(`${id}.name`)} · ${tChannel(c)}`} onClick={() => update(id, { ...rule, channels: flip(rule.channels, i) })} /></div>)}
                 <Popover
                   align="right"
                   panelClassName="w-[200px] p-1.5"

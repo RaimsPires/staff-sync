@@ -17,7 +17,7 @@ from staffsync.modules.employees.models import Employee
 from staffsync.modules.leave import rules
 from staffsync.modules.leave.models import Holiday, LeaveApproval, LeaveBalance, LeaveRequest, LeaveType
 from staffsync.modules.leave.schemas import LeaveDraft, LeaveRead, PreviewOut, TimelineEntry, Warning_
-from staffsync.modules.notifications.service import push_in_app
+from staffsync.modules.notifications.routing import notify_event
 from staffsync.modules.schedules.models import LIVE_SHIFT, Shift
 from staffsync.modules.settings.service import company_settings
 from staffsync.modules.sites.models import Site, SiteManager
@@ -204,6 +204,7 @@ async def _set_shifts(ctx: RequestContext, req: LeaveRequest, on_leave: bool) ->
             sh.status = "on_leave"
             if sh.is_intervention:  # nobody covers the intervention any more
                 ctx.session.add(Alert(company_id=ctx.company_id, type="uncovered_intervention", site_id=sh.site_id, employee_id=sh.employee_id, shift_id=sh.id, reasons=["LEAVE_APPROVED"], severity="medium"))
+                await notify_event(ctx.session, ctx.company_id, "uncovered_intervention", perm="alerts.view", site_id=sh.site_id, employee_id=sh.employee_id, title=N_("An intervention needs cover"), href="/alerts", name_for_others=True)
         elif not on_leave and sh.status == "on_leave":
             sh.status = "scheduled"
     del emp
@@ -244,9 +245,8 @@ async def act(ctx: RequestContext, req: LeaveRequest, action: str, comment: str 
     await _log(ctx, req, log_action, comment)
     audit(ctx, f"leave.{log_action}", "leave_request", req.id, before={"status": old}, after={"status": new}, reason=comment, employee_id=req.employee_id)
     if action in ("approve", "reject", "request_changes", "cancel_approved"):
-        emp = await ctx.session.get(Employee, req.employee_id)
-        if emp:
-            push_in_app(ctx.session, ctx.company_id, emp.user_id, "leave_decision", {"approve": N_("Leave approved"), "reject": N_("Leave rejected"), "request_changes": N_("Changes requested"), "cancel_approved": N_("Leave cancelled")}[action], comment or "", href=f"/leave/{req.id}")
+        title = {"approve": N_("Leave approved"), "reject": N_("Leave rejected"), "request_changes": N_("Changes requested"), "cancel_approved": N_("Leave cancelled")}[action]
+        await notify_event(ctx.session, ctx.company_id, "leave_decision", employee_id=req.employee_id, title=title, body=comment or "", href=f"/leave/{req.id}")
         emit(ctx.session, ctx.company_id, "LeaveApproved" if action == "approve" else "LeaveDecided", {"request_id": str(req.id), "employee_id": str(req.employee_id), "decision": log_action})
     return req
 

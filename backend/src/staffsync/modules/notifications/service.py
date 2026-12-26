@@ -47,8 +47,6 @@ _background: set = set()
 
 def push_later(tokens: list[str], title: str, body: str, **data) -> None:
     """Send without making the request wait for the push service; failures are logged by the notifier."""
-    import asyncio
-
     from staffsync.core.adapters import notify
 
     if not tokens:
@@ -58,6 +56,38 @@ def push_later(tokens: list[str], title: str, body: str, **data) -> None:
         for tok in tokens:
             await notify("push", tok, body, subject=title, **data)
 
-    task = asyncio.get_running_loop().create_task(run())
+    _later(run())
+
+
+async def email_later(session: AsyncSession, n: Notification) -> None:
+    """E-mail one notification to its owner, in their language; people without an address are skipped."""
+    from staffsync.core.adapters import notify
+    from staffsync.core.config import get_settings
+    from staffsync.core.i18n import gettext_
+    from staffsync.core.mailing import EmailContent
+    from staffsync.modules.auth.models import User
+
+    user = await session.get(User, n.user_id)
+    if user is None or not user.email:
+        return
+    title, body = gettext_(n.title, user.locale), body_text(n, user.locale)
+    url = get_settings().dashboard_url.rstrip("/") + (n.href or "")
+    content = EmailContent(heading=title, paragraphs=[body] if body else [], button=(gettext_("Open StaffSync", user.locale), url))
+    _later(notify("email", user.email, f"{body or title}\n{url}", subject=title, email=content, lang=user.locale))
+
+
+def body_text(n: Notification, lang: str | None = None) -> str:
+    """Bodies are stored as English source text: fixed ones translate, names and user-written notes pass through."""
+    from staffsync.core.i18n import flag_reasons, gettext_
+
+    if n.type == "fraud_flag":  # stored as reason codes
+        return flag_reasons([r for r in n.body.split(", ") if r], lang)
+    return gettext_(n.body, lang) if n.body else ""
+
+
+def _later(coro) -> None:
+    import asyncio
+
+    task = asyncio.get_running_loop().create_task(coro)
     _background.add(task)
     task.add_done_callback(_background.discard)
