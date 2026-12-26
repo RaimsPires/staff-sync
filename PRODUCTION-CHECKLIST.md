@@ -156,7 +156,7 @@ Backend:
 - [x] Live board: "Resume" did not reload what arrived while paused (Playwright)
 - [x] A "not scheduled" answer at check-in showed a generic error on mobile (jest)
 - [x] Terms and Privacy mention billing and Stripe only when billing is on (unit and Playwright tests)
-- [ ] "Add manual record" only offers people who have a shift or a check-in today
+- [x] "Add manual record" lists every employee at your sites, with or without a shift today (Playwright, `fix/manual-record-employees`)
 - [ ] Admin e2e: attendance, dates and export specs fail when run after 17:00 Africa/Douala (no seeded shift for the day)
 - [ ] Push notification titles are not translated
 - [ ] An offline proxy check carries no offline marker, so only the app (not the server) applies "allow offline" to it

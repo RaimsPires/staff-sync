@@ -392,4 +392,6 @@ Open, details in `docs/ROADMAP.md` (all also in `PRODUCTION-CHECKLIST.md`):
 
 Also fixed on `feat/roadmap-codable`: leave form (warnings, editing, unpaid card, submit errors), proxy location step, walk-ins missing from today's board, unscheduled flag review, live board resume, billing wording on legal pages.
 
-Next: push `main`, then the items that need the owner (accounts, hardware).
+Fixed after that (`fix/manual-record-employees`): "Add manual record" lists employees from the employee list, not today's board; it needs the `employees.view` permission to show names.
+
+Next: the items that need the owner (accounts, hardware).

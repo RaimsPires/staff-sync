@@ -1,6 +1,5 @@
-import { expect, request, test, type APIRequestContext, type WebSocketRoute } from "@playwright/test";
-import { API_URL, OWNER } from "../env";
-import { clearRateLimits, openAs, toast } from "../helpers";
+import { expect, test, type WebSocketRoute } from "@playwright/test";
+import { openAs, ownerApi, toast } from "../helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -9,26 +8,17 @@ const FLAGGED = "Nadia Essomba";
 const PUSHED = "Luc Abanda";
 const HELD = "Rose Ndedi";
 
-let api: APIRequestContext;
+let api: Awaited<ReturnType<typeof ownerApi>>;
 let site: { id: string; branch_id: string };
 
-async function ok<T = unknown>(path: string, data: unknown): Promise<T> {
-  const r = await api.post(`${API_URL}${path}`, { data });
-  expect(r.ok(), `${path}: ${r.status()} ${await r.text()}`).toBe(true);
-  return (await r.json()) as T;
-}
-
 async function checkIn(fullName: string, no: string): Promise<void> {
-  const emp = await ok<{ id: string }>("/employees", { full_name: fullName, employee_no: no, phone: `+23769900${no.slice(2)}`, branch_id: site.branch_id, site_ids: [site.id], has_smartphone: false, send_invite: false });
-  await ok("/attendance/proxy/check-in", { employee_id: emp.id, site_id: site.id, client_event_id: `e2e-${no}-in`, accept_unscheduled: true, reason: "e2e: no phone on site" });
+  const emp = await api.post<{ id: string }>("/employees", { full_name: fullName, employee_no: no, phone: `+23769900${no.slice(2)}`, branch_id: site.branch_id, site_ids: [site.id], has_smartphone: false, send_invite: false });
+  await api.post("/attendance/proxy/check-in", { employee_id: emp.id, site_id: site.id, client_event_id: `e2e-${no}-in`, accept_unscheduled: true, reason: "e2e: no phone on site" });
 }
 
 test.beforeAll(async () => {
-  clearRateLimits();
-  const anonymous = await request.newContext();
-  const login = await (await anonymous.post(`${API_URL}/auth/login`, { data: { email: OWNER.email, password: OWNER.password } })).json();
-  api = await request.newContext({ extraHTTPHeaders: { authorization: `Bearer ${login.tokens?.access_token ?? login.access_token}` } });
-  const sites = await (await api.get(`${API_URL}/sites`)).json();
+  api = await ownerApi();
+  const sites = await api.get<{ items?: (typeof site)[] } & (typeof site)[]>("/sites");
   site = (sites.items ?? sites)[0];
 });
 

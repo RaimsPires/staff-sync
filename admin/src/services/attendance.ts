@@ -5,7 +5,7 @@ import { useSettings } from "@/store/settings";
 import { formatDuration, parseTime } from "@/lib/time";
 import { ifMatch, reloadOnConflict, rememberVersion } from "@/lib/versions";
 import { fetchAllAlerts } from "@/services/alerts";
-import { employeeNoOf } from "@/services/org";
+import { employeeNoOf, employeeUuidOf } from "@/services/org";
 import { useAuth } from "@/store/auth";
 import { useData } from "@/store/data";
 import { useEmployees } from "@/store/employees";
@@ -76,6 +76,7 @@ const JOB: Partial<Record<JobTitle, JobKey>> = {
   electrician: "electrician", driver: "driver", cleaner: "cleaningAgent", forkliftOperator: "forkliftOperator", technician: "siteTechnician",
   loader: "dockAgent", inspector: "safetyInspector", machinist: "craneOperator", siteManager: "dockSupervisor",
 };
+export const jobKeyOf = (title: JobTitle | undefined): JobKey => (title && JOB[title]) || "siteTechnician";
 
 /** Clock time ("08:05") of an instant in a site's time zone. */
 export function clockIn(iso: string, timeZone: string): string {
@@ -112,7 +113,7 @@ function toRecord(row: ApiLiveRow, siteId: string, tz: string): AttendanceRecord
   const flag = row.flags[0];
   const late = inAt && row.scheduled_start ? parseTime(inAt) - parseTime(row.scheduled_start) : 0;
   return {
-    id, empNo: no, emp: numberFor({ shiftId: null, recordId: null, employeeId: row.employee_id, siteId }, `emp:${row.employee_id}`), name: row.name, job: (title && JOB[title]) || "siteTechnician",
+    id, empNo: no, emp: numberFor({ shiftId: null, recordId: null, employeeId: row.employee_id, siteId }, `emp:${row.employee_id}`), name: row.name, job: jobKeyOf(title),
     site: siteId, sched: row.scheduled_start ? `${row.scheduled_start}–${row.scheduled_end}` : "—", kind: "recurring", in: inAt, out: outAt, date: todayIso(tz),
     worked: inAt ? (outAt ? formatDuration(inAt, outAt) : "0m") : "—", status: STATUS[row.status] ?? "scheduled", method: row.method ? (METHOD[row.method] ?? "app") : "",
     ...(flag ? { flag: flag.reason === "MOCK_LOCATION" ? ("mock" as const) : ("dist" as const), dist: `${Math.round(flag.distance_m ?? row.distance_m ?? 0)} m` } : {}),
@@ -239,7 +240,7 @@ function historyRecord(r: ApiRecord, tz: string): AttendanceRecord {
   const outAt = r.check_out_at ? clockIn(r.check_out_at, tz) : "";
   const flag = r.flags[0];
   return {
-    id, empNo: no, emp: numberFor({ shiftId: null, recordId: null, employeeId: r.employee_id, siteId: r.site.id }, `emp:${r.employee_id}`), name: r.employee_name ?? "—", job: (title && JOB[title]) || "siteTechnician",
+    id, empNo: no, emp: numberFor({ shiftId: null, recordId: null, employeeId: r.employee_id, siteId: r.site.id }, `emp:${r.employee_id}`), name: r.employee_name ?? "—", job: jobKeyOf(title),
     site: r.site.id, sched: r.scheduled_start ? `${r.scheduled_start}–${r.scheduled_end}` : "—", kind: "recurring", in: inAt, out: outAt, date: r.date.slice(0, 10),
     worked: r.worked_minutes ? `${Math.floor(r.worked_minutes / 60)}h ${String(r.worked_minutes % 60).padStart(2, "0")}m` : "—",
     status: STATUS[r.status] ?? "ontime", method: METHOD[r.method] ?? "app", offline: r.offline_synced || undefined, proxyBy: r.proxy_by ?? undefined,
@@ -348,12 +349,10 @@ export async function editRecord(id: number, edit: { in?: string; out?: string; 
 }
 
 /** Create a record by hand for an employee. */
-export async function createRecord(input: { empRowId: number; siteId?: string; date: string; in: string; out?: string; status?: RecordStatus; reason: string; notes?: string }): Promise<void> {
-  const ref = need(input.empRowId);
-  const siteId = input.siteId ?? ref.siteId;
-  const tz = zoneOf(siteId);
+export async function createRecord(input: { employeeNo: string; siteId: string; date: string; in: string; out?: string; status?: RecordStatus; reason: string; notes?: string }): Promise<void> {
+  const tz = zoneOf(input.siteId);
   await api.post("/attendance", {
-    employee_id: ref.employeeId, site_id: siteId, check_in_at: input.in ? instantOn(input.date, input.in, tz) : instantOn(input.date, "00:00", tz),
+    employee_id: employeeUuidOf(input.employeeNo), site_id: input.siteId, check_in_at: input.in ? instantOn(input.date, input.in, tz) : instantOn(input.date, "00:00", tz),
     check_out_at: input.out ? instantOn(input.date, input.out, tz) : undefined, status: input.status ? STATUS_OUT[input.status] : undefined, reason: input.reason, notes: input.notes,
   });
   await refresh();

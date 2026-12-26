@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addDays, isoInZone, openAs, toast } from "../helpers";
+import { addDays, isoInZone, openAs, ownerApi, toast } from "../helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -39,6 +39,24 @@ test("an admin adds a manual record for a past day", async ({ page }) => {
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("08:05");
   await expect(row).toContainText(SITE);
+});
+
+test("someone with no shift can be picked, at one of their sites", async ({ page }) => {
+  const api = await ownerApi();
+  const sites = await api.get<{ items?: { id: string; branch_id: string; name: string }[] } & { id: string; branch_id: string; name: string }[]>("/sites");
+  const site = (sites.items ?? sites).find((s) => s.name === SITE)!;
+  await api.post("/employees", { full_name: "Ines Offday", employee_no: "E-9100", phone: "+237699009100", branch_id: site.branch_id, site_ids: [site.id], has_smartphone: false, send_invite: false });
+
+  await openAs(page, "/attendance", "Attendance records");
+  await page.getByRole("button", { name: "Add manual record" }).first().click();
+  const d = addDialog(page);
+  await d.getByRole("textbox", { name: "Employee" }).fill("Ines");
+  await d.getByRole("button", { name: /Ines Offday/ }).click();
+  await expect(d.getByRole("combobox").first()).toHaveValue(site.id);
+  await d.getByLabel("Date", { exact: true }).fill(DAY);
+  await d.getByRole("textbox", { name: /Reason/ }).fill("Worked on a day off (e2e)");
+  await d.getByRole("button", { name: "Add record" }).click();
+  await expect(toast(page, "Manual record added for Ines Offday")).toBeVisible();
 });
 
 test("a second record that overlaps the first is blocked", async ({ page }) => {

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useToast } from "@/components/ui/toast";
-import { createRecord, instantOn } from "@/services/attendance";
+import { createRecord, instantOn, jobKeyOf } from "@/services/attendance";
 import { useOrg } from "@/lib/org";
 import { addDaysIso, labelOfIso } from "@/lib/dates";
 import { formatTime, parseTime, wrapDelta } from "@/lib/time";
@@ -17,8 +17,10 @@ import { useSettings } from "@/store/settings";
 import { useSites } from "@/store/sites";
 import { cn } from "@/lib/utils";
 import { useData } from "@/store/data";
+import { useEmployees } from "@/store/employees";
+import type { Employee } from "@/types/employee";
 import type { AttendanceRecord, RecordStatus } from "@/types/domain";
-import { employeeCode, windowOf, withDate } from "./model";
+import { windowOf, withDate } from "./model";
 
 const STATUSES: RecordStatus[] = ["ontime", "late", "early", "absent", "missing", "overtime", "leave", "holiday"];
 const NO_TIMES: RecordStatus[] = ["absent", "leave", "holiday"];
@@ -58,7 +60,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
 
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [empId, setEmpId] = useState<number | null>(null);
+  const [empId, setEmpId] = useState<string | null>(null);
   const [site, setSite] = useState("");
   /** The date picked, or "" for the site's today. */
   const [picked, setDate] = useState("");
@@ -68,28 +70,46 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
 
-  const base = empId ? (today.find((r) => r.id === empId) ?? null) : null;
+  const employees = useEmployees((s) => s.employees);
+  const base = employees.find((e) => e.id === empId) ?? null;
   const q = query.trim().toLowerCase();
+  // Everyone who can work at one of these sites (or is not attached to any), whether or not they have a shift today.
   const results = useMemo(
-    () => today.filter((r) => siteIds.includes(r.site)).filter((r) => !q || r.name.toLowerCase().includes(q) || employeeCode(r).toLowerCase().includes(q)).slice(0, 6),
-    [q, siteIds, today],
+    () => employees
+      .filter((e) => e.status !== "deactivated" && (!e.siteIds.length || e.siteIds.some((id) => siteIds.includes(id))))
+      .filter((e) => !q || e.name.toLowerCase().includes(q) || e.id.toLowerCase().includes(q))
+      .slice(0, 6),
+    [employees, q, siteIds],
   );
+  const siteOf = (e: Employee) => today.find((r) => r.empNo === e.id && siteIds.includes(r.site))?.site ?? e.siteIds.find((id) => siteIds.includes(id)) ?? "";
+  // Today's shift of the person at the chosen site, when there is one: it supplies the usual times.
+  const shiftAt = (empNo: string, at: string) => today.find((r) => r.empNo === empNo && r.site === at && r.sched.includes("–"));
+  const shift = base ? shiftAt(base.id, site) : undefined;
+
+  const pick = (e: Employee) => {
+    const at = siteOf(e);
+    const usual = shiftAt(e.id, at)?.sched.split("–");
+    setEmpId(e.id);
+    setSite(at);
+    setQuery("");
+    setSearchOpen(false);
+    if (usual) { setTimeIn(usual[0]); setTimeOut(usual[1]); }
+  };
 
   const noTimes = status !== "auto" && NO_TIMES.includes(status);
   // Dates are the site's: today in its zone, and the 30 days before it.
-  const recordSite = site || base?.site || "";
+  const recordSite = site;
   const siteToday = recordSite ? todayOf(recordSite) : screenToday;
   const [minDate, maxDate] = windowOf(siteToday);
   const date = !picked ? siteToday : picked < minDate ? minDate : picked > maxDate ? maxDate : picked;
-  const crossesMidnight = base?.kind === "recurringN";
+  const crossesMidnight = shift?.kind === "recurringN";
   const timeError = !noTimes && !!timeIn && !!timeOut && parseTime(timeOut) <= parseTime(timeIn) && !crossesMidnight;
   const inError = tried && !noTimes && !timeIn;
 
+  const person = empId;
   const overlap = useMemo<AttendanceRecord | null>(() => {
-    if (!base || !recordSite) return null;
-    // Rows carry an employee number shared by the board and the history (`emp`); a person is in one place at a time,
-    // so any site counts. Times are compared as instants, each in its own site's zone.
-    const person = base.emp || base.id;
+    if (!person || !recordSite) return null;
+    // A person is in one place at a time, so any site counts. Times are compared as instants, each in its own site's zone.
     /** [start, end) in ms of a span starting `from` on `day` at a site; an end not after the start runs into the next day. */
     const span = (day: string, from: string, to: string, siteId: string): [number, number] => {
       const tz = sites.find((s) => s.id === siteId)?.timezone || companyTz || "UTC";
@@ -101,33 +121,33 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
     const all = [...today.map(withDate), ...history];
     return (
       all
-        .filter((r) => (r.emp || r.id) === person && r.date === date && !(r.status === "scheduled" && !r.in))
+        .filter((r) => r.empNo === person && r.date === date && !(r.status === "scheduled" && !r.in))
         .find((r) => {
           if (!r.in || noTimes) return true; // a day off or an absence covers the whole day
           const [rs, re] = span(r.date, r.in, r.out || r.sched.split("–")[1] || formatTime(parseTime(r.in) + 1), r.site);
           return ns < re && rs < ne;
         }) ?? null
     );
-  }, [base, date, recordSite, timeIn, timeOut, noTimes, today, history, sites, companyTz]);
+  }, [person, date, recordSite, timeIn, timeOut, noTimes, today, history, sites, companyTz]);
 
-  const sched = base?.sched ?? "08:00–17:00";
-  const [ss, se] = sched.split("–");
+  const sched = shift?.sched;
+  const [ss, se] = sched?.split("–") ?? [];
   const auto: RecordStatus | null =
     !timeIn || noTimes ? null
-    : wrapDelta(parseTime(timeIn), parseTime(ss)) > 10 ? "late"
-    : timeOut && wrapDelta(parseTime(timeOut), parseTime(se)) < -5 ? "early"
-    : timeOut && wrapDelta(parseTime(timeOut), parseTime(se)) > 20 ? "overtime"
+    : ss && wrapDelta(parseTime(timeIn), parseTime(ss)) > 10 ? "late"
+    : se && timeOut && wrapDelta(parseTime(timeOut), parseTime(se)) < -5 ? "early"
+    : se && timeOut && wrapDelta(parseTime(timeOut), parseTime(se)) > 20 ? "overtime"
     : !timeOut && date < siteToday ? "missing"
     : "ontime";
 
-  const errors = [!base, timeError, inError, !!overlap, !reason.trim()].filter(Boolean).length;
+  const errors = [!base || !recordSite, timeError, inError, !!overlap, !reason.trim()].filter(Boolean).length;
 
   const save = async () => {
     if (errors > 0 || !base) return setTried(true);
     const finalStatus: RecordStatus = status === "auto" ? (auto ?? "ontime") : status;
     try {
       await createRecord({
-        empRowId: base.id, siteId: site || undefined, date, in: noTimes ? "" : timeIn, out: noTimes ? undefined : timeOut || undefined,
+        employeeNo: base.id, siteId: recordSite, date, in: noTimes ? "" : timeIn, out: noTimes ? undefined : timeOut || undefined,
         status: status === "auto" ? undefined : finalStatus, reason: reason.trim(),
       });
     } catch (e) {
@@ -168,7 +188,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
               <div className="min-w-0 flex-1">
                 <div className="font-medium">{base.name}</div>
                 <div className="text-[12px] text-text-3">
-                  {[employeeCode(base), tJobs(base.job), base.sched].filter(Boolean).join(" · ")}
+                  {[base.id, tJobs(jobKeyOf(base.title)), sched].filter(Boolean).join(" · ")}
                 </div>
               </div>
               <button onClick={() => { setEmpId(null); setSearchOpen(true); }} className="border-0 bg-transparent text-[12.5px] font-medium text-accent">
@@ -190,17 +210,17 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
               </label>
               {searchOpen && (
                 <ul className="absolute inset-x-0 top-[68px] z-10 m-0 max-h-[240px] list-none overflow-auto rounded-[10px] border border-border bg-surface p-0 shadow-pop">
-                  {results.map((r) => (
-                    <li key={r.id}>
+                  {results.map((e) => (
+                    <li key={e.id}>
                       <button
-                        onClick={() => { setEmpId(r.id); setSite(r.site); setQuery(""); setSearchOpen(false); setTimeIn(r.sched.split("–")[0]); setTimeOut(r.sched.split("–")[1]); }}
+                        onClick={() => pick(e)}
                         className="flex w-full items-center gap-2.5 border-0 bg-transparent px-3 py-2 text-left hover:bg-hover"
                       >
-                        <Avatar name={r.name} size={28} />
+                        <Avatar name={e.name} size={28} />
                         <span className="flex-1">
-                          <span className="block text-[13.5px] font-medium text-text">{r.name}</span>
+                          <span className="block text-[13.5px] font-medium text-text">{e.name}</span>
                           <span className="block text-[12px] text-text-3">
-                            {[employeeCode(r), org.siteById(r.site).name].filter(Boolean).join(" · ")}
+                            {[e.id, siteOf(e) && org.siteById(siteOf(e)).name].filter(Boolean).join(" · ")}
                           </span>
                         </span>
                       </button>
@@ -251,7 +271,7 @@ function Form({ siteIds, actor, onClose, onOpenRecord }: { siteIds: string[]; ac
             ))}
           </select>
           <span className="text-[12px] font-normal text-text-3">
-            {noTimes ? t("noTimesHint") : `${t("scheduledHint", { sched })}${base ? ` · ${tKinds(base.kind)}` : ""}${status === "auto" && auto ? ` · ${t("willBe", { status: tStatus(auto).toLowerCase() })}` : ""}`}
+            {noTimes ? t("noTimesHint") : [sched && t("scheduledHint", { sched }), shift && tKinds(shift.kind), status === "auto" && auto && t("willBe", { status: tStatus(auto).toLowerCase() })].filter(Boolean).join(" · ")}
           </span>
         </label>
 

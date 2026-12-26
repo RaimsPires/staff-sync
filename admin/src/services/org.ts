@@ -183,6 +183,7 @@ export function managerRefusal(e: unknown): { kind: "otherRole" | "escalation"; 
 
 /** Employee number ("E-001") for an API employee id, when known. */
 export const employeeNoOf = (uuid: string): string | undefined => employeeNo.get(uuid);
+export const employeeUuidOf = (no: string): string => uuidOf(no);
 const uuidOf = (no: string): string => {
   const id = employeeUuid.get(no);
   if (!id) throw new Error(`Unknown employee ${no}`);

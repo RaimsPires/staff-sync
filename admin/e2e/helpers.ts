@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { expect, type Page } from "@playwright/test";
-import { MAILPIT_URL, OWNER, TZ } from "./env";
+import { expect, request, type Page } from "@playwright/test";
+import { API_URL, MAILPIT_URL, OWNER, TZ } from "./env";
 
 /**
  * The API rate-limits sign-ins per address (20 a minute) and every test signs in from 127.0.0.1, so clear the e2e
@@ -85,4 +85,22 @@ export function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
+}
+
+// --- API -----------------------------------------------------------------------------------------------------------
+
+/** Call the e2e API as the seeded owner, to set up what a test needs. */
+export async function ownerApi() {
+  clearRateLimits();
+  const anonymous = await request.newContext();
+  const login = await (await anonymous.post(`${API_URL}/auth/login`, { data: { email: OWNER.email, password: OWNER.password } })).json();
+  const api = await request.newContext({ extraHTTPHeaders: { authorization: `Bearer ${login.tokens?.access_token ?? login.access_token}` } });
+  const check = async <T>(path: string, r: Awaited<ReturnType<typeof api.get>>): Promise<T> => {
+    expect(r.ok(), `${path}: ${r.status()} ${await r.text()}`).toBe(true);
+    return (await r.json()) as T;
+  };
+  return {
+    get: async <T = unknown>(path: string) => check<T>(path, await api.get(`${API_URL}${path}`)),
+    post: async <T = unknown>(path: string, data: unknown) => check<T>(path, await api.post(`${API_URL}${path}`, { data })),
+  };
 }

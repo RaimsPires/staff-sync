@@ -77,7 +77,7 @@ Done on 2026-12-26 (`feat/roadmap-codable`):
 
 Still open, found during that work:
 
-- [ ] "Add manual record" only offers people who have a shift or a check-in today, so nobody can be picked on a day off
+- [x] "Add manual record" lists every employee at your sites, not only those with a shift today
 - [ ] Admin e2e: three attendance tests fail when run after 17:00 Africa/Douala, because the seed publishes no shift for the current day
 - [ ] Push notification titles are sent in English whatever the person's language (e-mails are translated)
 
