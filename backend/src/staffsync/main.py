@@ -87,7 +87,9 @@ def create_app() -> FastAPI:
         return response
 
     def problem(request: Request, err: AppError) -> JSONResponse:
-        return JSONResponse(err.to_problem(getattr(request.state, "request_id", None)), status_code=err.status, media_type=PROBLEM)
+        retry = err.extra.get("retry_after")
+        headers = {"Retry-After": str(retry)} if retry else None
+        return JSONResponse(err.to_problem(getattr(request.state, "request_id", None)), status_code=err.status, media_type=PROBLEM, headers=headers)
 
     @app.exception_handler(AppError)
     async def app_error(request: Request, exc: AppError):

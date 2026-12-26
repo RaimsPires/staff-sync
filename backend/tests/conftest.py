@@ -12,6 +12,7 @@ PG_PORT = os.environ.get("TEST_PG_PORT", "5433")
 REDIS_PORT = os.environ.get("TEST_REDIS_PORT", "6380")
 os.environ.update(
     APP_ENV="test",
+    USER_RATE_LIMIT_PER_MINUTE="0",  # tests make many requests as one person; test_user_rate_limit turns it on
     DATABASE_URL=f"postgresql+asyncpg://staffsync_app:staffsync_app@localhost:{PG_PORT}/{TEST_DB}",
     MIGRATION_DATABASE_URL=f"postgresql+asyncpg://staffsync:staffsync@localhost:{PG_PORT}/{TEST_DB}",
     REDIS_URL=f"redis://localhost:{REDIS_PORT}/15",

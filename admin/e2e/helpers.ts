@@ -9,7 +9,8 @@ import { API_URL, MAILPIT_URL, OWNER, TZ } from "./env";
 export function clearRateLimits(): void {
   const keys = execFileSync("docker", ["exec", "staffsync-redis", "redis-cli", "-n", "7", "--scan", "--pattern", "LIMITS:*"], { encoding: "utf8" })
     .split("\n")
-    .filter(Boolean);
+    .filter(Boolean)
+    .concat(execFileSync("docker", ["exec", "staffsync-redis", "redis-cli", "-n", "7", "--scan", "--pattern", "rl:user:*"], { encoding: "utf8" }).split("\n").filter(Boolean));
   if (keys.length) execFileSync("docker", ["exec", "staffsync-redis", "redis-cli", "-n", "7", "DEL", ...keys]);
 }
 

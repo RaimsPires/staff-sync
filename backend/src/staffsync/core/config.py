@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     stripe_webhook_secret: str | None = None
     stripe_prices: dict[str, str] = Field(default_factory=dict)  # e.g. {"starter_month": "price_..."}
     billing_grace_days: int = 7
+    user_rate_limit_per_minute: int = 300  # per signed-in user; 0 = off
 
     # Public address of this API, as the phone and the browser reach it. Used in links the API hands out
     # (local upload/download URLs, the SSO callback). Defaults to the dev server.
