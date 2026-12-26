@@ -24,3 +24,11 @@ test("the plans page is not served", async ({ page }) => {
   await expect(page.getByText("This page could not be found")).toBeVisible();
   await expect(page.getByRole("button", { name: /Choose|Upgrade|Subscribe/ })).toHaveCount(0);
 });
+
+test("terms and privacy do not speak of billing or Stripe", async ({ page }) => {
+  for (const path of ["/terms", "/privacy"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("article")).not.toContainText(/Stripe|billing|free trial/i);
+  }
+});

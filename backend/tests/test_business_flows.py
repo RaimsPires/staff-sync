@@ -527,3 +527,22 @@ async def test_stale_dashboard_edits_are_refused_not_silently_overwritten(client
     assert renamed.status_code == 200, renamed.text
     stale_site = await admin.patch(f"/sites/{ids['site_id']}", {"name": "Site A3"}, headers={"If-Match": f'"{off.json()["version"]}"'})
     assert stale_site.status_code == 409 and stale_site.json()["code"] == "VERSION_CONFLICT"
+
+
+async def test_preview_of_an_edited_request_does_not_count_its_own_days(client, mailbox):
+    admin = await signup_owner(client, mailbox)
+    ids = await seed_org(admin)
+    emp = await make_employee(admin, mailbox, ids)
+    lt = await leave_type(admin, yearly_allowance=2)
+    mon = next_monday()
+    draft = {"leave_type_id": lt, "start_date": mon.isoformat(), "end_date": (mon + timedelta(days=1)).isoformat()}
+    req = (await emp.post("/me/leave/requests", draft)).json()
+    assert (await admin.post(f"/leave/requests/{req['id']}/request-changes", {"comment": "say why"})).status_code == 200
+
+    pv = (await emp.post(f"/me/leave/requests/preview?request_id={req['id']}", draft)).json()
+    assert pv["remaining_after"] == 0 and pv["warnings"] == [], pv
+    plain = (await emp.post("/me/leave/requests/preview", draft)).json()
+    assert {w["code"] for w in plain["warnings"]} >= {"EXCEEDS_BALANCE", "OVERLAPS_LEAVE"}
+
+    other = await make_employee(admin, mailbox, ids, phone="+237670000009", name="Otto Other", no="E-9")
+    assert (await other.post(f"/me/leave/requests/preview?request_id={req['id']}", draft)).status_code == 404

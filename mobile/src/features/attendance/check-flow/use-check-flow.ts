@@ -15,6 +15,7 @@ export type FlowMode = 'check_in' | 'check_out';
 export type FlowStep =
   | { name: 'locating' }
   | { name: 'location_failed' }
+  | { name: 'offline_blocked' }
   | { name: 'mock_location' }
   | { name: 'device_unregistered' }
   | { name: 'not_scheduled' }
@@ -67,10 +68,15 @@ export function useCheckFlow(assignment: Assignment | undefined, mode: FlowMode)
 
   const [registered, setRegistered] = useState(true);
 
+  const offlineBlocked = !online && assignment?.site.allowOffline === false;
+
   const locate = useCallback(async () => {
+    if (offlineBlocked) return setStep({ name: 'offline_blocked' });
     setStep({ name: 'locating' });
     try {
-      const [f, isRegistered, today] = await Promise.all([captureFix(), repos.profile.isDeviceRegistered(), repos.schedule.getToday()]);
+      // Offline the server cannot be asked; the check still has to go ahead, and the sync verifies it.
+      const ask = <T,>(p: Promise<T>, fallback: T) => (online ? p : p.catch(() => fallback));
+      const [f, isRegistered, today] = await Promise.all([captureFix(), ask(repos.profile.isDeviceRegistered(), true), ask(repos.schedule.getToday(), [])]);
       setFix(f);
       setRegistered(isRegistered);
       setOtherSite(today.find((a) => a.site.id !== assignment?.site.id)?.site.name);
@@ -78,7 +84,7 @@ export function useCheckFlow(assignment: Assignment | undefined, mode: FlowMode)
     } catch {
       setStep({ name: 'location_failed' });
     }
-  }, [assignment?.site.id, gate, acceptUnscheduled, acceptOutside]);
+  }, [assignment?.site.id, gate, acceptUnscheduled, acceptOutside, online, offlineBlocked]);
 
   useEffect(() => {
     if (assignment && step.name === 'locating' && !fix) void locate();
@@ -122,6 +128,7 @@ export function useCheckFlow(assignment: Assignment | undefined, mode: FlowMode)
         acceptUnscheduled: acceptUnscheduled || undefined,
       };
 
+      if (offlineBlocked) return setStep({ name: 'offline_blocked' });
       if (!online) {
         enqueue(event);
         setStep({ name: 'queued' });
@@ -135,10 +142,12 @@ export function useCheckFlow(assignment: Assignment | undefined, mode: FlowMode)
         setStep({ name: 'done', result });
       } catch (e) {
         const code = e instanceof AppError ? e.code : undefined;
-        setStep(code === 'CONFLICT' ? { name: 'already_done' } : code === 'MOCK_LOCATION_BLOCKED' ? { name: 'mock_location' } : { name: 'error' });
+        setStep(
+          code === 'CONFLICT' ? { name: 'already_done' } : code === 'UNSCHEDULED' ? { name: 'not_scheduled' } : code === 'MOCK_LOCATION_BLOCKED' ? { name: 'mock_location' } : { name: 'error' },
+        );
       }
     },
-    [assignment, fix, mode, note, online, enqueue, qc, acceptUnscheduled],
+    [assignment, fix, mode, note, online, offlineBlocked, enqueue, qc, acceptUnscheduled],
   );
 
   /** Moves from confirmation to the first required verification, or submits directly. */

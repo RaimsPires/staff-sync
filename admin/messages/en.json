@@ -1567,6 +1567,7 @@
     "reasons": {
       "geo": "Outside geofence",
       "geoBy": "Outside geofence by {meters} m",
+      "offl": "Offline not allowed",
       "mock": "Mock location",
       "acc": "Low GPS accuracy",
       "tamper": "Time tampering",
@@ -4223,7 +4224,10 @@
           "heading": "The service",
           "body": [
             "StaffSync is an online service for managing attendance and staff at physical job sites. It has a web dashboard for employers and a mobile app for their employees.",
-            "Its features include check-in and check-out with GPS geofencing and optional selfie or QR code checks, schedules, leave requests with attachments, chat, reports and an audit log. The features available depend on your plan."
+            {
+              "billing": "Its features include check-in and check-out with GPS geofencing and optional selfie or QR code checks, schedules, leave requests with attachments, chat, reports and an audit log. The features available depend on your plan.",
+              "free": "Its features include check-in and check-out with GPS geofencing and optional selfie or QR code checks, schedules, leave requests with attachments, chat, reports and an audit log."
+            }
           ]
         },
         {
@@ -4264,20 +4268,27 @@
             "Paid plans are billed in advance for the billing period you choose, at the price and number of seats shown in the dashboard. Payments are processed by Stripe; we never see or store your full card number. Prices exclude taxes unless stated otherwise. [lawyer to verify]",
             "If a payment fails, we let you know. If it is still unpaid after a short grace period, the workspace becomes read-only until the payment goes through.",
             "You can cancel at any time from the billing settings. Your plan stays active until the end of the period already paid. Fees already paid are not refunded, except where the law requires it. [lawyer to verify]"
-          ]
+          ],
+          "billingOnly": true
         },
         {
           "heading": "Availability",
           "body": [
             "We work to keep StaffSync available and secure, but we cannot promise that it will always be uninterrupted or free of errors. When possible, we announce planned maintenance in advance. You can check the current state of the service on the status page.",
-            "We may improve, change or remove features. If a change significantly reduces a service you pay for, we will tell you in advance."
+            {
+              "billing": "We may improve, change or remove features. If a change significantly reduces a service you pay for, we will tell you in advance.",
+              "free": "We may improve, change or remove features. If a change significantly reduces the service, we will tell you in advance."
+            }
           ]
         },
         {
           "heading": "Suspension and termination",
           "body": [
             "You can stop using StaffSync and close your workspace at any time.",
-            "We may suspend or end access if you seriously or repeatedly break these terms, if you do not pay, or if the law requires it. When it is reasonable, we warn you first and give you time to put things right.",
+            {
+              "billing": "We may suspend or end access if you seriously or repeatedly break these terms, if you do not pay, or if the law requires it. When it is reasonable, we warn you first and give you time to put things right.",
+              "free": "We may suspend or end access if you seriously or repeatedly break these terms, or if the law requires it. When it is reasonable, we warn you first and give you time to put things right."
+            },
             "When a workspace is closed, access ends. The parts of these terms that are meant to last, such as amounts owed, liability and governing law, continue to apply."
           ]
         },
@@ -4329,7 +4340,10 @@
           "body": [
             "When an employer uses StaffSync to manage its staff, the employer decides what data is collected and why. For that data, the employer is the controller and StaffSync is its processor: we handle the data only on the employer’s instructions, under a data processing agreement (article 28 of the GDPR).",
             "If you are an employee, your employer is your first contact for questions about your data and for using your rights. If you contact us directly, we pass your request on to your employer and help them answer it.",
-            "StaffSync is the controller for the data it needs to run its own business: the accounts of the people who sign up and administer a workspace, billing and payment records, security logs and the messages you send us."
+            {
+              "billing": "StaffSync is the controller for the data it needs to run its own business: the accounts of the people who sign up and administer a workspace, billing and payment records, security logs and the messages you send us.",
+              "free": "StaffSync is the controller for the data it needs to run its own business: the accounts of the people who sign up and administer a workspace, security logs and the messages you send us."
+            }
           ]
         },
         {
@@ -4344,7 +4358,10 @@
             "Leave: your leave requests, with their dates, type, status and comments, and any attachments you upload, such as a medical certificate.",
             "Chat: the messages and files you send and receive in StaffSync chat.",
             "Audit logs: a record of important actions in the dashboard and the app (who did what and when, with the IP address and device details), which keeps the system accountable and secure.",
-            "Account and billing data (customers): the administrator’s name and contact details, the company’s details, the plan and invoices. Payments are handled by Stripe; we never see or store full card numbers."
+            {
+              "billing": "Account and billing data (customers): the administrator’s name and contact details, the company’s details, the plan and invoices. Payments are handled by Stripe; we never see or store full card numbers.",
+              "free": "Account data (customers): the administrator’s name and contact details and the company’s details."
+            }
           ]
         },
         {
@@ -4352,7 +4369,10 @@
           "body": [
             "On behalf of employers (as processor): to record working time and attendance, check that check-ins happen on site, plan shifts, handle leave, let staff and managers talk to each other and keep an audit trail. The employer chooses the legal basis under article 6 of the GDPR, usually a legal obligation (such as recording working time), the performance of the employment contract, or the employer’s legitimate interests. Optional checks, such as selfies, must be justified by the employer and explained to staff. [lawyer to verify]",
             "Leave attachments can contain health information, such as a medical certificate. This is a special category of data under article 9 of the GDPR, and employers may ask for it only where employment law allows. [lawyer to verify]",
-            "For our own purposes (as controller): to provide the service under our contract with the customer (article 6(1)(b)); to bill and keep accounting records as the law requires (article 6(1)(c)); and, on the basis of our legitimate interests (article 6(1)(f)), to secure the service, prevent fraud and abuse, fix errors and improve StaffSync.",
+            {
+              "billing": "For our own purposes (as controller): to provide the service under our contract with the customer (article 6(1)(b)); to bill and keep accounting records as the law requires (article 6(1)(c)); and, on the basis of our legitimate interests (article 6(1)(f)), to secure the service, prevent fraud and abuse, fix errors and improve StaffSync.",
+              "free": "For our own purposes (as controller): to provide the service under our contract with the customer (article 6(1)(b)); and, on the basis of our legitimate interests (article 6(1)(f)), to secure the service, prevent fraud and abuse, fix errors and improve StaffSync."
+            },
             "We send service emails, text messages and notifications, such as invitations, sign-in codes and alerts. We do not send marketing without your consent, and we never sell personal data or use it for advertising.",
             "StaffSync does not take decisions about you based solely on automated processing that have legal or similarly significant effects. Flags such as “late” or “outside the site” are shown to managers, who decide what to do."
           ]
@@ -4363,7 +4383,9 @@
             "Each employer sets a retention period in StaffSync, between 30 and 3,650 days (90 days by default). When an employee is removed, their personal details are anonymised once that period has passed: their name is replaced with “Former employee”, and their email address, phone number, password, photo and profile picture are deleted.",
             "Selfie photos are deleted automatically 90 days after the check-in. Notifications that have been read are deleted after 180 days.",
             "Other workspace data is kept while the customer’s subscription is active, and deleted or anonymised after the workspace is closed, within the period set in the data processing agreement. [lawyer to verify]",
-            "Billing records are kept for as long as tax and accounting law requires. [lawyer to verify]"
+            {
+              "billing": "Billing records are kept for as long as tax and accounting law requires. [lawyer to verify]"
+            }
           ]
         },
         {
@@ -4372,7 +4394,9 @@
             "We share personal data only with service providers who help us run StaffSync (sub-processors), under contracts that require them to protect it and use it only for us:",
             "[hosting provider]: servers, database and file storage.",
             "[email/SMS provider]: delivery of emails and text messages, such as invitations and sign-in codes.",
-            "Stripe: billing and payment processing.",
+            {
+              "billing": "Stripe: billing and payment processing."
+            },
             "[error monitoring, e.g. Sentry]: error reports, used to find and fix bugs.",
             "Push notifications to phones go through Expo’s push service and Apple’s and Google’s notification services. [lawyer to verify]",
             "Inside a workspace, data is visible to the people the employer authorises, according to their role and the sites they manage. If the employer connects an integration, such as a webhook, data is also sent where the employer directs.",

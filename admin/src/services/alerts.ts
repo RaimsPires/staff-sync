@@ -34,7 +34,7 @@ interface ApiAlertDetail {
 }
 
 const TAB: Record<string, AlertTab> = { flagged: "flagged", missing_checkout: "miss", unscheduled: "uns", uncovered_intervention: "unc" };
-const REASON: Record<string, AlertReason> = { OUTSIDE_GEOFENCE: "geo", MOCK_LOCATION: "mock", LOW_ACCURACY: "acc", TIME_TAMPERED: "tamper", DEVICE_MISMATCH: "dev", UNSCHEDULED: "uns" };
+const REASON: Record<string, AlertReason> = { OUTSIDE_GEOFENCE: "geo", MOCK_LOCATION: "mock", LOW_ACCURACY: "acc", TIME_TAMPERED: "tamper", DEVICE_MISMATCH: "dev", UNSCHEDULED: "uns", OFFLINE_NOT_ALLOWED: "offl" };
 const ROLE: Partial<Record<JobTitle, AlertRole>> = {
   machinist: "machinist", forkliftOperator: "forkliftOperator", cleaner: "cleaner", technician: "technician", electrician: "electrician", driver: "driver", loader: "loader", inspector: "inspector",
 };

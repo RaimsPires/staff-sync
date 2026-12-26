@@ -50,7 +50,7 @@ async def summary(site_id: UUID, ctx=require(Perm.ATTENDANCE_VIEW)):
         if r.flags:
             alerts.append({"id": f"flag-{r.employee_id}", "kind": "flag", "employee_id": r.employee_id, "name": r.name, "phone": r.phone})
         now = datetime.now(UTC)
-        if r.check_in_at and not r.check_out_at and r.scheduled_end < now.astimezone(ZoneInfo(site.timezone)).strftime("%H:%M") and r.status != "left":
+        if r.check_in_at and not r.check_out_at and r.scheduled_end and r.scheduled_end < now.astimezone(ZoneInfo(site.timezone)).strftime("%H:%M") and r.status != "left":
             alerts.append({"id": f"co-{r.employee_id}", "kind": "missing_checkout", "employee_id": r.employee_id, "name": r.name, "phone": r.phone, "time": r.scheduled_end})
     pending = (await ctx.session.exec(select(func.count()).select_from(LeaveRequest).where(
         LeaveRequest.employee_id.in_(select(EmployeeSite.employee_id).where(EmployeeSite.site_id == site.id)), LeaveRequest.levels == 2, LeaveRequest.status == "pending"))).one()  # type: ignore[attr-defined]
@@ -71,7 +71,7 @@ async def by_badge(token: str, site_id: UUID, ctx=require(Perm.ATTENDANCE_PROXY)
     if row is None:
         u = await ctx.session.get(User, emp.user_id)
         return {"employee_id": emp.id, "name": u.full_name if u else None, "scheduled_here": False, "has_smartphone": emp.has_smartphone}
-    return {**row.model_dump(mode="json"), "scheduled_here": True}
+    return {**row.model_dump(mode="json"), "scheduled_here": row.shift_id is not None}
 
 
 @router.get("/employees/{employee_id}/shifts")

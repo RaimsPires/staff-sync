@@ -77,8 +77,8 @@ export function NewLeaveScreen() {
 
   // The preview ignores the reason so typing does not refetch it.
   const preview = useQuery({
-    queryKey: ['leave', 'preview', base],
-    queryFn: () => repos.leave.preview({ ...(base as Omit<LeaveDraft, 'reason'>), reason: '' }),
+    queryKey: ['leave', 'preview', base, editId],
+    queryFn: () => repos.leave.preview({ ...(base as Omit<LeaveDraft, 'reason'>), reason: '' }, editId),
     enabled: !!base,
   });
 
@@ -137,15 +137,15 @@ export function NewLeaveScreen() {
   const days = data?.days ?? 0;
   // The limit is the balance of the year the request starts in; the type cards keep showing this year's.
   const inNextYear = !!start && Number(start.slice(0, 4)) > new Date().getFullYear();
-  // The server already counts a pending request's days as taken, so editing it gives them back.
-  const ownDays = existing?.status === 'pending' && existing.typeId === typeId && existing.start.slice(0, 4) === start?.slice(0, 4) ? existing.days : 0;
+  // The balance counts an unanswered request's days as taken, so editing it gives them back. The preview already does.
+  const ownDays = (existing?.status === 'pending' || existing?.status === 'changes_requested') && existing.typeId === typeId && existing.start.slice(0, 4) === start?.slice(0, 4) ? existing.days : 0;
   const left = type ? remainingOf(type.id, inNextYear ? nextYear.balances : balances) + ownDays : 0;
-  const rem = data ? data.remainingAfter + ownDays : left;
+  const rem = data ? data.remainingAfter : left;
   // Types without a yearly allowance (e.g. unpaid) have no balance to run out of.
   const limited = !!type && type.yearlyAllowance > 0;
   const over = limited && days > left;
   const needFile = !!type?.requiresAttachment && !attachment;
-  const blocked = !base || !data || over || needFile;
+  const blocked = !base || !data || over || needFile || data.warnings.includes('overlaps_leave');
   const dayWord = (n: number) => t('leave.days', { count: n });
   const fmtDay = (iso: IsoDate) => capitalize(formatDate(iso, 'EEE d MMM', lang));
   const datesLabel = start ? (single ? fmtDay(start) : `${fmtDay(start)} – ${fmtDay(end as IsoDate)}`) : '—';
@@ -154,6 +154,8 @@ export function NewLeaveScreen() {
   const warnings = (data?.warnings ?? []).flatMap((w): WarningItem[] => {
     if (w === 'exceeds_balance' && over)
       return [{ key: w, tone: 'danger' as const, icon: 'warning-outline' as const, title: t('leave.warnExceedsTitle'), text: t('leave.warnExceedsText', { days: dayWord(days), left: dayWord(left), type: typeName(typeId ?? '') }) }];
+    if (w === 'overlaps_leave')
+      return [{ key: w, tone: 'danger' as const, icon: 'warning-outline' as const, title: t('leave.warnOwnTitle'), text: t('leave.warnOwnText') }];
     if (w === 'short_notice')
       return [{ key: w, tone: 'warning' as const, icon: 'time-outline' as const, title: t('leave.warnNoticeTitle'), text: t('leave.warnNoticeText', { type: typeName(typeId ?? ''), n: type?.minNoticeDays ?? 0 }) }];
     if (w === 'overlaps_intervention')
@@ -241,7 +243,7 @@ export function NewLeaveScreen() {
                 <Pressable
                   key={x.id}
                   accessibilityRole="radio"
-                  accessibilityLabel={[typeName(x.id), t('leave.remaining', { count: remainingOf(x.id) }), next].filter(Boolean).join('. ')}
+                  accessibilityLabel={[typeName(x.id), x.yearlyAllowance > 0 ? t('leave.remaining', { count: remainingOf(x.id) }) : '', next].filter(Boolean).join('. ')}
                   accessibilityState={{ selected: active }}
                   onPress={() => setTypeId(x.id)}
                   style={[styles.type, { backgroundColor: active ? colors.infoBg : colors.card, borderColor: active ? colors.primary : colors.line, borderWidth: active ? 2 : 1 }]}>
@@ -252,7 +254,7 @@ export function NewLeaveScreen() {
                     </Text>
                   </View>
                   <Text variant="small" tone="muted" style={styles.regular}>
-                    {t('leave.remaining', { count: remainingOf(x.id) })}
+                    {x.yearlyAllowance > 0 ? t('leave.remaining', { count: remainingOf(x.id) }) : ''}
                     {x.requiresAttachment ? t('leave.proofRequired') : ''}
                   </Text>
                   {next ? (
@@ -402,6 +404,7 @@ export function NewLeaveScreen() {
             ))}
           </View>
           {warningList}
+          {submit.isError ? <Banner tone="danger" icon="warning-outline" text={t(errorKey(submit.error))} /> : null}
           <Text tone="muted" style={styles.goesTo}>
             {t('leave.goesTo', { name: data?.reviewer ?? '' })}
           </Text>

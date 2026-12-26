@@ -383,11 +383,13 @@ Still open after this session (needs a person, an account or a device):
 Open, details in `docs/ROADMAP.md` (all also in `PRODUCTION-CHECKLIST.md`):
 - [x] Auto check-out fixed (`fix/auto-checkout`): the worker records the scheduled shift end, an alert asks a manager to confirm, a real check-out synced later replaces it (unless a manager edited or approved), and the setting must be `HH:MM`. Not seen in a browser or on a phone.
 - [x] "Block mock location" fixed (`fix/block-mock-location`): refused on the server with `MOCK_LOCATION_BLOCKED` when on. Not tried on a phone. A refused attempt leaves only a server log line, no record or alert. The mobile app already blocks mock positions on an employee's own check-in whatever the setting says.
-- [ ] "Allow offline" has no effect.
-- [ ] Notification settings are never read by the backend.
+- [x] "Allow offline" enforced per site, and mobile offline check-in works again (`feat/roadmap-codable`). Not tried on a phone.
+- [x] Notification settings decide recipients and channels (`feat/roadmap-codable`). Real e-mail and push not tried. A company that already saved the screen keeps its stored roles, without the new "owner" default.
 - [ ] No error pages (admin) or crash screen (mobile); rate limits on sign-in routes only.
 - [x] Mobile cold-run test timeouts fixed: Jest `testTimeout` 30 s (first render compiles React Native components).
 - [ ] README links deleted spec files.
 - [ ] Store review needs a demo account and test site; no over-the-air updates.
 
-Next: merge and push `fix/e2e-bugs-launch-prep`, then fix the remaining settings that do nothing (offline, notifications).
+Also fixed on `feat/roadmap-codable`: leave form (warnings, editing, unpaid card, submit errors), proxy location step, walk-ins missing from today's board, unscheduled flag review, live board resume, billing wording on legal pages.
+
+Next: push `main`, then the items that need the owner (accounts, hardware).

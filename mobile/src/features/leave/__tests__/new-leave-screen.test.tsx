@@ -15,7 +15,7 @@ jest.mock('expo-document-picker', () => ({}));
 jest.mock('expo-image-picker', () => ({}));
 jest.mock('@/data', () => ({
   AppError: jest.requireActual('@/data/repositories/types').AppError,
-  repos: { leave: { get: jest.fn(), getTypes: jest.fn(), getBalances: jest.fn(), preview: jest.fn() } },
+  repos: { leave: { get: jest.fn(), getTypes: jest.fn(), getBalances: jest.fn(), preview: jest.fn(), submit: jest.fn() } },
 }));
 jest.mock('../../schedule/queries', () => ({ useMonthSchedule: () => ({ holidays: [], leave: [] }) }));
 
@@ -82,7 +82,7 @@ it('lets a type without a yearly allowance be requested, with no balance warning
   leave.getBalances.mockResolvedValue([{ typeId: 'unpaid', remaining: 0, used: 0, pending: 0 }]);
   leave.preview.mockResolvedValue({ days: 1, remainingAfter: -1, warnings: ['exceeds_balance'], reviewer: 'Karim' });
   await open();
-  await screen.findByRole('radio', { name: 'Unpaid. 0 days left' });
+  await screen.findByRole('radio', { name: 'Unpaid' });
   await pickNextMonth15th();
   await screen.findByText('1 day requested');
   expect(screen.getByRole('button', { name: 'Review request' })).toBeEnabled();
@@ -111,9 +111,60 @@ it('does not count the pending request being edited against its own balance', as
   leave.get.mockResolvedValue({ id: 'lv-1', typeId: 'annual', start: day, end: day, days: 1, reason: '', status: 'pending', approver: 'Karim', timeline: [] });
   leave.getTypes.mockResolvedValue([leaveType('annual', 'Annual', 20)]);
   leave.getBalances.mockResolvedValue([{ typeId: 'annual', remaining: 0, used: 19, pending: 1 }]);
-  leave.preview.mockResolvedValue({ days: 1, remainingAfter: -1, warnings: ['exceeds_balance'], reviewer: 'Karim' });
+  // The server gives the edited request's own day back.
+  leave.preview.mockResolvedValue({ days: 1, remainingAfter: 0, warnings: [], reviewer: 'Karim' });
+  await open();
+  await screen.findByText('0 days remaining');
+  expect(leave.preview).toHaveBeenLastCalledWith(expect.anything(), 'lv-1');
+  expect(screen.getByRole('button', { name: 'Review request' })).toBeEnabled();
+  expect(screen.queryByText('Exceeds your balance')).toBeNull();
+});
+
+it('counts a request sent back for changes like a pending one', async () => {
+  const leave = jest.mocked(repos.leave);
+  const day = `${thisYear}-06-15`;
+  mockParams = { editId: 'lv-2' };
+  leave.get.mockResolvedValue({ id: 'lv-2', typeId: 'annual', start: day, end: day, days: 1, reason: '', status: 'changes_requested', approver: 'Karim', timeline: [] });
+  leave.getTypes.mockResolvedValue([leaveType('annual', 'Annual', 20)]);
+  leave.getBalances.mockResolvedValue([{ typeId: 'annual', remaining: 0, used: 19, pending: 1 }]);
+  leave.preview.mockResolvedValue({ days: 1, remainingAfter: 0, warnings: [], reviewer: 'Karim' });
   await open();
   await screen.findByText('0 days remaining');
   expect(screen.getByRole('button', { name: 'Review request' })).toBeEnabled();
-  expect(screen.queryByText('Exceeds your balance')).toBeNull();
+});
+
+it('shows no balance on the card of a type without an allowance', async () => {
+  const leave = jest.mocked(repos.leave);
+  leave.getTypes.mockResolvedValue([leaveType('unpaid', 'Unpaid', 0)]);
+  leave.getBalances.mockResolvedValue([{ typeId: 'unpaid', remaining: 0, used: 0, pending: 0 }]);
+  await open();
+  await screen.findByRole('radio', { name: 'Unpaid' });
+  expect(screen.queryByText(/days left/)).toBeNull();
+});
+
+it('blocks an overlapping request and says so', async () => {
+  const leave = jest.mocked(repos.leave);
+  leave.getTypes.mockResolvedValue([leaveType('annual', 'Annual', 20)]);
+  leave.getBalances.mockResolvedValue([{ typeId: 'annual', remaining: 5, used: 0, pending: 0 }]);
+  leave.preview.mockResolvedValue({ days: 1, remainingAfter: 4, warnings: ['overlaps_leave'], reviewer: 'Karim' });
+  await open();
+  await screen.findByRole('radio', { name: 'Annual. 5 days left' });
+  await pickNextMonth15th();
+  expect(await screen.findByText('Overlaps another request')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Review request' })).toBeDisabled();
+});
+
+it('says why a submit failed', async () => {
+  const leave = jest.mocked(repos.leave);
+  leave.getTypes.mockResolvedValue([leaveType('annual', 'Annual', 20)]);
+  leave.getBalances.mockResolvedValue([{ typeId: 'annual', remaining: 5, used: 0, pending: 0 }]);
+  leave.preview.mockResolvedValue({ days: 1, remainingAfter: 4, warnings: [], reviewer: 'Karim' });
+  leave.submit.mockRejectedValue(new ApiError(422, 'OVERLAPS_LEAVE', 'Request cannot be submitted'));
+  await open();
+  await screen.findByRole('radio', { name: 'Annual. 5 days left' });
+  await pickNextMonth15th();
+  await screen.findByText('4 days remaining');
+  await fireEvent.press(screen.getByRole('button', { name: 'Review request' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Submit request' }));
+  expect(await screen.findByText('You already have leave on some of these dates.')).toBeTruthy();
 });

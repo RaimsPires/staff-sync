@@ -18,7 +18,7 @@ import type { JobTitle } from "@/types/employee";
 interface ApiLiveRow {
   employee_id: string;
   name: string;
-  shift_id: string;
+  shift_id: string | null;
   scheduled_start: string;
   scheduled_end: string;
   check_in_at: string | null;
@@ -26,6 +26,7 @@ interface ApiLiveRow {
   status: string;
   method: string | null;
   distance_m: number | null;
+  flag_outcome?: string | null;
   flags: { reason: string; distance_m?: number | null }[];
   record_id: string | null;
   note: string | null;
@@ -109,12 +110,13 @@ function toRecord(row: ApiLiveRow, siteId: string, tz: string): AttendanceRecord
   const inAt = row.check_in_at ? clockIn(row.check_in_at, tz) : "";
   const outAt = row.check_out_at ? clockIn(row.check_out_at, tz) : "";
   const flag = row.flags[0];
-  const late = inAt ? parseTime(inAt) - parseTime(row.scheduled_start) : 0;
+  const late = inAt && row.scheduled_start ? parseTime(inAt) - parseTime(row.scheduled_start) : 0;
   return {
     id, empNo: no, emp: numberFor({ shiftId: null, recordId: null, employeeId: row.employee_id, siteId }, `emp:${row.employee_id}`), name: row.name, job: (title && JOB[title]) || "siteTechnician",
-    site: siteId, sched: `${row.scheduled_start}–${row.scheduled_end}`, kind: "recurring", in: inAt, out: outAt, date: todayIso(tz),
+    site: siteId, sched: row.scheduled_start ? `${row.scheduled_start}–${row.scheduled_end}` : "—", kind: "recurring", in: inAt, out: outAt, date: todayIso(tz),
     worked: inAt ? (outAt ? formatDuration(inAt, outAt) : "0m") : "—", status: STATUS[row.status] ?? "scheduled", method: row.method ? (METHOD[row.method] ?? "app") : "",
     ...(flag ? { flag: flag.reason === "MOCK_LOCATION" ? ("mock" as const) : ("dist" as const), dist: `${Math.round(flag.distance_m ?? row.distance_m ?? 0)} m` } : {}),
+    ...(row.flag_outcome === "approved" ? { cleared: true } : row.flag_outcome === "rejected" ? { fraud: true } : {}),
     ...(late > 0 ? { lateBy: late } : {}),
     ...(row.approved_by ? { approved: row.approved_by, approvedAt: approvalLabel(row.approved_at, tz) } : {}),
   };
@@ -380,7 +382,9 @@ export async function markRecordsAbsent(ids: number[], reason = "Marked absent f
 export async function reviewFlag(id: number, outcome: "approved" | "rejected", reason: string): Promise<void> {
   const ref = need(id);
   if (!ref.recordId) throw new Error("This row has no check-in to review");
-  const items = await fetchAllAlerts<{ id: string; record_id: string | null; status: string }>("flagged");
+  // A check-in flagged only as unscheduled is filed under its own tab.
+  type Flagged = { id: string; record_id: string | null; status: string };
+  const items = (await Promise.all(["flagged", "unscheduled"].map((tab) => fetchAllAlerts<Flagged>(tab)))).flat();
   const alert = items.find((a) => a.record_id === ref.recordId);
   if (!alert) throw new Error("No open alert for this record");
   await api.post(`/alerts/${alert.id}/${outcome === "approved" ? "approve" : "reject"}`, { reason });

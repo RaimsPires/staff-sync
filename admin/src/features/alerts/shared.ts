@@ -16,6 +16,7 @@ export const REASON_TONE: Record<AlertReason, { name: ToneName; className: strin
   miss: { name: "info", className: "bg-info-bg text-info" },
   uns: { name: "orange", className: "bg-orange-bg text-orange" },
   unc: { name: "neutral", className: "bg-neutral-bg text-neutral" },
+  offl: { name: "warn", className: "bg-warn-bg text-warn" },
 };
 
 export const SEVERITY_DOT: Record<Severity, string> = { high: "var(--bad-dot)", med: "var(--warn-dot)", low: "var(--neutral-dot)" };

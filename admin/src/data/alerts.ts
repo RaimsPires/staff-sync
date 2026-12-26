@@ -1,5 +1,5 @@
 export type AlertTab = "flagged" | "miss" | "uns" | "unc";
-export type AlertReason = "geo" | "mock" | "acc" | "tamper" | "unas" | "dev" | "miss" | "uns" | "unc";
+export type AlertReason = "geo" | "mock" | "acc" | "tamper" | "unas" | "dev" | "miss" | "uns" | "unc" | "offl";
 export type Severity = "high" | "med" | "low";
 export type AlertStatus = "open" | "approved" | "rejected";
 export type RejectOutcome = "absent" | "invalid";

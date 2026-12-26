@@ -31,6 +31,8 @@ export function LiveFeed() {
       if (attendance && !useLiveFeed.getState().paused) void track("today", loadToday);
     };
     reload();
+    // Resuming catches up on what arrived while the board was paused.
+    const unwatch = useLiveFeed.subscribe((s, prev) => prev.paused && !s.paused && reload());
     if (attendance) void track("history", loadHistory);
     const stop = connectLive(
       (m) => {
@@ -71,6 +73,7 @@ export function LiveFeed() {
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       stop();
+      unwatch();
       clearInterval(poll);
       clearTimeout(debounce);
       clearTimeout(leaveDebounce);

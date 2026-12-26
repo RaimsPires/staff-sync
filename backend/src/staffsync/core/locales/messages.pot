@@ -1027,3 +1027,9 @@ msgstr ""
 
 msgid "A fake location was detected. Turn off any fake-location app and try again."
 msgstr ""
+
+msgid "Offline check-ins are not allowed at this site"
+msgstr ""
+
+msgid "Open StaffSync"
+msgstr ""

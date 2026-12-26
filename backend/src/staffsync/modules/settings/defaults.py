@@ -24,11 +24,11 @@ DEFAULTS: dict[str, Any] = {
     "leave": {"levels": 1, "accrual": "none", "carry_over": True},
     "notifications": {
         "fraud_flag": {"roles": ["owner", "branch_admin", "site_manager"], "channels": ["in_app", "push"]},
-        "no_show": {"roles": ["site_manager"], "channels": ["in_app", "push"]},
-        "missing_checkout": {"roles": ["branch_admin", "site_manager"], "channels": ["in_app"]},
-        "leave_request": {"roles": ["branch_admin", "site_manager"], "channels": ["in_app", "email"]},
+        "no_show": {"roles": ["owner", "site_manager"], "channels": ["in_app", "push"]},
+        "missing_checkout": {"roles": ["owner", "branch_admin", "site_manager"], "channels": ["in_app"]},
+        "leave_request": {"roles": ["owner", "branch_admin", "site_manager"], "channels": ["in_app", "email"]},
         "leave_decision": {"roles": ["employee"], "channels": ["in_app", "push"]},
-        "uncovered_intervention": {"roles": ["branch_admin"], "channels": ["in_app"]},
+        "uncovered_intervention": {"roles": ["owner", "branch_admin"], "channels": ["in_app"]},
     },
 }
 

@@ -1,6 +1,7 @@
 import { guarded, http } from '../../http/client';
 import { toBalance, toLeave, toLeaveType } from '../../http/mappers';
 import { uploadFile } from '../../http/upload';
+import type { LeaveWarning } from '@/domain';
 import type { LeaveDraft, LeaveRepository } from '../types';
 
 const draftBody = (d: LeaveDraft) => ({
@@ -31,9 +32,10 @@ export const httpLeave: LeaveRepository = {
   async get(id) {
     return toLeave(await http.get(`/me/leave/requests/${id}`));
   },
-  async preview(draft) {
-    const p = await http.post<{ days: number; remainingAfter: number; warnings: { code: string; detail?: string }[]; reviewer?: string | null }>('/me/leave/requests/preview', { body: draftBody(draft) });
-    return { days: p.days, remainingAfter: p.remainingAfter, warnings: p.warnings as never, reviewer: p.reviewer ?? '' };
+  async preview(draft, editId) {
+    const p = await http.post<{ days: number; remainingAfter: number; warnings: { code: string }[]; reviewer?: string | null }>('/me/leave/requests/preview', { body: draftBody(draft), query: { requestId: editId } });
+    const warnings = p.warnings.map((w) => (w.code === 'DOCUMENT_REQUIRED' ? 'attachment_required' : w.code.toLowerCase()) as LeaveWarning);
+    return { days: p.days, remainingAfter: p.remainingAfter, warnings, reviewer: p.reviewer ?? '' };
   },
   async submit(draft) {
     return toLeave(await guarded(async () => http.post('/me/leave/requests', { body: await sendBody(draft) })));

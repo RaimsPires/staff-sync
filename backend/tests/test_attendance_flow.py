@@ -257,3 +257,14 @@ async def test_signed_off_absence_does_not_sign_off_the_later_checkin(client, ma
     assert (await admin.post("/attendance/bulk", approve)).json() == {"processed": 1}
     assert (await admin.get(f"/attendance/{rec['id']}")).json()["record"]["approved_by"] == "Olive Owner"
     assert (await admin.post("/attendance/bulk", approve)).json() == {"processed": 0}
+
+
+async def test_an_unscheduled_check_in_shows_on_the_live_board(client, mailbox):
+    admin, ids, _ = await world(client, mailbox)
+    extra = await make_employee(admin, mailbox, ids, phone="+237670000009", name="Una Unscheduled", no="E-9", smartphone=False)
+    body = {"site_id": ids["site_id"], "employee_id": extra.id, "client_event_id": "walk-in-0001", "accept_unscheduled": True, "reason": "walked in"}
+    assert (await admin.post("/attendance/proxy/check-in", body)).status_code == 200
+    board = (await admin.get("/attendance/live")).json()[0]
+    row = next(r for r in board["rows"] if r["employee_id"] == extra.id)
+    assert (row["shift_id"], row["scheduled_start"], row["status"]) == (None, "", "flagged")
+    assert board["counters"]["expected"] == 1 and board["counters"]["present"] == 1 and board["counters"]["flagged"] == 1

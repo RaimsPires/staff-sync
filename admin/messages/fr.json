@@ -1567,6 +1567,7 @@
     "reasons": {
       "geo": "Hors périmètre",
       "geoBy": "À {meters} m hors périmètre",
+      "offl": "Hors ligne non autorisé",
       "mock": "Localisation simulée",
       "acc": "Précision GPS faible",
       "tamper": "Heure falsifiée",
@@ -4223,7 +4224,10 @@
           "heading": "Le service",
           "body": [
             "StaffSync est un service en ligne de gestion des présences et du personnel sur des sites de travail physiques. Il comprend un tableau de bord web pour les employeurs et une application mobile pour leurs employés.",
-            "Ses fonctionnalités comprennent le pointage d’arrivée et de départ avec géorepérage GPS et contrôle facultatif par selfie ou QR code, les plannings, les demandes de congé avec pièces jointes, la messagerie, les rapports et un journal d’audit. Les fonctionnalités disponibles dépendent de votre offre."
+            {
+              "billing": "Ses fonctionnalités comprennent le pointage d’arrivée et de départ avec géorepérage GPS et contrôle facultatif par selfie ou QR code, les plannings, les demandes de congé avec pièces jointes, la messagerie, les rapports et un journal d’audit. Les fonctionnalités disponibles dépendent de votre offre.",
+              "free": "Ses fonctionnalités comprennent le pointage d’arrivée et de départ avec géorepérage GPS et contrôle facultatif par selfie ou QR code, les plannings, les demandes de congé avec pièces jointes, la messagerie, les rapports et un journal d’audit."
+            }
           ]
         },
         {
@@ -4264,20 +4268,27 @@
             "Les offres payantes sont facturées d’avance pour la période de facturation choisie, au prix et pour le nombre de postes indiqués dans le tableau de bord. Les paiements sont traités par Stripe ; nous ne voyons ni ne conservons jamais le numéro complet de votre carte. Les prix s’entendent hors taxes, sauf mention contraire. [lawyer to verify]",
             "Si un paiement échoue, nous vous prévenons. S’il reste impayé après un court délai de grâce, l’espace de travail passe en lecture seule jusqu’à ce que le paiement aboutisse.",
             "Vous pouvez résilier à tout moment depuis les paramètres de facturation. Votre offre reste active jusqu’à la fin de la période déjà payée. Les sommes déjà versées ne sont pas remboursées, sauf si la loi l’exige. [lawyer to verify]"
-          ]
+          ],
+          "billingOnly": true
         },
         {
           "heading": "Disponibilité",
           "body": [
             "Nous faisons le nécessaire pour que StaffSync reste disponible et sûr, mais nous ne pouvons pas garantir qu’il fonctionnera toujours sans interruption ni erreur. Dans la mesure du possible, nous annonçons les maintenances prévues à l’avance. Vous pouvez consulter l’état actuel du service sur la page d’état.",
-            "Nous pouvons améliorer, modifier ou retirer des fonctionnalités. Si une modification réduit sensiblement un service que vous payez, nous vous prévenons à l’avance."
+            {
+              "billing": "Nous pouvons améliorer, modifier ou retirer des fonctionnalités. Si une modification réduit sensiblement un service que vous payez, nous vous prévenons à l’avance.",
+              "free": "Nous pouvons améliorer, modifier ou retirer des fonctionnalités. Si une modification réduit sensiblement le service, nous vous prévenons à l’avance."
+            }
           ]
         },
         {
           "heading": "Suspension et résiliation",
           "body": [
             "Vous pouvez cesser d’utiliser StaffSync et fermer votre espace de travail à tout moment.",
-            "Nous pouvons suspendre ou supprimer l’accès si vous enfreignez ces conditions de manière grave ou répétée, si vous ne payez pas, ou si la loi l’exige. Lorsque c’est raisonnable, nous vous prévenons d’abord et vous laissons le temps de régulariser la situation.",
+            {
+              "billing": "Nous pouvons suspendre ou supprimer l’accès si vous enfreignez ces conditions de manière grave ou répétée, si vous ne payez pas, ou si la loi l’exige. Lorsque c’est raisonnable, nous vous prévenons d’abord et vous laissons le temps de régulariser la situation.",
+              "free": "Nous pouvons suspendre ou supprimer l’accès si vous enfreignez ces conditions de manière grave ou répétée, ou si la loi l’exige. Lorsque c’est raisonnable, nous vous prévenons d’abord et vous laissons le temps de régulariser la situation."
+            },
             "À la fermeture d’un espace de travail, l’accès prend fin. Les parties de ces conditions destinées à durer, comme les sommes dues, la responsabilité et le droit applicable, continuent de s’appliquer."
           ]
         },
@@ -4329,7 +4340,10 @@
           "body": [
             "Lorsqu’un employeur utilise StaffSync pour gérer son personnel, c’est lui qui décide quelles données sont collectées et pourquoi. Pour ces données, l’employeur est le responsable du traitement et StaffSync est son sous-traitant : nous ne traitons les données que sur instruction de l’employeur, dans le cadre d’un accord de traitement des données (article 28 du RGPD).",
             "Si vous êtes employé, votre employeur est votre premier interlocuteur pour toute question sur vos données et pour exercer vos droits. Si vous nous contactez directement, nous transmettons votre demande à votre employeur et l’aidons à y répondre.",
-            "StaffSync est responsable du traitement des données nécessaires à sa propre activité : les comptes des personnes qui créent et administrent un espace de travail, les données de facturation et de paiement, les journaux de sécurité et les messages que vous nous envoyez."
+            {
+              "billing": "StaffSync est responsable du traitement des données nécessaires à sa propre activité : les comptes des personnes qui créent et administrent un espace de travail, les données de facturation et de paiement, les journaux de sécurité et les messages que vous nous envoyez.",
+              "free": "StaffSync est responsable du traitement des données nécessaires à sa propre activité : les comptes des personnes qui créent et administrent un espace de travail, les journaux de sécurité et les messages que vous nous envoyez."
+            }
           ]
         },
         {
@@ -4344,7 +4358,10 @@
             "Congés : vos demandes de congé, avec leurs dates, leur type, leur statut et leurs commentaires, ainsi que les pièces jointes que vous ajoutez, comme un certificat médical.",
             "Messagerie : les messages et fichiers que vous envoyez et recevez dans la messagerie de StaffSync.",
             "Journaux d’audit : un historique des actions importantes effectuées dans le tableau de bord et l’application (qui a fait quoi et quand, avec l’adresse IP et les informations sur l’appareil), qui garantit la traçabilité et la sécurité du système.",
-            "Données de compte et de facturation (clients) : le nom et les coordonnées de l’administrateur, les informations sur l’entreprise, l’offre et les factures. Les paiements sont traités par Stripe ; nous ne voyons ni ne conservons jamais les numéros de carte complets."
+            {
+              "billing": "Données de compte et de facturation (clients) : le nom et les coordonnées de l’administrateur, les informations sur l’entreprise, l’offre et les factures. Les paiements sont traités par Stripe ; nous ne voyons ni ne conservons jamais les numéros de carte complets.",
+              "free": "Données de compte (clients) : le nom et les coordonnées de l’administrateur et les informations sur l’entreprise."
+            }
           ]
         },
         {
@@ -4352,7 +4369,10 @@
           "body": [
             "Pour le compte des employeurs (en tant que sous-traitant) : enregistrer le temps de travail et les présences, vérifier que les pointages ont lieu sur le site, planifier les postes, gérer les congés, permettre au personnel et aux responsables d’échanger et conserver une piste d’audit. L’employeur choisit la base légale prévue à l’article 6 du RGPD, en général une obligation légale (comme l’enregistrement du temps de travail), l’exécution du contrat de travail ou l’intérêt légitime de l’employeur. Les contrôles facultatifs, comme les selfies, doivent être justifiés par l’employeur et expliqués au personnel. [lawyer to verify]",
             "Les pièces jointes des congés peuvent contenir des informations de santé, comme un certificat médical. Il s’agit d’une catégorie particulière de données au sens de l’article 9 du RGPD, que l’employeur ne peut demander que lorsque le droit du travail l’autorise. [lawyer to verify]",
-            "Pour nos propres besoins (en tant que responsable du traitement) : fournir le service dans le cadre de notre contrat avec le client (article 6, paragraphe 1, point b) ; facturer et tenir la comptabilité comme la loi l’exige (article 6, paragraphe 1, point c) ; et, sur la base de notre intérêt légitime (article 6, paragraphe 1, point f), sécuriser le service, prévenir la fraude et les abus, corriger les erreurs et améliorer StaffSync.",
+            {
+              "billing": "Pour nos propres besoins (en tant que responsable du traitement) : fournir le service dans le cadre de notre contrat avec le client (article 6, paragraphe 1, point b) ; facturer et tenir la comptabilité comme la loi l’exige (article 6, paragraphe 1, point c) ; et, sur la base de notre intérêt légitime (article 6, paragraphe 1, point f), sécuriser le service, prévenir la fraude et les abus, corriger les erreurs et améliorer StaffSync.",
+              "free": "Pour nos propres besoins (en tant que responsable du traitement) : fournir le service dans le cadre de notre contrat avec le client (article 6, paragraphe 1, point b) ; et, sur la base de notre intérêt légitime (article 6, paragraphe 1, point f), sécuriser le service, prévenir la fraude et les abus, corriger les erreurs et améliorer StaffSync."
+            },
             "Nous envoyons des e-mails, SMS et notifications liés au service, comme les invitations, les codes de connexion et les alertes. Nous n’envoyons pas de prospection sans votre consentement, et nous ne vendons jamais de données personnelles ni ne les utilisons à des fins publicitaires.",
             "StaffSync ne prend à votre sujet aucune décision fondée exclusivement sur un traitement automatisé qui produirait des effets juridiques ou vous affecterait de manière significative. Les signalements comme « en retard » ou « hors du site » sont présentés aux responsables, qui décident de la suite à donner."
           ]
@@ -4363,7 +4383,9 @@
             "Chaque employeur fixe une durée de conservation dans StaffSync, entre 30 et 3 650 jours (90 jours par défaut). Lorsqu’un employé est retiré, ses données personnelles sont anonymisées une fois ce délai écoulé : son nom est remplacé par une mention générique (« Former employee »), et son adresse e-mail, son numéro de téléphone, son mot de passe, sa photo et sa photo de profil sont supprimés.",
             "Les selfies sont supprimés automatiquement 90 jours après le pointage. Les notifications lues sont supprimées au bout de 180 jours.",
             "Les autres données de l’espace de travail sont conservées tant que l’abonnement du client est actif, puis supprimées ou anonymisées après la fermeture de l’espace de travail, dans le délai prévu par l’accord de traitement des données. [lawyer to verify]",
-            "Les données de facturation sont conservées aussi longtemps que l’exige la législation fiscale et comptable. [lawyer to verify]"
+            {
+              "billing": "Les données de facturation sont conservées aussi longtemps que l’exige la législation fiscale et comptable. [lawyer to verify]"
+            }
           ]
         },
         {
@@ -4372,7 +4394,9 @@
             "Nous ne partageons des données personnelles qu’avec les prestataires qui nous aident à faire fonctionner StaffSync (sous-traitants ultérieurs), dans le cadre de contrats qui les obligent à les protéger et à ne les utiliser que pour nous :",
             "[hosting provider] : serveurs, base de données et stockage des fichiers.",
             "[email/SMS provider] : envoi des e-mails et des SMS, comme les invitations et les codes de connexion.",
-            "Stripe : facturation et traitement des paiements.",
+            {
+              "billing": "Stripe : facturation et traitement des paiements."
+            },
             "[error monitoring, e.g. Sentry] : rapports d’erreurs, utilisés pour trouver et corriger les bugs.",
             "Les notifications push vers les téléphones passent par le service push d’Expo et par les services de notification d’Apple et de Google. [lawyer to verify]",
             "Au sein d’un espace de travail, les données sont visibles par les personnes que l’employeur autorise, selon leur rôle et les sites qu’elles gèrent. Si l’employeur connecte une intégration, comme un webhook, les données sont aussi envoyées là où l’employeur l’a choisi.",

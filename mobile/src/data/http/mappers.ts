@@ -72,6 +72,7 @@ type ApiSite = {
   geofence: ApiGeofence;
   minAccuracyM: number;
   requires: ('selfie' | 'qr')[];
+  allowOffline: boolean;
   managerName?: string | null;
   managerPhone?: string | null;
 };
@@ -90,6 +91,7 @@ export const toSite = (s: ApiSite): Site => ({
   geofence: toGeofence(s.geofence),
   minAccuracyM: s.minAccuracyM,
   requires: s.requires,
+  allowOffline: s.allowOffline,
   managerName: s.managerName ?? '',
   managerPhone: s.managerPhone ?? '',
 });

@@ -153,8 +153,8 @@ async def my_balances(year: int | None = None, ctx=require(employee=True)):
 
 
 @router.post("/me/leave/requests/preview", response_model=PreviewOut)
-async def my_preview(body: LeaveDraft, ctx=require(employee=True)):
-    return await service.preview(ctx, await _my_emp(ctx), body)
+async def my_preview(body: LeaveDraft, request_id: UUID | None = None, ctx=require(employee=True)):
+    return await service.preview(ctx, await _my_emp(ctx), body, exclude=request_id)
 
 
 @router.post("/me/leave/requests", response_model=LeaveRead, status_code=201)

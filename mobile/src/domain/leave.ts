@@ -37,7 +37,7 @@ export function countLeaveDays(input: DayCountInput, cal: LeaveCalendar): number
   return total;
 }
 
-export type LeaveWarning = 'exceeds_balance' | 'short_notice' | 'overlaps_intervention' | 'attachment_required';
+export type LeaveWarning = 'exceeds_balance' | 'short_notice' | 'overlaps_intervention' | 'overlaps_leave' | 'attachment_required';
 
 export type LeaveCheckInput = {
   type: LeaveType;

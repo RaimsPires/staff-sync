@@ -36,7 +36,7 @@ async def to_assignments(ctx: RequestContext, rows: list[Shift]) -> list[Assignm
         requires = [r for r, on in (("selfie", site.require_selfie), ("qr", site.require_qr)) if on]
         out.append(AssignmentRead(
             id=sh.id, type="intervention" if sh.is_intervention else "shift",
-            site={"id": site.id, "name": site.name, "address": site.address, "center": geos[site.id]["center"], "geofence": geos[site.id]["geojson"], "min_accuracy_m": site.min_accuracy_m,
+            site={"id": site.id, "name": site.name, "address": site.address, "center": geos[site.id]["center"], "geofence": geos[site.id]["geojson"], "min_accuracy_m": site.min_accuracy_m, "allow_offline": site.allow_offline,
                   "requires": requires, "manager_name": m.full_name if m else None, "manager_phone": m.phone if m else None},
             date=ls.date(), start=ls.strftime("%H:%M"), end=le.strftime("%H:%M"), starts_at=sh.starts_at, ends_at=sh.ends_at, grace_min=sh.grace_min, early_leave_tol_min=sh.early_leave_tol_min,
             instructions=sched.instructions, updated_by_admin=sh.updated_by_admin,

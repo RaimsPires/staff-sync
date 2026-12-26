@@ -95,6 +95,7 @@ FLAG_REASONS: dict[str, str] = {
     "IMPOSSIBLE_TRAVEL": N_("Impossible travel between check-ins"),
     "DEVICE_MISMATCH": N_("Unregistered device"),
     "LATE_SYNC": N_("Check-in synced late"),
+    "OFFLINE_NOT_ALLOWED": N_("Offline check-ins are not allowed at this site"),
     "LOW_ACCURACY": N_("Location accuracy too low"),
     "OUTSIDE_GEOFENCE": N_("Outside the site area"),
     "QR_INVALID": N_("Invalid QR code"),
