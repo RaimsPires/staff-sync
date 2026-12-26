@@ -8,14 +8,18 @@ console notifier. Re-running is safe: it stops if the demo owner already exists.
 
 import asyncio
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import httpx
+from sqlmodel import select
 
 from staffsync.core.adapters import get_notifier
+from staffsync.core.db import session_scope
 from staffsync.core.redis import get_redis
 from staffsync.main import app
+from staffsync.modules.schedules.models import Schedule, Shift
 
 OWNER_EMAIL = "admin@admin.com"
 OWNER_PASSWORD = "admin12345"  # 10+ characters, like every password in the app
@@ -35,6 +39,19 @@ MANAGER = ("Karim Mbarga", "M-001", "+2250511223344", "a")
 # Joseph has an e-mail address, so his sign-in codes go by e-mail (to Mailpit locally) and e2e tests can read them there.
 # example.com never receives mail, so nothing reaches a real inbox if SMTP points elsewhere.
 EMAILS = {"E-002": "joseph.ewane@example.com"}
+
+
+async def add_shifts_already_over(schedule_id: UUID, employee_ids: list[str]) -> None:
+    """The API never creates a shift that is over, so a seed run after 17:00 would leave nobody a shift today."""
+    today = datetime.now(TZ).date()
+    starts, ends = (datetime.combine(today, time(hour), TZ) for hour in (8, 17))
+    async with session_scope(bypass=True) as s:
+        sched = await s.get(Schedule, schedule_id)
+        have = set((await s.exec(select(Shift.employee_id).where(Shift.schedule_id == schedule_id, Shift.starts_at == starts))).all())
+        for emp in map(UUID, employee_ids):
+            if emp not in have:
+                s.add(Shift(company_id=sched.company_id, employee_id=emp, site_id=sched.site_id, schedule_id=sched.id, starts_at=starts, ends_at=ends, grace_min=sched.grace_min,
+                            early_leave_tol_min=sched.early_leave_tol_min, break_min=sched.break_min, status="scheduled"))
 
 
 def last_code(mailbox: list) -> str:
@@ -91,13 +108,14 @@ async def main() -> None:
         mgr = await c.get(f"/employees/{employees[MANAGER[1]]['id']}", headers=h)
         await c.put(f"/sites/{sites['a']}/managers", headers=h, json={"ids": [mgr.json()["user_id"]]})
 
-        # One all-day schedule per site, from yesterday, so "now" is always inside a shift.
-        start = datetime.now(TZ).replace(hour=8, minute=0)
+        # One all-day schedule per site, from yesterday, so everybody has a shift today.
+        yesterday = datetime.now(TZ).date() - timedelta(days=1)
         for key in ("a", "b"):
             ids = [e["id"] for e in employees.values() if e["site_ids"] == [sites[key]]]
             sched = await post("/schedules", {"type": "recurring", "site_id": sites[key], "title": "Day shift", "days_of_week": [0, 1, 2, 3, 4, 5, 6], "start_time": "08:00", "end_time": "17:00",
-                                            "crosses_midnight": False, "grace_min": 10, "valid_from": (start.date() - timedelta(days=1)).isoformat(), "employee_ids": ids})
+                                            "crosses_midnight": False, "grace_min": 10, "valid_from": yesterday.isoformat(), "employee_ids": ids})
             await post("/schedules/publish", {"schedule_ids": [sched["id"]], "notify": False, "confirm_conflicts": True})
+            await add_shifts_already_over(UUID(sched["id"]), ids)
 
     print("\nSeeded demo company 'Demo Logistics'\n")
     print(f"  Admin (web)    {OWNER_EMAIL} / {OWNER_PASSWORD}")
