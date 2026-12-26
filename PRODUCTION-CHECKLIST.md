@@ -21,7 +21,7 @@ Last updated: 2026-12-12 (branch `fix/e2e-bugs-launch-prep`: e2e bug fixes, exce
   - When billing is turned back on: `backend/src/staffsync/modules/billing/service.py` (~156-157) overwrites `seat_limit` with the Stripe quantity on the first subscription event. Decide this on purpose.
 - [x] Seat limit at launch: new companies get 10000 and the admin shows a clear message on `PLAN_LIMIT` (a19c14a). Existing companies keep their old limit (usually 10): raise it by hand if one needs more
 - [ ] Trial: nothing enforces the 30-day trial. `trial_ends_at` is set at sign-up and only reported; a company becomes read-only only through Stripe events. No action needed to launch; decide before selling plans
-- [ ] While billing is hidden, decide what to do with the help page "Plans, billing and trial" and the legal copy that mentions Stripe (both still shown)
+- [x] While billing is hidden, decide what to do with the help page "Plans, billing and trial" and the legal copy that mentions Stripe (both still shown) Done: hidden while billing is off (`feat/roadmap-codable`)
 - [x] Decide on single sign-on at launch: **hidden**. Buttons are off unless the admin is built with `NEXT_PUBLIC_SSO_ENABLED=true` (50dd183)
 - [x] Give the real Terms, Privacy and Status URLs: built (draft) at `/terms`, `/privacy` and `/status` (en and fr, placeholders), linked from sign-in, invite and sign-up; mobile settings and login link to `/terms` and `/privacy` (13b7017, d31201e, 3213e68) (browser check pending)
 - [ ] Have a lawyer review /terms and /privacy and fill [Company legal name], [Registered address], [privacy contact email] and the sub-processors. Also review: the "agree to the Privacy Policy" wording (under GDPR you acknowledge a privacy notice, you don't agree to it); the firm commitments in the text (advance notice of sub-processor changes, advance notice of maintenance, a one-month reply); the governing law and courts placeholders; the Cameroon law citation
@@ -109,10 +109,10 @@ Customers must never see demo data, and nothing they type may be silently lost.
 
 - [ ] Re-seed the database first (`make reset && make seed`): earlier runs left check-ins, leave requests, a balance adjustment, and Amina bound to device `e2e-device-0001`
 - [ ] Test on real devices (1 iOS, 1 Android) and in a browser: sign-in, check-in, offline queue, selfie upload, push, token refresh (needs you). Now covered by `make e2e-admin` (browser sign-in, invite mail, attendance, schedules, settings) and `make e2e-mobile` (iOS simulator sign-in, setup, check-in, leave); a real Android device, offline queue, selfie and push still need you
-- [ ] Verify the `UNSCHEDULED` error on mobile; unknown sync errors become a generic validation error
-- [ ] Exercise flag review (`reviewFlag`) with a real flagged record
-- [ ] Test WebSocket reconnect/backoff and the paused state in a browser
-- [ ] Verify whether deactivated sites appear in `GET /sites`
+- [x] Verify the `UNSCHEDULED` error on mobile; unknown sync errors become a generic validation error. Done 2026-12-26
+- [x] Exercise flag review (`reviewFlag`) with a real flagged record. Done 2026-12-26
+- [x] Test WebSocket reconnect/backoff and the paused state in a browser. Done 2026-12-26
+- [x] Verify whether deactivated sites appear in `GET /sites`. Done 2026-12-26
 
 ### Bugs found by the e2e runs (see `admin/e2e/README.md` and `mobile/.maestro/README.md`)
 
@@ -157,8 +157,8 @@ Backend:
 - [x] A "not scheduled" answer at check-in showed a generic error on mobile (jest)
 - [x] Terms and Privacy mention billing and Stripe only when billing is on (unit and Playwright tests)
 - [x] "Add manual record" lists every employee at your sites, with or without a shift today (Playwright, `fix/manual-record-employees`)
-- [ ] Admin e2e: attendance, dates and export specs fail when run after 17:00 Africa/Douala (no seeded shift for the day)
-- [ ] Push notification titles are not translated
+- [x] Admin e2e: attendance, dates and export specs fail when run after 17:00 Africa/Douala (no seeded shift for the day) Fixed: the seed script adds today's shifts itself
+- [x] Push notification titles are not translated. Fixed: title and body use the recipient's language, and the app now saves it. Real push delivery not tried
 - [ ] An offline proxy check carries no offline marker, so only the app (not the server) applies "allow offline" to it
 
 ### Found in the 2026-12-25 analysis (details: `docs/ROADMAP.md`)
@@ -167,10 +167,10 @@ Backend:
 - [x] "Block mock location" now refuses spoofed check-ins and check-outs, offline sync and manager proxy checks included (`MOCK_LOCATION_BLOCKED`); off still records and flags (`fix/block-mock-location`; device check pending)
 - [x] "Allow offline" is enforced per site; the company value is the default for new sites (`feat/roadmap-codable`; device check pending)
 - [x] Notification settings are used: roles and in-app, push, e-mail channels; SMS hidden (`feat/roadmap-codable`; real delivery not tried)
-- [ ] No error / not-found pages in the admin, no custom crash screen on mobile
-- [ ] Rate limits cover sign-in routes only
+- [x] No error / not-found pages in the admin, no custom crash screen on mobile. Done: admin error and not-found pages, mobile crash screen. Crash screen not seen on a phone
+- [x] Rate limits cover sign-in routes only. Done: 300 requests a minute per signed-in user (`USER_RATE_LIMIT_PER_MINUTE`)
 - [x] Mobile tests no longer time out on a cold cache: the first render of a file compiles React Native components (7–10 s), so Jest `testTimeout` is 30 s (`fix/flaky-mobile-tests`)
-- [ ] README points to three spec files deleted in e66f452
+- [x] README points to three spec files deleted in e66f452. Done: links removed
 - [ ] App review needs a demo account and a site the reviewer can check in to
 - [ ] Add over-the-air updates (`expo-updates`) before the first store build
 
@@ -258,7 +258,7 @@ Backend:
 - [ ] Job titles mapped best-effort (default "site technician")
 - [x] Record notes and edit history only show for the current session: now read from `GET /attendance/{id}` (ac4a477, 6b0cc93) (browser check pending)
 - [ ] Dashboard uses the company zone's today for every site (attendance uses each site's)
-- [ ] "Add record" only lists employees with a shift today (the evidence upload, which never reached the server, was removed: daa68d1)
+- [x] "Add record" only lists employees with a shift today (the evidence upload, which never reached the server, was removed: daa68d1) Fixed (`fix/manual-record-employees`)
 
 ### Alerts
 
@@ -290,7 +290,7 @@ Backend:
 - [ ] Help menu
 - [ ] SSO sign-up in onboarding
 - [ ] A screen to create holiday calendars
-- [ ] Backend routing that actually uses the notification matrix
+- [x] Backend routing that actually uses the notification matrix. Done (`feat/roadmap-codable`)
 - [ ] "Book a setup call" and "contact sales", once there is a real destination
 
 ## Step 6: hardening and scale (P2)

@@ -385,9 +385,11 @@ Open, details in `docs/ROADMAP.md` (all also in `PRODUCTION-CHECKLIST.md`):
 - [x] "Block mock location" fixed (`fix/block-mock-location`): refused on the server with `MOCK_LOCATION_BLOCKED` when on. Not tried on a phone. A refused attempt leaves only a server log line, no record or alert. The mobile app already blocks mock positions on an employee's own check-in whatever the setting says.
 - [x] "Allow offline" enforced per site, and mobile offline check-in works again (`feat/roadmap-codable`). Not tried on a phone.
 - [x] Notification settings decide recipients and channels (`feat/roadmap-codable`). Real e-mail and push not tried. A company that already saved the screen keeps its stored roles, without the new "owner" default.
-- [ ] No error pages (admin) or crash screen (mobile); rate limits on sign-in routes only.
+- [x] Error and not-found pages (admin), crash screen (mobile), per-user rate limit (`feat/prelaunch-small`). Crash screen not seen on a phone.
+- [x] Push titles and bodies use the recipient's language; the app saves it on the account and sends `Accept-Language`. Real push not tried.
+- [x] Seed script adds today's shifts, so browser tests pass after 17:00.
 - [x] Mobile cold-run test timeouts fixed: Jest `testTimeout` 30 s (first render compiles React Native components).
-- [ ] README links deleted spec files.
+- [x] README links to deleted spec files removed.
 - [ ] Store review needs a demo account and test site; no over-the-air updates.
 
 Also fixed on `feat/roadmap-codable`: leave form (warnings, editing, unpaid card, submit errors), proxy location step, walk-ins missing from today's board, unscheduled flag review, live board resume, billing wording on legal pages.
