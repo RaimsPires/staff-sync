@@ -142,7 +142,9 @@ export function useCheckFlow(assignment: Assignment | undefined, mode: FlowMode)
         setStep({ name: 'done', result });
       } catch (e) {
         const code = e instanceof AppError ? e.code : undefined;
-        setStep(code === 'CONFLICT' ? { name: 'already_done' } : code === 'MOCK_LOCATION_BLOCKED' ? { name: 'mock_location' } : { name: 'error' });
+        setStep(
+          code === 'CONFLICT' ? { name: 'already_done' } : code === 'UNSCHEDULED' ? { name: 'not_scheduled' } : code === 'MOCK_LOCATION_BLOCKED' ? { name: 'mock_location' } : { name: 'error' },
+        );
       }
     },
     [assignment, fix, mode, note, online, offlineBlocked, enqueue, qc, acceptUnscheduled],
