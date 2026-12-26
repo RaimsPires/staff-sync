@@ -6,6 +6,7 @@
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 BACKEND="$ROOT/backend"
 E2E_DB=staffsync_e2e
+# Another project on 5433/6380: remap the containers (COMPOSE_FILE with an override) and set E2E_PG_PORT/E2E_REDIS_PORT.
 E2E_REDIS_DB=7
 E2E_WORKDIR="${TMPDIR:-/tmp}/staffsync-e2e"
 mkdir -p "$E2E_WORKDIR"
@@ -22,9 +23,9 @@ log_to() {
 }
 
 export APP_ENV=dev
-export DATABASE_URL="postgresql+asyncpg://staffsync_app:staffsync_app@localhost:5433/$E2E_DB"
-export MIGRATION_DATABASE_URL="postgresql+asyncpg://staffsync:staffsync@localhost:5433/$E2E_DB"
-export REDIS_URL="redis://localhost:6380/$E2E_REDIS_DB"
+export DATABASE_URL="postgresql+asyncpg://staffsync_app:staffsync_app@localhost:${E2E_PG_PORT:-5433}/$E2E_DB"
+export MIGRATION_DATABASE_URL="postgresql+asyncpg://staffsync:staffsync@localhost:${E2E_PG_PORT:-5433}/$E2E_DB"
+export REDIS_URL="redis://localhost:${E2E_REDIS_PORT:-6380}/$E2E_REDIS_DB"
 export CORS_ORIGINS='["http://localhost:3010"]'
 export COOKIE_SAMESITE=strict
 export PUBLIC_API_URL=http://localhost:8010

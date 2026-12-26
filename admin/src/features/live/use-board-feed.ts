@@ -23,6 +23,8 @@ export function useBoardFeed(_siteIds: string[], paused: boolean, onFlag: (flag:
 
   useEffect(() => {
     useLiveFeed.getState().setPaused(paused);
+    // Leaving the board while paused must not leave the rest of the dashboard without updates.
+    return () => useLiveFeed.getState().setPaused(false);
   }, [paused]);
 
   useEffect(() => {

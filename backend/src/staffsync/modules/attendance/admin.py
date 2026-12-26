@@ -253,9 +253,25 @@ async def site_roster(ctx: RequestContext, site: Site, now: datetime | None = No
                 c.flagged += 1
         rows.append(RosterRow(employee_id=emp.id, name=u.full_name, phone=u.phone, has_smartphone=emp.has_smartphone, shift_id=sh.id, scheduled_start=sh.starts_at.astimezone(tz).strftime("%H:%M"),
                               scheduled_end=sh.ends_at.astimezone(tz).strftime("%H:%M"), check_in_at=rec.check_in_at if rec else None, check_out_at=rec.check_out_at if rec else None, status=st,
-                              method=rec.method if rec else None, distance_m=rec.distance_m if rec else None, flags=[FlagOut(**f) for f in (rec.flags if rec else [])], record_id=rec.id if rec else None,
+                              method=rec.method if rec else None, distance_m=rec.distance_m if rec else None, flags=[FlagOut(**f) for f in (rec.flags if rec else [])], flag_outcome=rec.flag_outcome if rec else None, record_id=rec.id if rec else None,
                               note=(rec.notes if rec else None) or todays_notes.get(emp.id), role=emp.job_title,
                               approved_by=(approval or {}).get("by_name"), approved_at=datetime.fromisoformat(approval["at"]) if approval else None))
+    # People who checked in today without a shift here are on site too: listed (and counted as present), but not "expected".
+    listed = {r.employee_id for r in rows}
+    walk_ins = (await ctx.session.exec(select(AttendanceRecord, Employee, User).join(Employee, Employee.id == AttendanceRecord.employee_id).join(User, User.id == Employee.user_id).where(
+        AttendanceRecord.site_id == site.id, AttendanceRecord.shift_id.is_(None), AttendanceRecord.check_in_at.is_not(None), AttendanceRecord.occurred_at >= lo, AttendanceRecord.occurred_at < hi  # type: ignore[union-attr]
+    ).order_by(AttendanceRecord.occurred_at))).all()
+    for rec, emp, u in walk_ins:
+        if emp.id in listed:
+            continue
+        listed.add(emp.id)
+        approval, st = current_approval(rec.edit_history), effective_status(rec)
+        c.left, c.present = c.left + bool(rec.check_out_at), c.present + (not rec.check_out_at)
+        c.flagged += st == "flagged"
+        rows.append(RosterRow(employee_id=emp.id, name=u.full_name, phone=u.phone, has_smartphone=emp.has_smartphone, shift_id=None, scheduled_start="", scheduled_end="",
+                              check_in_at=rec.check_in_at, check_out_at=rec.check_out_at, status=st, method=rec.method, distance_m=rec.distance_m, flags=[FlagOut(**f) for f in rec.flags], flag_outcome=rec.flag_outcome,
+                              record_id=rec.id, note=rec.notes, role=emp.job_title, approved_by=(approval or {}).get("by_name"),
+                              approved_at=datetime.fromisoformat(approval["at"]) if approval else None))
     return LiveSite(site_id=site.id, site_name=site.name, counters=c, rows=rows)
 
 

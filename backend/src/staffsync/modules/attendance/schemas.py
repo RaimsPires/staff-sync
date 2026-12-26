@@ -152,7 +152,7 @@ class RosterRow(BaseModel):
     name: str
     phone: str | None
     has_smartphone: bool
-    shift_id: UUID
+    shift_id: UUID | None  # None: checked in today without a shift here; the times are then empty
     scheduled_start: str
     scheduled_end: str
     check_in_at: datetime | None = None
@@ -161,6 +161,7 @@ class RosterRow(BaseModel):
     method: str | None = None
     distance_m: float | None = None
     flags: list[FlagOut] = []
+    flag_outcome: str | None = None  # pending | approved | rejected
     record_id: UUID | None = None
     note: str | None = None
     role: str | None = None
