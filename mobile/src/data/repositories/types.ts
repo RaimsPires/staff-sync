@@ -139,7 +139,8 @@ export interface LeaveRepository {
   getBalances(year: number): Promise<LeaveBalance[]>;
   list(): Promise<LeaveRequest[]>;
   get(id: string): Promise<LeaveRequest>;
-  preview(draft: LeaveDraft): Promise<LeavePreview>;
+  /** `editId`: the request being changed, so that its own days and dates are not held against it. */
+  preview(draft: LeaveDraft, editId?: string): Promise<LeavePreview>;
   submit(draft: LeaveDraft): Promise<LeaveRequest>;
   update(id: string, draft: LeaveDraft): Promise<LeaveRequest>;
   cancel(id: string, reason?: string): Promise<LeaveRequest>;

@@ -1,11 +1,13 @@
 import { AppError } from '@/data';
 import { ApiError } from '@/data/http/client';
 
-/** Server rules that reject a leave preview. */
+/** Server rules that reject a leave preview or submission. */
 const LEAVE_CODES: Record<string, string> = {
   CROSSES_YEAR: 'leave.errCrossesYear',
   NO_WORKING_DAYS: 'leave.errNoWorkingDays',
   HALF_DAY_NOT_ALLOWED: 'leave.errHalfDay',
+  OVERLAPS_LEAVE: 'leave.errOverlap',
+  DOCUMENT_REQUIRED: 'leave.errDocument',
 };
 
 /** Translation key for a failed sign-in or leave preview request. Only a real validation failure blames the identifier. */

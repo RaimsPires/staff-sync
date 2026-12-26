@@ -82,6 +82,12 @@ async def preview(ctx: RequestContext, emp: Employee, draft: LeaveDraft, exclude
         raise ValidationFailed("The selected dates contain no working days", code="NO_WORKING_DAYS")
     b = await balance_row(ctx, emp.id, lt, draft.start_date.year)
     remaining_after = b.entitled + b.adjusted - b.used - b.pending - days
+    if exclude:  # the request being edited already holds its days as pending: give them back
+        old = (await ctx.session.exec(select(LeaveRequest).where(LeaveRequest.id == exclude, LeaveRequest.employee_id == emp.id))).first()
+        if old is None:
+            raise NotFound()
+        if old.status in ("pending", "changes_requested") and old.leave_type_id == lt.id and old.start_date.year == draft.start_date.year:
+            remaining_after += old.days
     warnings: list[Warning_] = []
     if remaining_after < 0 and lt.yearly_allowance > 0:
         warnings.append(Warning_(code="EXCEEDS_BALANCE", detail=f"{-remaining_after:g} day(s) over"))
