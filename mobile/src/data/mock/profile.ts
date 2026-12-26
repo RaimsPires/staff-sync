@@ -21,6 +21,7 @@ export const mockProfile: ProfileRepository = {
     await delay(60);
     return !db.boundDevice || db.boundDevice === db.deviceId;
   },
+  async saveLanguage() {},
   async registerPushToken() {},
   async clearPushToken() {},
 };

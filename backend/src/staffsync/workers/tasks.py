@@ -229,13 +229,18 @@ async def anonymise_deleted_employees(session: AsyncSession, now: datetime) -> i
 
 async def push_notifications(session: AsyncSession, batch: int = 200) -> int:
     """Deliver each new notification once, by phone and e-mail as its channels say. The stored row is the source of truth."""
-    from staffsync.modules.notifications.service import PUSH_PREF, email_later, push_later, push_tokens
+    from staffsync.core.i18n import gettext_
+    from staffsync.modules.auth.models import User
+    from staffsync.modules.notifications.service import PUSH_PREF, body_text, email_later, push_later, push_tokens
 
     rows = (await session.exec(select(Notification).where(Notification.pushed_at.is_(None), Notification.created_at > datetime.now(UTC) - timedelta(hours=1)).order_by(Notification.created_at).limit(batch).with_for_update(skip_locked=True))).all()  # type: ignore[union-attr]
     for n in rows:
         channels = n.payload.get("channels")  # none: not an event from Settings, so in-app and push
         if channels is None or "push" in channels:
-            push_later(await push_tokens(session, n.company_id, {n.user_id}, PUSH_PREF.get(n.type)), n.title, n.body, type=n.type, href=n.href or "")
+            if tokens := await push_tokens(session, n.company_id, {n.user_id}, PUSH_PREF.get(n.type)):
+                user = await session.get(User, n.user_id)
+                lang = user.locale if user else None
+                push_later(tokens, gettext_(n.title, lang), body_text(n, lang), type=n.type, href=n.href or "")
         if channels and "email" in channels:
             await email_later(session, n)
         n.pushed_at = datetime.now(UTC)

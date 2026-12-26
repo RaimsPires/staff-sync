@@ -31,6 +31,10 @@ export const httpProfile: ProfileRepository = {
     await http.patch('/me', { body: { avatarKey } });
   },
 
+  async saveLanguage(locale) {
+    await http.patch('/me', { body: { locale } });
+  },
+
   async registerPushToken() {
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     // Expo push tokens are issued per EAS project; without one (no `eas init` yet) there is no token to send.

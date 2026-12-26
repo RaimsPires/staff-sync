@@ -167,6 +167,8 @@ export interface ProfileRepository {
   getPhotoUrl(): Promise<string | null>;
   /** Upload a new profile photo from a local file, or remove it with null. */
   setPhoto(uri: string | null): Promise<void>;
+  /** The language the server should write to this person in. */
+  saveLanguage(language: 'en' | 'fr'): Promise<void>;
 }
 
 export type RosterEntry = {

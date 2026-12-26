@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from staffsync.core.db import session_scope
+from staffsync.modules.notifications.service import push_in_app
 from staffsync.workers import tasks
 from tests.helpers import make_employee, publish_daily_schedule, seed_org, signup_owner
 
@@ -120,3 +121,25 @@ async def test_someone_with_only_a_custom_role_still_hears_by_permission(client,
 
     async with session_scope(bypass=True) as s:
         assert len((await s.exec(select(Notification).where(Notification.user_id == uid, Notification.type == "no_show"))).all()) == 1
+
+
+async def test_a_push_arrives_in_the_recipients_language(client, mailbox, monkeypatch):
+    _, _, emp = await world(client, mailbox)
+    assert (await emp.client.put("/devices/me/push-token", headers={**emp.headers, "X-Device-Id": emp.device}, json={"push_token": "ExponentPushToken[emma]"})).status_code == 204
+    assert (await emp.patch("/me", {"locale": "fr"})).status_code == 200
+    me = (await emp.get("/me")).json()
+    async with session_scope(bypass=True) as s:
+        await tasks.push_notifications(s)  # anything already waiting is not under test
+    await asyncio.sleep(0.05)
+    sent: list[tuple[str, str | None]] = []
+
+    async def fake_notify(channel, to, body, *, subject=None, **data):
+        if channel == "push":
+            sent.append((subject, body))
+
+    monkeypatch.setattr("staffsync.core.adapters.notify", fake_notify)
+    async with session_scope(bypass=True) as s:
+        push_in_app(s, UUID(me["company_id"]), UUID(me["id"]), "schedule_change", "Your schedule changed", "Day shift")
+        push_in_app(s, UUID(me["company_id"]), UUID(me["id"]), "schedule_change", "Your shift was cancelled")
+    await deliver()
+    assert sorted(sent) == [("Votre créneau a été annulé", ""), ("Votre planning a changé", "Day shift")]

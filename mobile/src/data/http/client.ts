@@ -1,5 +1,6 @@
 import { useUpdateRequired } from '@/core/update-required';
 import Constants from 'expo-constants';
+import i18next from 'i18next';
 import * as Crypto from 'expo-crypto';
 
 import { SecureKeys, secureStorage } from '@/core/security/secure-storage';
@@ -103,6 +104,7 @@ async function send(method: string, path: string, opts: RequestOptions): Promise
     accept: 'application/json',
     'x-device-id': await getOrCreateDeviceId(),
     'x-app-version': Constants.expoConfig?.version ?? '1.0.0',
+    'accept-language': i18next.language ?? 'en',
     ...opts.headers,
   };
   const body = opts.rawBody ?? (opts.body === undefined ? undefined : snakeize(opts.body));
