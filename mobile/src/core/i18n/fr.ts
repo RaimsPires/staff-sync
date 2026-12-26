@@ -930,6 +930,7 @@ export const fr: Resources = {
     takePhoto: "Prendre la photo de l'employé",
     photoTaken: 'Photo prise · appuyer pour refaire',
     pinLockedPhoto: 'Trop de PIN erronés. La saisie est verrouillée. Utilisez une photo ou demandez aux RH de réinitialiser le PIN.',
+    noPosition: 'Position introuvable',
     checkingLocation: 'Vérification de votre position…',
     checkingLocationSub: 'Utilisation du GPS du téléphone.',
     insideZone: 'Vous êtes dans la zone du site',

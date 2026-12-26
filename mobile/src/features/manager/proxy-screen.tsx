@@ -415,11 +415,13 @@ export function ProxyScreen() {
             <View style={[styles.locIcon, { backgroundColor: checking ? colors.infoBg : inside ? colors.successBg : colors.dangerBg }]}>
               {checking ? <ActivityIndicator color={colors.primary} /> : <Icon name={inside ? 'checkmark' : 'locate'} size={30} tone={inside ? 'successFg' : 'dangerFg'} />}
             </View>
-            <Text variant="heading">{checking ? t('manager.checkingLocation') : inside ? t('manager.insideZone') : t('manager.outsideZone')}</Text>
+            <Text variant="heading">{checking ? t('manager.checkingLocation') : !fix ? t('manager.noPosition') : inside ? t('manager.insideZone') : t('manager.outsideZone')}</Text>
             <Text tone="muted" style={styles.center}>
               {checking
                 ? t('manager.checkingLocationSub')
-                : inside
+                : !fix
+                  ? t('check.locatingFailed')
+                  : inside
                   ? t('manager.insideDetail', { site: site?.name ?? '', d: distance ?? 0, a: Math.round(fix?.accuracyM ?? 0) })
                   : t('manager.outsideDetail', { site: site?.name ?? '', d: distance ?? 0, what: out ? t('manager.whatCheckOut') : t('manager.whatCheckIn') })}
             </Text>

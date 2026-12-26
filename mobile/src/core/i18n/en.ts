@@ -929,6 +929,7 @@ export const en = {
     takePhoto: "Take employee's photo",
     photoTaken: 'Photo taken · tap to retake',
     pinLockedPhoto: 'Too many wrong PINs. PIN entry is locked. Use a photo instead, or ask HR to reset the PIN.',
+    noPosition: 'No location',
     checkingLocation: 'Checking your location…',
     checkingLocationSub: 'Using your phone GPS.',
     insideZone: "You're inside the site zone",
