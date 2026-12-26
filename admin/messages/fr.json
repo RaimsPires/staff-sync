@@ -1567,6 +1567,7 @@
     "reasons": {
       "geo": "Hors périmètre",
       "geoBy": "À {meters} m hors périmètre",
+      "offl": "Hors ligne non autorisé",
       "mock": "Localisation simulée",
       "acc": "Précision GPS faible",
       "tamper": "Heure falsifiée",

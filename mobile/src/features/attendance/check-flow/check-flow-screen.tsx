@@ -138,6 +138,14 @@ export function CheckFlowScreen({ mode }: { mode: FlowMode }) {
     );
   }
 
+  if (step.name === 'offline_blocked') {
+    return (
+      <Screen scroll={false} footer={footer({ label: t('common.retry'), onPress: () => void flow.retry() }, { label: t('common.cancel'), onPress: close })}>
+        <ResultView tone="danger" icon="cloud-offline-outline" title={t('check.offlineBlockedTitle')} body={t('check.offlineBlockedBody')} />
+      </Screen>
+    );
+  }
+
   if (step.name === 'device_unregistered') {
     return (
       <Screen

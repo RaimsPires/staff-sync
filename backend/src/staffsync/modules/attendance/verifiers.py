@@ -39,6 +39,7 @@ class Evidence:
     active_device_hash: str | None
     attestation_status: str
     offline: bool
+    site_allow_offline: bool = True
     last_point: tuple[float, float, datetime] | None = None  # lat, lng, at
     time_tolerance_s: int = 300
     max_sync_delay_h: int = 48
@@ -108,6 +109,13 @@ class TimeVerifier:
         return [Flag("TIME_TAMPERED")] if abs(ev.captured_at - ev.now) > tol else []
 
 
+class OfflineVerifier:
+    name = "offline"
+
+    def check(self, ev: Evidence) -> list[Flag]:
+        return [Flag("OFFLINE_NOT_ALLOWED")] if ev.offline and not ev.site_allow_offline else []
+
+
 class SpeedVerifier:
     name = "speed"
 
@@ -136,7 +144,7 @@ class SelfieQrVerifier:
 
 
 DEFAULT_PIPELINE: tuple[Verifier, ...] = (
-    DeviceVerifier(), ScheduleVerifier(), GeofenceVerifier(), AccuracyVerifier(), MockLocationVerifier(), TimeVerifier(), SpeedVerifier(), SelfieQrVerifier(),
+    DeviceVerifier(), ScheduleVerifier(), GeofenceVerifier(), AccuracyVerifier(), MockLocationVerifier(), TimeVerifier(), OfflineVerifier(), SpeedVerifier(), SelfieQrVerifier(),
 )
 
 

@@ -162,7 +162,7 @@ async def _verify(ctx: RequestContext, emp: Employee, site: Site, shift: Shift |
         require_selfie=site.require_selfie or emp.require_selfie, require_qr=site.require_qr,
         selfie_ok=bool(ev.selfie_key) and (prefix is None or (ev.selfie_key or "").startswith(prefix)), qr_ok=verify_qr(site, ev.qr_payload),
         shift_found=shift is not None, device_hash=device_hash, active_device_hash=device.device_id_hash if device else None,
-        attestation_status=device.attestation_status if device else "unverified", offline=offline, last_point=await _last_point(ctx, emp.id, ev.captured_at),
+        attestation_status=device.attestation_status if device else "unverified", offline=offline, site_allow_offline=site.allow_offline, last_point=await _last_point(ctx, emp.id, ev.captured_at),
         time_tolerance_s=cfg["time_tolerance_s"], max_sync_delay_h=cfg["max_sync_delay_h"], max_speed_kmh=cfg["max_speed_kmh"], skip=skip,
     )
     when = ev.captured_at if offline and ev.captured_at <= now + timedelta(seconds=cfg["time_tolerance_s"]) else now

@@ -33,6 +33,8 @@ export type Site = {
   /** Minimum GPS accuracy (metres) the site accepts as reliable. */
   minAccuracyM: number;
   requires: readonly VerificationMethod[];
+  /** False: check-ins and check-outs here need a connection. */
+  allowOffline: boolean;
   managerName: string;
   managerPhone: string;
 };
@@ -62,7 +64,8 @@ export type FlagReason =
   | 'LOW_ACCURACY'
   | 'TIME_TAMPERED'
   | 'UNSCHEDULED'
-  | 'DEVICE_MISMATCH';
+  | 'DEVICE_MISMATCH'
+  | 'OFFLINE_NOT_ALLOWED';
 
 export type Flag = { reason: FlagReason; distanceM?: number };
 

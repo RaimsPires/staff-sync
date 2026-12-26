@@ -40,6 +40,7 @@ export const SITE_A: Site = {
   geofence: { kind: 'circle', center: { lat: 4.0511, lng: 9.7679 }, radiusM: 120 },
   minAccuracyM: 40,
   requires: [],
+  allowOffline: true,
   managerName: 'Karim Mbarga',
   managerPhone: '+237600000002',
 };
@@ -60,6 +61,7 @@ export const SITE_B: Site = {
   },
   minAccuracyM: 40,
   requires: ['qr'],
+  allowOffline: true,
   managerName: 'Karim Mbarga',
   managerPhone: '+237600000002',
 };

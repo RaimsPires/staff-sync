@@ -1567,6 +1567,7 @@
     "reasons": {
       "geo": "Outside geofence",
       "geoBy": "Outside geofence by {meters} m",
+      "offl": "Offline not allowed",
       "mock": "Mock location",
       "acc": "Low GPS accuracy",
       "tamper": "Time tampering",

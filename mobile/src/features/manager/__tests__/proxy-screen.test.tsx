@@ -12,6 +12,8 @@ import { ProxyScreen } from '../proxy-screen';
 const mockToast = jest.fn();
 jest.mock('expo-router', () => ({ router: { back: jest.fn() }, useLocalSearchParams: () => ({ employeeId: 'e1', siteId: 's1' }) }));
 jest.mock('expo-image-picker', () => ({ CameraType: { front: 'front' }, launchCameraAsync: async () => ({ canceled: false, assets: [{ uri: 'file://p.jpg' }] }) }));
+const mockEnqueue = jest.fn();
+jest.mock('@/data/offline-queue', () => ({ useOfflineQueue: (select: (s: object) => unknown) => select({ enqueueProxy: mockEnqueue }) }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'uuid' }));
 jest.mock('@/core/location/use-site-proximity', () => ({ captureFix: jest.fn() }));
 jest.mock('@/core/network/use-online', () => ({ useOnline: () => false }));
@@ -55,4 +57,15 @@ it('says it could not get a position rather than claiming the manager is outside
   jest.mocked(captureFix).mockResolvedValue(inside);
   await fireEvent.press(screen.getByRole('button', { name: 'Check location again' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled());
+});
+
+it('does not queue a check at a site that does not allow offline ones', async () => {
+  jest.mocked(repos.schedule.getToday).mockResolvedValue([{ site: { ...site, allowOffline: false } }] as never);
+  jest.mocked(captureFix).mockResolvedValue(inside);
+  await toConfirm();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled());
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirm check-in' }));
+  expect(mockToast).toHaveBeenCalledWith('This site needs a connection. Try again when you are online.');
+  expect(mockEnqueue).not.toHaveBeenCalled();
 });

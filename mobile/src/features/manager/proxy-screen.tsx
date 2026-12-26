@@ -183,6 +183,7 @@ export function ProxyScreen() {
 
   const submit = async (anyway = false) => {
     if (online) return run.mutate(anyway);
+    if (site?.allowOffline === false) return toast.show(t('manager.offlineBlocked'));
     // Offline: only the photo-verified path can be queued (see QueuedProxy).
     if (!photo || !target) return toast.show(t('manager.pinOffline'));
     const f = fix ?? (await captureFix());

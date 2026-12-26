@@ -15,6 +15,7 @@ const site: Site = {
   geofence: { kind: 'circle', center: { lat: 4.0511, lng: 9.7679 }, radiusM: 100 },
   minAccuracyM: 30,
   requires: [],
+  allowOffline: true,
   managerName: 'M',
   managerPhone: '+237600000000',
 };
