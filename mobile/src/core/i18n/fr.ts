@@ -353,7 +353,7 @@ export const fr: Resources = {
     gpsBody: "Activez la localisation pour que nous puissions confirmer votre présence sur le site.",
     openSettings: 'Ouvrir les réglages',
     mockTitle: 'Fausse position détectée',
-    mockBody: 'Désactivez toute application de fausse position puis réessayez. Votre admin voit cette tentative.',
+    mockBody: 'Désactivez toute application de fausse position puis réessayez.',
     deviceTitle: 'Appareil non enregistré',
     deviceBody: "Ce téléphone n'est pas lié à votre compte. Demandez à votre admin de l'approuver.",
     contactAdmin: 'Contacter mon admin',

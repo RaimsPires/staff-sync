@@ -13,6 +13,7 @@ from staffsync.common.repository import TenantRepository
 from staffsync.core.audit import audit
 from staffsync.core.context import RequestContext
 from staffsync.core.errors import AppError, BusinessRule, Conflict, Forbidden, NotFound, RateLimited, ValidationFailed
+from staffsync.core.logging import get_logger
 from staffsync.core.outbox import emit
 from staffsync.core.redis import get_redis
 from staffsync.core.security import verify_password
@@ -139,8 +140,16 @@ class Prepared:
     when: datetime
 
 
+def _refuse_mock(cfg: dict, mocked: bool, employee_id: UUID) -> None:
+    """"Block mock locations" refuses the event outright; with it off, the pipeline records it and flags it."""
+    if mocked and cfg["block_mock_location"]:
+        get_logger("attendance").warning("mock_location_blocked", employee_id=str(employee_id))
+        raise BusinessRule("A fake location was detected. Turn off any fake-location app and try again.", code="MOCK_LOCATION_BLOCKED")
+
+
 async def _verify(ctx: RequestContext, emp: Employee, site: Site, shift: Shift | None, ev: CheckEventIn, *, offline: bool, skip: set[str], selfie_prefix_user: UUID | None, device_hash: str | None) -> Prepared:
     cfg = await company_settings(ctx.session, ctx.company_id, "attendance")
+    _refuse_mock(cfg, ev.is_mock_location, emp.id)
     now = datetime.now(UTC)
     inside, dist = await geo_queries.probe(ctx.session, site.id, ev.lat, ev.lng)
     device = (await ctx.session.exec(select(Device).where(Device.employee_id == emp.id, Device.revoked_at.is_(None)))).first()
@@ -148,13 +157,13 @@ async def _verify(ctx: RequestContext, emp: Employee, site: Site, shift: Shift |
         device.last_active_at = now
     prefix = f"selfies/{ctx.company_id}/{selfie_prefix_user}/" if selfie_prefix_user else None
     evidence = Evidence(
-        now=now, captured_at=ev.captured_at, lat=ev.lat, lng=ev.lng, accuracy_m=ev.accuracy_m, is_mock=ev.is_mock_location or (cfg["block_mock_location"] and ev.is_mock_location),
+        now=now, captured_at=ev.captured_at, lat=ev.lat, lng=ev.lng, accuracy_m=ev.accuracy_m, is_mock=ev.is_mock_location,
         inside=inside, distance_m=dist, site_min_accuracy_m=site.min_accuracy_m, site_device_binding=site.device_binding,
         require_selfie=site.require_selfie or emp.require_selfie, require_qr=site.require_qr,
         selfie_ok=bool(ev.selfie_key) and (prefix is None or (ev.selfie_key or "").startswith(prefix)), qr_ok=verify_qr(site, ev.qr_payload),
         shift_found=shift is not None, device_hash=device_hash, active_device_hash=device.device_id_hash if device else None,
         attestation_status=device.attestation_status if device else "unverified", offline=offline, last_point=await _last_point(ctx, emp.id, ev.captured_at),
-        time_tolerance_s=cfg["time_tolerance_s"], max_sync_delay_h=cfg["max_sync_delay_h"], max_speed_kmh=cfg["max_speed_kmh"], block_mock=cfg["block_mock_location"], skip=skip,
+        time_tolerance_s=cfg["time_tolerance_s"], max_sync_delay_h=cfg["max_sync_delay_h"], max_speed_kmh=cfg["max_speed_kmh"], skip=skip,
     )
     when = ev.captured_at if offline and ev.captured_at <= now + timedelta(seconds=cfg["time_tolerance_s"]) else now
     return Prepared(site, shift, run_pipeline(evidence), inside, dist, when)
@@ -368,6 +377,7 @@ async def proxy(ctx: RequestContext, body: ProxyIn, kind: str) -> CheckResult:
         if not body.reason:
             raise ValidationFailed("A reason is required")
     else:
+        _refuse_mock(cfg, body.is_mock_location, emp.id)
         inside, _ = await geo_queries.probe(ctx.session, site.id, body.lat, body.lng)  # type: ignore[arg-type]
         if not inside:
             raise BusinessRule("You must be on site to check an employee in", code="MANAGER_OUTSIDE")

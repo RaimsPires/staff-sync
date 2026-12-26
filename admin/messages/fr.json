@@ -3345,7 +3345,7 @@
       },
       "mock": {
         "label": "Bloquer les fausses positions",
-        "hint": "Rejette les pointages avec un GPS falsifié."
+        "hint": "Refuser les arrivées et les départs avec un GPS falsifié."
       },
       "selfie": {
         "label": "Exiger un selfie par défaut"

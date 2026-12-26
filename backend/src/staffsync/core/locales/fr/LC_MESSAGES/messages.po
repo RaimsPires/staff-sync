@@ -1102,3 +1102,5 @@ msgstr "Un employé n'a pas pointé"
 #~ msgid "PDF export is not available on this server"
 #~ msgstr "L'export PDF n'est pas disponible pour le moment."
 
+msgid "A fake location was detected. Turn off any fake-location app and try again."
+msgstr "Une fausse position a été détectée. Désactivez toute application de fausse position puis réessayez."

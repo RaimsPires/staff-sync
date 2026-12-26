@@ -29,7 +29,7 @@ None of these were in the checklist, except where noted. They were found by read
 | # | Problem | Where | Suggested fix | Effort |
 | --- | --- | --- | --- | --- |
 | 1 | ~~Auto check-out never happens.~~ **Fixed** on `fix/auto-checkout`: the worker records the scheduled shift end and raises an alert for a manager. Not yet seen in a browser. | [auto_checkout.py](../backend/src/staffsync/modules/attendance/auto_checkout.py) | None | done |
-| 2 | **"Block mock location" does nothing.** A mock location is flagged whether the setting is on or off, and never refused. | [service.py](../backend/src/staffsync/modules/attendance/service.py), [verifiers.py](../backend/src/staffsync/modules/attendance/verifiers.py) (`block_mock` is never read) | Refuse the check-in when on, or remove the toggle | S |
+| 2 | ~~"Block mock location" does nothing.~~ **Fixed**: when on, the server refuses spoofed check-ins and check-outs, including offline and proxy ones. Not yet tried on a phone. | [service.py](../backend/src/staffsync/modules/attendance/service.py) | None | done |
 | 3 | **"Allow offline" is not enforced**, neither for the company nor for a site. | [sites/models.py](../backend/src/staffsync/modules/sites/models.py); the backend sync and the mobile app never read it | Enforce in both, or hide | S to M |
 | 4 | **Notification settings are ignored.** Admins can edit who is notified and how; the worker picks recipients by permission instead. Known as "after launch" work, but the screen is still shown. | `recipients` in [tasks.py](../backend/src/staffsync/workers/tasks.py) | Hide the screen for launch | S (hide), M (build) |
 
@@ -64,7 +64,7 @@ Steps are in the [deploy runbook](deploy-runbook.md).
 
 ### Can be coded now
 
-- [ ] Defects 2 to 4
+- [ ] Defects 3 and 4
 - [ ] New leave: preview warnings never show against the real API
 - [ ] Editing a "changes requested" leave can be blocked by its own days
 - [ ] The unpaid leave card says "0 days left"
@@ -124,7 +124,7 @@ The full list is in step 5 of the [checklist](../PRODUCTION-CHECKLIST.md).
 ## 8. Suggested order
 
 1. Fix GitHub billing (the branch is merged and pushed). **S**
-2. Fix defects 2 to 4 (hide what cannot be finished) and the flaky tests. **S to M**
+2. Fix defects 3 and 4 (hide what cannot be finished) and the flaky tests. **S to M**
 3. Fix the leave defects and add the error pages. **M**
 4. Set up staging and production, `eas init`, Sentry, backups. **M**
 5. Test on real phones and fix what breaks. **M to L**

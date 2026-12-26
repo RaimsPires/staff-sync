@@ -1025,3 +1025,5 @@ msgstr ""
 msgid "An employee did not check in"
 msgstr ""
 
+msgid "A fake location was detected. Turn off any fake-location app and try again."
+msgstr ""

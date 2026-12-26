@@ -176,7 +176,8 @@ export function ProxyScreen() {
         setResult({ kind: 'unscheduled', at: formatTime(new Date()) });
         return setStep(4);
       }
-      toast.show(e instanceof AppError && e.code === 'VALIDATION' ? t('manager.outsideBoundary') : t('common.genericError'));
+      const code = e instanceof AppError ? e.code : undefined;
+      toast.show(t(code === 'VALIDATION' ? 'manager.outsideBoundary' : code === 'MOCK_LOCATION_BLOCKED' ? 'check.mockTitle' : 'common.genericError'));
     },
   });
 

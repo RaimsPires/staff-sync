@@ -134,7 +134,8 @@ export function useCheckFlow(assignment: Assignment | undefined, mode: FlowMode)
         await qc.invalidateQueries({ queryKey: ['assignments'] });
         setStep({ name: 'done', result });
       } catch (e) {
-        setStep(e instanceof AppError && e.code === 'CONFLICT' ? { name: 'already_done' } : { name: 'error' });
+        const code = e instanceof AppError ? e.code : undefined;
+        setStep(code === 'CONFLICT' ? { name: 'already_done' } : code === 'MOCK_LOCATION_BLOCKED' ? { name: 'mock_location' } : { name: 'error' });
       }
     },
     [assignment, fix, mode, note, online, enqueue, qc, acceptUnscheduled],

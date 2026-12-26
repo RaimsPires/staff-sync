@@ -352,7 +352,7 @@ export const en = {
     gpsBody: "Turn on location services so we can confirm you're at the site.",
     openSettings: 'Open settings',
     mockTitle: 'Mock location detected',
-    mockBody: 'Turn off any fake-location app, then try again. Your admin can see this attempt.',
+    mockBody: 'Turn off any fake-location app, then try again.',
     deviceTitle: 'Unregistered device',
     deviceBody: "This phone isn't linked to your account. Ask your admin to approve it.",
     contactAdmin: 'Contact my admin',

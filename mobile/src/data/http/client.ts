@@ -168,7 +168,7 @@ export const http = {
 /** Translate an API failure into the domain error the screens already understand. */
 export function toAppError(e: unknown): unknown {
   if (!(e instanceof ApiError)) return e;
-  const known = ['ACCOUNT_NOT_FOUND', 'ACCOUNT_DISABLED', 'OTP_INVALID', 'OTP_EXPIRED', 'OTP_LOCKED', 'INVALID_CREDENTIALS', 'PASSWORD_REQUIRED', 'ACCOUNT_LOCKED', 'DEVICE_BOUND', 'PIN_INVALID', 'PIN_LOCKED', 'NOT_FOUND', 'CONFLICT', 'VALIDATION', 'UNSCHEDULED'] as const;
+  const known = ['ACCOUNT_NOT_FOUND', 'ACCOUNT_DISABLED', 'OTP_INVALID', 'OTP_EXPIRED', 'OTP_LOCKED', 'INVALID_CREDENTIALS', 'PASSWORD_REQUIRED', 'ACCOUNT_LOCKED', 'DEVICE_BOUND', 'PIN_INVALID', 'PIN_LOCKED', 'NOT_FOUND', 'CONFLICT', 'VALIDATION', 'UNSCHEDULED', 'MOCK_LOCATION_BLOCKED'] as const;
   const code = known.find((k) => k === e.code);
   if (!code) return e;
   const attemptsLeft = typeof e.extra.attemptsLeft === 'number' ? e.extra.attemptsLeft : undefined;

@@ -31,6 +31,7 @@ export class AppError extends Error {
       | 'DEVICE_BOUND'
       | 'PIN_INVALID'
       | 'PIN_LOCKED'
+      | 'MOCK_LOCATION_BLOCKED'
       | 'NOT_FOUND'
       | 'CONFLICT'
       | 'UNSCHEDULED'

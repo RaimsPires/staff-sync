@@ -102,6 +102,7 @@ class ProxyIn(BaseModel):
     captured_at: datetime | None = None
     client_event_id: str = Field(min_length=8, max_length=64)
     accept_unscheduled: bool = False
+    is_mock_location: bool = False  # the manager's phone position is spoofed
     reason: str | None = Field(default=None, max_length=500)  # required for dashboard (non-geolocated) use
 
 

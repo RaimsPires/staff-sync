@@ -43,7 +43,6 @@ class Evidence:
     time_tolerance_s: int = 300
     max_sync_delay_h: int = 48
     max_speed_kmh: float = 200
-    block_mock: bool = False
     skip: set[str] = field(default_factory=set)  # verifier names to skip (e.g. schedule on check-out)
 
 

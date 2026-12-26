@@ -3345,7 +3345,7 @@
       },
       "mock": {
         "label": "Block mock locations",
-        "hint": "Reject check-ins from spoofed GPS."
+        "hint": "Reject check-ins and check-outs from spoofed GPS."
       },
       "selfie": {
         "label": "Require selfie by default"

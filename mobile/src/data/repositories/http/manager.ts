@@ -59,6 +59,7 @@ export const httpManager: ManagerRepository = {
           lng: input.managerPosition.lng,
           accuracyM: input.managerPosition.accuracyM,
           capturedAt: input.managerPosition.capturedAt,
+          isMockLocation: input.managerPosition.mocked,
           acceptUnscheduled: input.acceptUnscheduled,
         },
       }),

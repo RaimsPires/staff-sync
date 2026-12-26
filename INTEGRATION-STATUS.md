@@ -382,10 +382,11 @@ Still open after this session (needs a person, an account or a device):
 ## Analysis 2026-12-25
 Open, details in `docs/ROADMAP.md` (all also in `PRODUCTION-CHECKLIST.md`):
 - [x] Auto check-out fixed (`fix/auto-checkout`): the worker records the scheduled shift end, an alert asks a manager to confirm, a real check-out synced later replaces it (unless a manager edited or approved), and the setting must be `HH:MM`. Not seen in a browser or on a phone.
-- [ ] "Block mock location" and "allow offline" have no effect.
+- [x] "Block mock location" fixed (`fix/block-mock-location`): refused on the server with `MOCK_LOCATION_BLOCKED` when on. Not tried on a phone. A refused attempt leaves only a server log line, no record or alert. The mobile app already blocks mock positions on an employee's own check-in whatever the setting says.
+- [ ] "Allow offline" has no effect.
 - [ ] Notification settings are never read by the backend.
 - [ ] No error pages (admin) or crash screen (mobile); rate limits on sign-in routes only.
 - [ ] Three mobile tests time out on a cold run (they passed in two reruns); README links deleted spec files.
 - [ ] Store review needs a demo account and test site; no over-the-air updates.
 
-Next: merge and push `fix/e2e-bugs-launch-prep`, then fix the remaining settings that do nothing (mock locations, offline, notifications).
+Next: merge and push `fix/e2e-bugs-launch-prep`, then fix the remaining settings that do nothing (offline, notifications).

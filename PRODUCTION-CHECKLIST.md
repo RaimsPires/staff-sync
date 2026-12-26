@@ -154,7 +154,7 @@ Backend:
 ### Found in the 2026-12-25 analysis (details: `docs/ROADMAP.md`)
 
 - [x] Auto check-out: the worker now closes forgotten check-outs at the scheduled shift end (from the configured time, shifts of the last 2 days only), raises a missing check-out alert, and the employee's own late check-out still replaces it; the admin no longer invents one (`fix/auto-checkout`; browser check pending; needs `make worker`)
-- [ ] "Block mock location" setting has no effect
+- [x] "Block mock location" now refuses spoofed check-ins and check-outs, offline sync and manager proxy checks included (`MOCK_LOCATION_BLOCKED`); off still records and flags (`fix/block-mock-location`; device check pending)
 - [ ] "Allow offline" (company and site) is not enforced
 - [ ] Notification settings screen is ignored by the worker: hide it or use it
 - [ ] No error / not-found pages in the admin, no custom crash screen on mobile
