@@ -1,3 +1,5 @@
+> **Superseded (2026-12-25):** this is the 9 December audit. Current state: [docs/ROADMAP.md](../ROADMAP.md).
+
 # StaffSync production readiness: summary (2026-12-09, branch integration/all-branches)
 
 ## Verdict: NO-GO

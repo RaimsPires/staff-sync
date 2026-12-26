@@ -151,6 +151,19 @@ Backend:
 - [ ] A failed leave submit or update shows no message on the review step
 - [ ] Manager proxy check-in while offline: if the GPS fix times out, no message is shown (`proxy-screen.tsx`, `submit` has no `catch` around `captureFix`)
 
+### Found in the 2026-12-25 analysis (details: `docs/ROADMAP.md`)
+
+- [ ] Auto check-out setting is never applied by the server; the admin shows a made-up check-out time (`admin/src/lib/attendance-rules.ts`)
+- [ ] "Block mock location" setting has no effect
+- [ ] "Allow offline" (company and site) is not enforced
+- [ ] Notification settings screen is ignored by the worker: hide it or use it
+- [ ] No error / not-found pages in the admin, no custom crash screen on mobile
+- [ ] Rate limits cover sign-in routes only
+- [ ] Three mobile tests can exceed the 5 s timeout on a cold or busy run
+- [ ] README points to three spec files deleted in e66f452
+- [ ] App review needs a demo account and a site the reviewer can check in to
+- [ ] Add over-the-air updates (`expo-updates`) before the first store build
+
 ## Step 4: app stores (needed to publish the mobile app)
 
 - [ ] Justify or remove the mobile calendar permission
