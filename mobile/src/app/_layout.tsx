@@ -15,6 +15,10 @@ import { useSession } from '@/core/session/session-store';
 import { useSettings } from '@/core/settings/settings-store';
 import { ThemeProvider, useTheme } from '@/core/theme/theme-provider';
 import { EmptyState, Screen, Splash, ToastProvider } from '@/ui';
+import { CrashScreen } from '@/ui/crash-screen';
+
+/** expo-router shows this instead of the app when rendering throws. */
+export { CrashScreen as ErrorBoundary };
 
 void SplashScreen.preventAutoHideAsync();
 

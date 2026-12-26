@@ -4466,5 +4466,13 @@
       "retry": "Check again",
       "checking": "Checking…"
     }
+  },
+  "Errors": {
+    "title": "Something went wrong",
+    "body": "This page could not be shown. Try again, or go back to the start.",
+    "retry": "Try again",
+    "home": "Back to the start",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "This address does not exist, or the page has moved."
   }
 }

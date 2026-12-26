@@ -11,6 +11,8 @@ export const fr: Resources = {
     submit: 'Envoyer',
     done: 'Terminé',
     skip: 'Passer',
+    crashTitle: 'Une erreur est survenue',
+    crashBody: 'L’application a rencontré un problème. Réessayez ; si cela continue, fermez-la puis rouvrez-la.',
     retry: 'Réessayer',
     close: 'Fermer',
     confirm: 'Confirmer',
