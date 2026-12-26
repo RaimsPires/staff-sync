@@ -159,7 +159,7 @@ Backend:
 - [ ] Notification settings screen is ignored by the worker: hide it or use it
 - [ ] No error / not-found pages in the admin, no custom crash screen on mobile
 - [ ] Rate limits cover sign-in routes only
-- [ ] Three mobile tests can exceed the 5 s timeout on a cold or busy run
+- [x] Mobile tests no longer time out on a cold cache: the first render of a file compiles React Native components (7–10 s), so Jest `testTimeout` is 30 s (`fix/flaky-mobile-tests`)
 - [ ] README points to three spec files deleted in e66f452
 - [ ] App review needs a demo account and a site the reviewer can check in to
 - [ ] Add over-the-air updates (`expo-updates`) before the first store build

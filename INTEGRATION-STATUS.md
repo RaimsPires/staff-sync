@@ -386,7 +386,8 @@ Open, details in `docs/ROADMAP.md` (all also in `PRODUCTION-CHECKLIST.md`):
 - [ ] "Allow offline" has no effect.
 - [ ] Notification settings are never read by the backend.
 - [ ] No error pages (admin) or crash screen (mobile); rate limits on sign-in routes only.
-- [ ] Three mobile tests time out on a cold run (they passed in two reruns); README links deleted spec files.
+- [x] Mobile cold-run test timeouts fixed: Jest `testTimeout` 30 s (first render compiles React Native components).
+- [ ] README links deleted spec files.
 - [ ] Store review needs a demo account and test site; no over-the-air updates.
 
 Next: merge and push `fix/e2e-bugs-launch-prep`, then fix the remaining settings that do nothing (offline, notifications).

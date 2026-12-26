@@ -15,7 +15,7 @@ The main features for a first launch are built: backend, admin dashboard and mob
 | Admin (Next.js) | about 25,700 | typecheck, lint (1 warning), i18n, 29 tests, production build: all passed |
 | Mobile (Expo) | about 17,500 | typecheck passed, lint (13 warnings), 127 tests passed in two reruns |
 
-- **Flaky mobile tests:** the first run failed 3 tests on the 5-second timeout (two next-year leave tests, one sign-in test). It ran straight after the admin build. Both reruns passed. This can make CI fail at random.
+- **Flaky mobile tests (fixed 2026-12-26):** on a cold cache the first test of some files took 7–10 s to compile React Native components, over the 5 s limit. The limit is now 30 s.
 - **End to end:** not rerun here. The checklist records a green run on 2026-12-12 (12 Maestro flows, 34 Playwright tests).
 - **Not covered:** real devices, real providers (e-mail, SMS, push, R2, Stripe, SSO), load, coverage measurement.
 - **Git:** `fix/e2e-bugs-launch-prep` was merged into `main` and pushed on 2026-12-26.
@@ -39,7 +39,7 @@ None of these were in the checklist, except where noted. They were found by read
 | --- | --- | --- | --- |
 | 5 | The admin has no error page or not-found page of its own. The mobile app has no custom crash screen. | Add `error.tsx`, `not-found.tsx` and a mobile error boundary | S |
 | 6 | Request rate limits cover sign-in routes only ([auth/router.py](../backend/src/staffsync/modules/auth/router.py)). | Add a default limit per user | S |
-| 7 | The three slow mobile tests (section 1). | Make them faster or raise their timeout | S |
+| 7 | ~~Slow mobile tests time out on a cold cache.~~ **Fixed**: the test timeout is 30 s. | None | done |
 | 8 | The [README](../README.md) points to `Backend API.md`, `Admin Dashboard.md` and `Mobile App.md`, deleted in commit `e66f452`. | Restore them from git, or remove the references | S |
 
 ## 3. Left to build before launch
@@ -124,7 +124,7 @@ The full list is in step 5 of the [checklist](../PRODUCTION-CHECKLIST.md).
 ## 8. Suggested order
 
 1. Fix GitHub billing (the branch is merged and pushed). **S**
-2. Fix defects 3 and 4 (hide what cannot be finished) and the flaky tests. **S to M**
+2. Fix defects 3 and 4 (hide what cannot be finished). **S to M**
 3. Fix the leave defects and add the error pages. **M**
 4. Set up staging and production, `eas init`, Sentry, backups. **M**
 5. Test on real phones and fix what breaks. **M to L**
