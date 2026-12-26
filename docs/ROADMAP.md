@@ -30,8 +30,8 @@ None of these were in the checklist, except where noted. They were found by read
 | --- | --- | --- | --- | --- |
 | 1 | ~~Auto check-out never happens.~~ **Fixed** on `fix/auto-checkout`: the worker records the scheduled shift end and raises an alert for a manager. Not yet seen in a browser. | [auto_checkout.py](../backend/src/staffsync/modules/attendance/auto_checkout.py) | None | done |
 | 2 | ~~"Block mock location" does nothing.~~ **Fixed**: when on, the server refuses spoofed check-ins and check-outs, including offline and proxy ones. Not yet tried on a phone. | [service.py](../backend/src/staffsync/modules/attendance/service.py) | None | done |
-| 3 | **"Allow offline" is not enforced**, neither for the company nor for a site. | [sites/models.py](../backend/src/staffsync/modules/sites/models.py); the backend sync and the mobile app never read it | Enforce in both, or hide | S to M |
-| 4 | **Notification settings are ignored.** Admins can edit who is notified and how; the worker picks recipients by permission instead. Known as "after launch" work, but the screen is still shown. | `recipients` in [tasks.py](../backend/src/staffsync/workers/tasks.py) | Hide the screen for launch | S (hide), M (build) |
+| 3 | ~~"Allow offline" is not enforced.~~ **Fixed**: the app refuses to queue at such a site and the server flags an offline event that still arrives. Offline check-in itself also no longer ends on "location failed". Not tried on a phone. | [verifiers.py](../backend/src/staffsync/modules/attendance/verifiers.py) | None | done |
+| 4 | ~~Notification settings are ignored.~~ **Fixed**: chosen roles and in-app, push and e-mail channels are used. SMS column hidden. Real e-mail and push delivery not tried. | [routing.py](../backend/src/staffsync/modules/notifications/routing.py) | None | done |
 
 ### Fix soon
 
@@ -64,14 +64,22 @@ Steps are in the [deploy runbook](deploy-runbook.md).
 
 ### Can be coded now
 
-- [ ] Defects 3 and 4
-- [ ] New leave: preview warnings never show against the real API
-- [ ] Editing a "changes requested" leave can be blocked by its own days
-- [ ] The unpaid leave card says "0 days left"
-- [ ] A failed leave submit shows no message on the review step
-- [ ] Offline proxy check-in shows no message when the GPS times out
-- [ ] Verify: `UNSCHEDULED` error on mobile, flag review with a real flagged record, live board reconnect, deactivated sites in the site list
-- [ ] While billing is hidden: decide what to do with the billing help page and the Stripe wording
+Done on 2026-12-26 (`feat/roadmap-codable`):
+
+- [x] Defects 3 and 4
+- [x] New leave: preview warnings show against the real API
+- [x] Editing a "changes requested" leave is no longer blocked by its own days
+- [x] No "0 days left" on the unpaid leave card
+- [x] A failed leave submit shows a message on the review step
+- [x] Proxy check-in with no GPS fix says so (it claimed "outside the site")
+- [x] Verified: `UNSCHEDULED` on mobile, flag review with a real flagged record, live board reconnect and pause, deactivated sites in the site list. Faults found on the way are fixed: walk-ins were missing from today's board, unscheduled flags could not be approved from the record, resume lost updates
+- [x] Terms and Privacy speak of billing and Stripe only when billing is on (there is no billing help page)
+
+Still open, found during that work:
+
+- [ ] "Add manual record" only offers people who have a shift or a check-in today, so nobody can be picked on a day off
+- [ ] Admin e2e: three attendance tests fail when run after 17:00 Africa/Douala, because the seed publishes no shift for the current day
+- [ ] Push notification titles are sent in English whatever the person's language (e-mails are translated)
 
 ## 4. App store requirements
 
@@ -94,9 +102,9 @@ Ordered by likely customer value. This order is a judgement, not from user resea
 | 2 | Planner | Overnight shifts, unassign a shift, employee groups, identify people by id instead of name, live updates | L |
 | 2 | Employees | Badge and PIN in the admin, documents (contracts, IDs), profile photo, call/message/e-mail links | M to L |
 | 2 | Managers | Combined "all my sites" view, branch admins | M |
-| 3 | Selling | Turn billing on, enforce the trial, review how Stripe sets the seat limit, turn SSO on | M |
-| 3 | Reports | Leave report, saved attendance views | M |
-| 3 | Chat | Voice notes | M |
+| 3 | ~~"Allow offline" is not enforced.~~ **Fixed**: the app refuses to queue at such a site and the server flags an offline event that still arrives. Offline check-in itself also no longer ends on "location failed". Not tried on a phone. | [verifiers.py](../backend/src/staffsync/modules/attendance/verifiers.py) | None | done |
+| 3 | ~~"Allow offline" is not enforced.~~ **Fixed**: the app refuses to queue at such a site and the server flags an offline event that still arrives. Offline check-in itself also no longer ends on "location failed". Not tried on a phone. | [verifiers.py](../backend/src/staffsync/modules/attendance/verifiers.py) | None | done |
+| 3 | ~~"Allow offline" is not enforced.~~ **Fixed**: the app refuses to queue at such a site and the server flags an offline event that still arrives. Offline check-in itself also no longer ends on "location failed". Not tried on a phone. | [verifiers.py](../backend/src/staffsync/modules/attendance/verifiers.py) | None | done |
 
 The full list is in step 5 of the [checklist](../PRODUCTION-CHECKLIST.md).
 

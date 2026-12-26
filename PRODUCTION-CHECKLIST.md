@@ -143,20 +143,30 @@ Backend:
 - [x] `branch_admin` grants bypassed the `_cannot_exceed` / HAS_OTHER_ROLE guards (fad8b32; backend tests)
 - [x] Holiday readers and soft-deleted holidays: not reproducible, the global filter in `core/db.py` already hides deleted rows. An explicit filter was added anyway (fad8b32; backend test)
 
-### Found while fixing (not fixed)
+### Found while fixing
 
-- [ ] Mobile New leave: preview warnings never show against the real API (`data/repositories/http/leave.ts` passes upper-case `{code, detail}` objects, the screen compares strings such as `'exceeds_balance'`)
-- [ ] Editing a `changes_requested` leave request can still be blocked by its own days
-- [ ] The unpaid leave type card says "0 days left"
-- [ ] A failed leave submit or update shows no message on the review step
-- [ ] Manager proxy check-in while offline: if the GPS fix times out, no message is shown (`proxy-screen.tsx`, `submit` has no `catch` around `captureFix`)
+- [x] Mobile New leave: preview warnings show against the real API; an overlapping request is blocked (`feat/roadmap-codable`; jest, not seen on a device)
+- [x] Editing a `changes_requested` leave request is no longer blocked by its own days (backend and jest tests)
+- [x] The unpaid leave type card no longer says "0 days left" (jest)
+- [x] A failed leave submit or update shows a message on the review step (jest)
+- [x] Manager proxy check-in with no GPS fix says so instead of "outside the site". The missing `catch` reported earlier could not be reached: confirm needs a fix (jest)
+- [x] Mobile offline check-in always ended on "location failed", because two server calls were required to locate (jest, not tried on a phone)
+- [x] Today's live board and attendance list left out check-ins without a shift (backend and Playwright tests)
+- [x] An "unscheduled" flag could not be approved from the record drawer, and an approved flag asked again after a reload (Playwright)
+- [x] Live board: "Resume" did not reload what arrived while paused (Playwright)
+- [x] A "not scheduled" answer at check-in showed a generic error on mobile (jest)
+- [x] Terms and Privacy mention billing and Stripe only when billing is on (unit and Playwright tests)
+- [ ] "Add manual record" only offers people who have a shift or a check-in today
+- [ ] Admin e2e: attendance, dates and export specs fail when run after 17:00 Africa/Douala (no seeded shift for the day)
+- [ ] Push notification titles are not translated
+- [ ] An offline proxy check carries no offline marker, so only the app (not the server) applies "allow offline" to it
 
 ### Found in the 2026-12-25 analysis (details: `docs/ROADMAP.md`)
 
 - [x] Auto check-out: the worker now closes forgotten check-outs at the scheduled shift end (from the configured time, shifts of the last 2 days only), raises a missing check-out alert, and the employee's own late check-out still replaces it; the admin no longer invents one (`fix/auto-checkout`; browser check pending; needs `make worker`)
 - [x] "Block mock location" now refuses spoofed check-ins and check-outs, offline sync and manager proxy checks included (`MOCK_LOCATION_BLOCKED`); off still records and flags (`fix/block-mock-location`; device check pending)
-- [ ] "Allow offline" (company and site) is not enforced
-- [ ] Notification settings screen is ignored by the worker: hide it or use it
+- [x] "Allow offline" is enforced per site; the company value is the default for new sites (`feat/roadmap-codable`; device check pending)
+- [x] Notification settings are used: roles and in-app, push, e-mail channels; SMS hidden (`feat/roadmap-codable`; real delivery not tried)
 - [ ] No error / not-found pages in the admin, no custom crash screen on mobile
 - [ ] Rate limits cover sign-in routes only
 - [x] Mobile tests no longer time out on a cold cache: the first render of a file compiles React Native components (7–10 s), so Jest `testTimeout` is 30 s (`fix/flaky-mobile-tests`)
