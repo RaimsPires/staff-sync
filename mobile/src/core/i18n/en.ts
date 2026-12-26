@@ -10,6 +10,8 @@ export const en = {
     submit: 'Submit',
     done: 'Done',
     skip: 'Skip',
+    crashTitle: 'Something went wrong',
+    crashBody: 'The app hit a problem. Try again; if it keeps happening, close the app and open it again.',
     retry: 'Try again',
     close: 'Close',
     confirm: 'Confirm',

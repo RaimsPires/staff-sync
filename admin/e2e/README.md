@@ -17,7 +17,8 @@ Needs Docker, `uv` and the admin's `node_modules`. The first run downloads Chrom
 Your dev database, `backend/.env` and `admin/.env.local` are not touched. Logs: `$TMPDIR/staffsync-e2e/{api,worker,admin-3010}.log`.
 Mailpit is shared with `make dev`: tests delete only the messages sent to their own addresses.
 
-**Clock.** The seeded shifts run 08:00–17:00 Africa/Douala at the server's real time. Tests never rely on live shifts:
+**Clock.** The seeded shifts run 08:00–17:00 Africa/Douala at the server's real time; today's exist even when you run after
+17:00. Tests never rely on a shift being live:
 they create their own data (e.g. a manual record five days back), and date checks pin the browser clock (`page.clock`).
 
 **GlitchTip check** (`playwright.sentry.config.ts`, `e2e/sentry.spec.ts`): with GlitchTip up (`make sentry-up`), it

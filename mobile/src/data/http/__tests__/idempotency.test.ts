@@ -1,3 +1,5 @@
+import i18next from 'i18next';
+
 import { request } from '../client';
 
 jest.mock('expo-crypto', () => {
@@ -54,5 +56,18 @@ describe('Idempotency-Key', () => {
     await expect(request('POST', '/me/leave/requests', { body: { a: 2 } })).rejects.toThrow();
     await request('POST', '/me/leave/requests', { body: { a: 2 } });
     expect(calls[0].key).not.toBe(calls[1].key);
+  });
+});
+
+describe('Accept-Language', () => {
+  it('tells the server which language the person reads', async () => {
+    let sent: Record<string, string> = {};
+    (globalThis as { fetch: unknown }).fetch = jest.fn(async (_url: string, init: { headers: Record<string, string> }) => {
+      sent = init.headers;
+      return { ok: true, status: 200, json: async () => ({}) };
+    });
+    await i18next.init({ lng: 'fr', resources: {} });
+    await request('GET', '/me');
+    expect(sent['accept-language']).toBe('fr');
   });
 });

@@ -14,6 +14,7 @@ from staffsync.core.context import RequestContext, Scope
 from staffsync.core.db import SessionLocal, set_tenant
 from staffsync.core.errors import Forbidden, Unauthenticated, UpgradeRequired
 from staffsync.core.i18n import apply_user_locale
+from staffsync.core.limits import count_user_request
 from staffsync.core.redis import get_redis
 from staffsync.core.security import decode_access_token, hash_device_id
 from staffsync.modules.auth.models import CompanyMember, User
@@ -52,6 +53,9 @@ async def get_identity(authorization: Annotated[str | None, Header()] = None) ->
 @asynccontextmanager
 async def build_ctx(request: Request, claims: dict, x_device_id: str | None, *, need_company: bool) -> AsyncIterator[RequestContext]:
     user_id = uuid.UUID(claims["sub"])
+    if not getattr(request.state, "counted", False):  # a route may build the context more than once
+        request.state.counted = True
+        await count_user_request(claims["sub"])
     company_id = uuid.UUID(claims["cid"]) if claims.get("cid") else None
     if need_company and company_id is None:
         raise Forbidden("Select a company first", code="COMPANY_REQUIRED")

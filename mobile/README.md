@@ -1,6 +1,6 @@
 # StaffSync mobile
 
-Expo SDK 58 / React Native app for employees and site managers. Behaviour is specified in `../Mobile App.md`, visuals in `../StaffSync mobile app design/`, and the API contract in `../Backend API.md`.
+Expo SDK 58 / React Native app for employees and site managers.
 
 ## Run
 

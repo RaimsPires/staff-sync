@@ -21,7 +21,7 @@ test("the plans page is not served", async ({ page }) => {
   await openAs(page, "/settings", "Company profile");
   await page.goto("/settings/plans");
   // Next streams the page, so the status can already be 200; the page itself is the not-found one.
-  await expect(page.getByText("This page could not be found")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Choose|Upgrade|Subscribe/ })).toHaveCount(0);
 });
 

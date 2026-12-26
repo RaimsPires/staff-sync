@@ -1,7 +1,7 @@
 # StaffSync backend
 
 FastAPI modular monolith (PostgreSQL 16 + PostGIS, Redis, ARQ worker) serving the admin dashboard and the mobile app
-under `/api/v1`. Design: `../Backend API.md`.
+under `/api/v1`.
 
 ## Run locally
 

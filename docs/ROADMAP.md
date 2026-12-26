@@ -37,10 +37,10 @@ None of these were in the checklist, except where noted. They were found by read
 
 | # | Problem | Suggested fix | Effort |
 | --- | --- | --- | --- |
-| 5 | The admin has no error page or not-found page of its own. The mobile app has no custom crash screen. | Add `error.tsx`, `not-found.tsx` and a mobile error boundary | S |
-| 6 | Request rate limits cover sign-in routes only ([auth/router.py](../backend/src/staffsync/modules/auth/router.py)). | Add a default limit per user | S |
+| 5 | ~~No error or not-found pages, no crash screen.~~ **Fixed** on `feat/prelaunch-small`. The crash screen has not been seen on a phone. | None | done |
+| 6 | ~~Rate limits cover sign-in routes only.~~ **Fixed**: 300 requests a minute per signed-in user by default (`USER_RATE_LIMIT_PER_MINUTE`, 0 turns it off). | None | done |
 | 7 | ~~Slow mobile tests time out on a cold cache.~~ **Fixed**: the test timeout is 30 s. | None | done |
-| 8 | The [README](../README.md) points to `Backend API.md`, `Admin Dashboard.md` and `Mobile App.md`, deleted in commit `e66f452`. | Restore them from git, or remove the references | S |
+| 8 | ~~The README points to deleted spec files.~~ **Fixed**: links removed. | None | done |
 
 ## 3. Left to build before launch
 
@@ -78,8 +78,8 @@ Done on 2026-12-26 (`feat/roadmap-codable`):
 Still open, found during that work:
 
 - [x] "Add manual record" lists every employee at your sites, not only those with a shift today
-- [ ] Admin e2e: three attendance tests fail when run after 17:00 Africa/Douala, because the seed publishes no shift for the current day
-- [ ] Push notification titles are sent in English whatever the person's language (e-mails are translated)
+- [x] Admin e2e passes after 17:00 Africa/Douala: the seed script adds today's shifts itself
+- [x] Push notifications use the person's language, and the app saves it on the account. Real push delivery not tried
 
 ## 4. App store requirements
 

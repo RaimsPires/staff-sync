@@ -12,9 +12,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useUpdateRequired } from '@/core/update-required';
 import { useSession } from '@/core/session/session-store';
+import { startLanguageSync } from '@/core/session/sync-language';
 import { useSettings } from '@/core/settings/settings-store';
 import { ThemeProvider, useTheme } from '@/core/theme/theme-provider';
 import { EmptyState, Screen, Splash, ToastProvider } from '@/ui';
+import { CrashScreen } from '@/ui/crash-screen';
+
+/** expo-router shows this instead of the app when rendering throws. */
+export { CrashScreen as ErrorBoundary };
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -31,6 +36,8 @@ function RootStack() {
   useEffect(() => {
     void restore();
   }, [restore]);
+
+  useEffect(() => startLanguageSync(), []);
 
   const ready = hydrated && status !== 'restoring';
   // Hand over from the native splash to the in-app one immediately; it stays until hydration finishes.
